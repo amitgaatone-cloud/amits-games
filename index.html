@@ -306,15 +306,16 @@ window.claude={use:(()=>{
     const B='https://www.gstatic.com/firebasejs/10.12.2/';
     const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=A.initializeApp(cfg),auth=U.getAuth(app),store=F.getFirestore(app);
-    try{await U.getRedirectResult(auth)}catch(e){console.warn(e)}
     await auth.authStateReady();
     const u=auth.currentUser||(await U.signInAnonymously(auth)).user;
+    const gmail=x=>x.email||((x.providerData.find(y=>y.providerId==='google.com')||{}).email)||'';
     const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
     const ref=path=>{const [c,id]=path.split('/');const r=F.doc(store,c,id);return{get:async()=>wrap(await F.getDoc(r)),set:d=>F.setDoc(r,d),onSnapshot:(cb,er)=>F.onSnapshot(r,s=>cb(wrap(s)),er)}};
     const db={doc:ref,collection:c=>({onSnapshot:(cb,er)=>F.onSnapshot(F.collection(store,c),q=>cb({docs:q.docs.map(wrap)}),er)})};
     const user={
       id:async()=>u.uid,
-      isOwner:async()=>!!u.email,
+      isOwner:async()=>!!gmail(u),
+      info:()=>({uid:u.uid,email:gmail(u)||'none',google:u.providerData.some(x=>x.providerId==='google.com')}),
       can:async()=>true,
       signInOwner:async()=>{
         const prov=new U.GoogleAuthProvider();
@@ -322,7 +323,6 @@ window.claude={use:(()=>{
         catch(e){const c=e.code||'';
           if(/credential-already-in-use|email-already-in-use/.test(c)){const cred=U.GoogleAuthProvider.credentialFromError(e);if(cred){await U.signInWithCredential(auth,cred);return}}
           if(/provider-already-linked/.test(c))return;
-          if(/popup-blocked|operation-not-supported|popup-closed-by-browser|cancelled-popup-request/.test(c)){await U.signInWithRedirect(auth,prov);return}
           throw e}
       },
       signOut:()=>U.signOut(auth)
@@ -674,13 +674,17 @@ document.getElementById('facts').innerHTML=facts.map(([n,l])=>`<div class="fact"
 <script>
 {
 const b=document.getElementById('ownerBtn');
-(async()=>{const u=await window.claude.use('user');if(u&&await u.isOwner())b.textContent='Owner: sign out'})();
+const say=(m,ms)=>{const t=document.getElementById('toast');if(t){t.textContent=m;t.style.display='block';setTimeout(()=>{t.style.display='none'},ms||6000)}};
+(async()=>{const u=await window.claude.use('user');if(u&&await u.isOwner())b.textContent='Owner: sign out';
+  let f=null;try{f=sessionStorage.getItem('ag:signin');sessionStorage.removeItem('ag:signin')}catch(_){}
+  if(f&&u&&u.info){const i=u.info();say((await u.isOwner()?'Signed in as owner. ':'Sign-in finished, but not as owner. ')+'Email: '+i.email+' · Google: '+(i.google?'yes':'no')+' · ID: '+i.uid,15000)}})();
 b.addEventListener('click',async()=>{
   const u=await window.claude.use('user');if(!u){alert('Could not connect. Check your internet.');return}
   try{
-    if(await u.isOwner()){await u.signOut()}else{b.textContent='Signing in…';await u.signInOwner()}
+    if(await u.isOwner()){await u.signOut()}else{b.textContent='Signing in…';await u.signInOwner();try{sessionStorage.setItem('ag:signin','1')}catch(_){}}
     location.reload();
-  }catch(e){b.textContent='Owner sign-in';const t=document.getElementById('toast');if(t){t.textContent='Sign-in did not finish: '+(e.code||e.message||'try again');t.style.display='block';setTimeout(()=>{t.style.display='none'},5000)}}
+  }catch(e){b.textContent='Owner sign-in';const c=e.code||e.message||'try again';
+    say(/popup-blocked/.test(c)?'Chrome blocked the Google window. Tap Owner sign-in again.':/popup-closed|cancelled-popup/.test(c)?'The Google window was closed before signing in. Tap Owner sign-in again.':'Sign-in did not finish: '+c,8000)}
 });
 }
 </script>
