@@ -306,6 +306,7 @@ window.claude={use:(()=>{
     const B='https://www.gstatic.com/firebasejs/10.12.2/';
     const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=A.initializeApp(cfg),auth=U.getAuth(app),store=F.getFirestore(app);
+    try{await U.getRedirectResult(auth)}catch(e){console.warn(e)}
     await auth.authStateReady();
     const u=auth.currentUser||(await U.signInAnonymously(auth)).user;
     const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
@@ -318,7 +319,11 @@ window.claude={use:(()=>{
       signInOwner:async()=>{
         const prov=new U.GoogleAuthProvider();
         try{await U.linkWithPopup(auth.currentUser,prov)}
-        catch(e){if(/credential-already-in-use|provider-already-linked|email-already-in-use/.test(e.code||''))await U.signInWithPopup(auth,prov);else throw e}
+        catch(e){const c=e.code||'';
+          if(/credential-already-in-use|email-already-in-use/.test(c)){const cred=U.GoogleAuthProvider.credentialFromError(e);if(cred){await U.signInWithCredential(auth,cred);return}}
+          if(/provider-already-linked/.test(c))return;
+          if(/popup-blocked|operation-not-supported|popup-closed-by-browser|cancelled-popup-request/.test(c)){await U.signInWithRedirect(auth,prov);return}
+          throw e}
       },
       signOut:()=>U.signOut(auth)
     };
