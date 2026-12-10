@@ -317,9 +317,9 @@ window.claude={use:(()=>{
       isOwner:async()=>!!gmail(u),
       info:()=>({uid:u.uid,email:gmail(u)||'none',google:u.providerData.some(x=>x.providerId==='google.com')}),
       can:async()=>true,
-      signInOwner:async()=>{
+      signInOwner:async(started)=>{
         const prov=new U.GoogleAuthProvider();
-        try{await U.linkWithPopup(auth.currentUser,prov)}
+        try{await (started||U.linkWithPopup(auth.currentUser,prov))}
         catch(e){const c=e.code||'';
           if(/credential-already-in-use|email-already-in-use/.test(c)){const cred=U.GoogleAuthProvider.credentialFromError(e);if(cred){await U.signInWithCredential(auth,cred);return}}
           if(/provider-already-linked/.test(c))return;
@@ -327,6 +327,8 @@ window.claude={use:(()=>{
       },
       signOut:()=>U.signOut(auth)
     };
+    user.startPopup=()=>U.linkWithPopup(auth.currentUser,new U.GoogleAuthProvider());
+    window.__agUser=user;window.__agOwner=!!gmail(u);
     return{db,user};
   };
   return async n=>{try{p=p||init();return (await p)[n]||null}catch(e){console.warn(e);return null}};
@@ -679,9 +681,13 @@ const say=(m,ms)=>{const t=document.getElementById('toast');if(t){t.textContent=
   let f=null;try{f=sessionStorage.getItem('ag:signin');sessionStorage.removeItem('ag:signin')}catch(_){}
   if(f&&u&&u.info){const i=u.info();say((await u.isOwner()?'Signed in as owner. ':'Sign-in finished, but not as owner. ')+'Email: '+i.email+' · Google: '+(i.google?'yes':'no')+' · ID: '+i.uid,15000)}})();
 b.addEventListener('click',async()=>{
-  const u=await window.claude.use('user');if(!u){alert('Could not connect. Check your internet.');return}
+  const ready=window.__agUser;
+  /* open the Google window straight away, inside the tap, so Chrome allows it */
+  const started=ready&&!window.__agOwner?ready.startPopup():null;
+  if(started)started.catch(()=>{});
+  const u=ready||await window.claude.use('user');if(!u){say('Could not connect. Check your internet.');return}
   try{
-    if(await u.isOwner()){await u.signOut()}else{b.textContent='Signing in…';await u.signInOwner();try{sessionStorage.setItem('ag:signin','1')}catch(_){}}
+    if(await u.isOwner()){await u.signOut()}else{b.textContent='Signing in…';await u.signInOwner(started);try{sessionStorage.setItem('ag:signin','1')}catch(_){}}
     location.reload();
   }catch(e){b.textContent='Owner sign-in';const c=e.code||e.message||'try again';
     say(/popup-blocked/.test(c)?'Chrome blocked the Google window. Tap Owner sign-in again.':/popup-closed|cancelled-popup/.test(c)?'The Google window was closed before signing in. Tap Owner sign-in again.':'Sign-in did not finish: '+c,8000)}
