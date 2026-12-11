@@ -205,7 +205,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='19';
+window.SITE_VER='20';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -218,7 +218,6 @@ window.SITE_VER='19';
     <ul>
       <li><a href="#games" data-tabgo="games">Games</a></li>
       <li><a href="#watching" data-tabgo="watch">Watching</a></li>
-      <li><a href="#about">About</a></li>
     </ul>
     <div class="setwrap"><button class="themebtn" id="setBtn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="setPanel">⚙️</button>
     <div class="setpanel" id="setPanel" hidden><b>Settings</b><span class="setlbl">Your name</span><div class="setname"><b></b><button type="button" id="nameBtn">Change</button></div><span class="setlbl">Look</span><div class="seg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">☀️ Light</button><button type="button" data-theme="dark">🌙 Dark</button></div><span class="setlbl">Language</span><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="he" lang="he">עברית</button></div><span class="setlbl">Melody</span><div class="seg" role="group" aria-label="Melody"><button type="button" data-mel="on">🔊 On</button><button type="button" data-mel="off">🔇 Off</button></div></div></div>
@@ -262,17 +261,9 @@ window.SITE_VER='19';
     </div>
   </section>
 
-  <section class="band about" id="about">
-    <div class="wrap ab">
-      <div>
-        <h2>About</h2>
-        <p>Hi, I'm Amit. This is a website about games I've created, and it's free. No sign-up, no payments: pick a game and play.</p>
-        <p>New games get added to the shelf as I finish them.</p>
-        <p>Liked a game, found a bug, or have an idea? Tell me.</p>
-        <button class="btn main" type="button" data-fb="">Send feedback</button>
-        <div id="inboxWrap" hidden><h3 style="font-size:22px;margin-top:28px">Feedback inbox</h3><p class="msg">Only you can see this.</p><div class="inbox" id="inbox"></div><h3 style="font-size:22px;margin-top:28px">Players</h3><p class="msg">Everyone who entered a name. Banned players can't use the website.</p><input class="search plist-q" id="qP" type="search" placeholder="Search players" aria-label="Search players" autocomplete="off"><div class="plist" id="plist"></div></div>
-      </div>
-      <div class="facts" id="facts"></div>
+  <section class="band about" id="owner" hidden>
+    <div class="wrap">
+      <div id="inboxWrap"><h3 style="font-size:22px">Feedback inbox</h3><p class="msg">Only you can see this.</p><div class="inbox" id="inbox"></div><h3 style="font-size:22px;margin-top:28px">Players</h3><p class="msg">Everyone who entered a name. Banned players can't use the website.</p><input class="search plist-q" id="qP" type="search" placeholder="Search players" aria-label="Search players" autocomplete="off"><div class="plist" id="plist"></div></div>
     </div>
   </section>
 </main>
@@ -701,7 +692,7 @@ let ready=false,bans={},players=[],ownerMe=false;
       if(me)db.doc('presence/'+me).get().then(sn=>{if(sn.exists&&(sn.data()||{}).g)stopPlaying()}).catch(()=>{});
       if(me)db.doc('feedback/'+me).onSnapshot(sn=>{const its=sn.exists?((sn.data()||{}).items||[]):[];drawMine(its)},()=>{});
       if(user&&await user.isOwner()){
-        document.getElementById('inboxWrap').hidden=false;
+        document.getElementById('owner').hidden=false;
         db.collection('bans').onSnapshot(q=>{const o={};for(const d of q.docs)if((d.data()||{}).b===true)o[d.id]=1;bans=o;drawInbox();drawPlayers()},()=>{});
         db.collection('players').onSnapshot(q=>{players=q.docs.filter(d=>d.id!==me).map(d=>Object.assign({id:d.id},d.data()||{})).sort((a,b)=>(b.at||0)-(a.at||0));drawPlayers()},()=>{document.getElementById('plist').innerHTML='<p class="msg">Could not load the players.</p>'});
         db.collection('feedback').onSnapshot(q=>{
@@ -807,7 +798,7 @@ document.getElementById('fform').addEventListener('submit',async e=>{
 });
 
 const facts=[[games.length,'games on the shelf'],['$0','to play any game'],['0','sign-ups needed']];
-document.getElementById('facts').innerHTML=facts.map(([n,l])=>`<div class="fact"><strong>${esc(n)}</strong><span>${esc(l)}</span></div>`).join('');
+const factsEl=document.getElementById('facts');if(factsEl)factsEl.innerHTML=facts.map(([n,l])=>`<div class="fact"><strong>${esc(n)}</strong><span>${esc(l)}</span></div>`).join('');
 }
 </script>
 <script>
