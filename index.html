@@ -196,6 +196,12 @@ html[dir=rtl] svg{direction:ltr}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--free) 60%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
 @media (prefers-reduced-motion:reduce){.live.on::before{animation:none}}
 </style>
+<script>
+/* site version: if a newer one is on GitHub, load it instead of an old saved copy */
+window.SITE_VER='9';
+(()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
+  go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
+</script>
 <script>try{if(localStorage.getItem('amits-games:theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 </head>
 <body>
@@ -593,13 +599,14 @@ let ready=false,bans={},players=[],ownerMe=false;
       const countLive=()=>{const t=Date.now(),o={};for(const d of pres){const x=d.data()||{};if(x.g&&t-(x.at||0)<WIN)o[x.g]=(o[x.g]||0)+1}window.__live=o;if(!busy)drawGrid()};
       db.collection('presence').onSnapshot(q=>{pres=q.docs;countLive()},()=>{});
       setInterval(countLive,60000);
-      let playing=false,leftAt=0;
-      const stopPlaying=()=>{if(!me)return;playing=false;db.doc('presence/'+me).set({g:'',at:Date.now()}).catch(()=>{})};
+      let leftAt=0;
+      const mine=()=>{const d=pres.find(x=>x.id===me);return d?(d.data()||{}):{}};
+      const stopPlaying=()=>{if(!me)return;db.doc('presence/'+me).set({g:'',at:Date.now()}).catch(()=>{})};
       document.addEventListener('click',e=>{const a=e.target.closest('a[data-play]');if(!a||!me||!a.dataset.play)return;
-        playing=true;leftAt=Date.now();db.doc('presence/'+me).set({g:a.dataset.play,at:Date.now()}).catch(()=>{})},true);
-      /* back on the website = no longer playing */
-      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing&&Date.now()-leftAt>1500)stopPlaying()});
-      window.addEventListener('focus',()=>{if(playing&&Date.now()-leftAt>1500)stopPlaying()});
+        leftAt=Date.now();db.doc('presence/'+me).set({g:a.dataset.play,at:Date.now()}).catch(()=>{})},true);
+      /* back on the website = no longer playing (checks the saved record, so it works even after Chrome pauses the tab) */
+      const back=()=>{if(document.visibilityState==='visible'&&Date.now()-leftAt>1500&&mine().g)stopPlaying()};
+      document.addEventListener('visibilitychange',back);window.addEventListener('focus',back);window.addEventListener('pageshow',back);
       if(me)db.doc('presence/'+me).get().then(sn=>{if(sn.exists&&(sn.data()||{}).g)stopPlaying()}).catch(()=>{});
       if(me)db.doc('feedback/'+me).onSnapshot(sn=>{const its=sn.exists?((sn.data()||{}).items||[]):[];drawMine(its)},()=>{});
       if(user&&await user.isOwner()){
