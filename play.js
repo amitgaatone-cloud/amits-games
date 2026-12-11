@@ -1,6 +1,7 @@
 /* Shared by every game on Amit's website:
    - a small "back to the website" button
    - tells the website "someone is playing this game" while the game is open
+   - shows the owner's live announcements and effects (fx.js)
    Use: <script src="../../play.js" data-game="lava-leap" defer></script> */
 (function () {
   var me = document.currentScript;
@@ -49,6 +50,21 @@
       var timer = setInterval(beat, 60000);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') beat(); else put(''); });
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
+      /* live announcements and "admin abuse" effects from the website owner */
+      var seenFx = Date.now() - 20000, fxP = null;
+      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
+      F.onSnapshot(F.doc(store, 'live', 'main'), function (sn) {
+        var d = sn.exists() ? (sn.data() || {}) : {};
+        if (d.fx && d.fxAt > seenFx && Date.now() - d.fxAt < 20000) {
+          seenFx = d.fxAt;
+          loadFx().then(function () { if (window.agLive) window.agLive.fx(d.fx, { emoji: d.emoji, here: false }); });
+        }
+        var seen = 0; try { seen = +localStorage.getItem('ag:popSeen') || 0; } catch (e) {}
+        if (d.msg && d.msgAt > seen && Date.now() - d.msgAt < 6 * 3600 * 1000) {
+          try { localStorage.setItem('ag:popSeen', String(d.msgAt)); } catch (e) {}
+          loadFx().then(function () { if (window.agLive) window.agLive.popup(d.msg); });
+        }
+      }, function () {});
     });
   }).catch(function (e) { console.warn('playing-now signal off:', e); });
 })();
