@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stardust Factory</title>
+<meta name="claude:search" content="Stardust Factory is an idle clicker game set in deep space. Tap a glowing star to collect stardust, buy probes, satellites, moon bases and galaxy engines that orbit the star and earn stardust automatically, catch passing comets for a rush bonus, and go supernova to restart with permanent bonuses. Each player types their name and gets their own save. It looks like a dark starfield with a golden star and colourful orbiting machines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a playful space idle game, warm and bright on a night sky
+   IDEA a star-powered factory: the star is the machine, everything you buy orbits it
+   PICTURE the live star with rings of owned machines circling it, comets crossing the sky
+   COLOUR deep space ground, golden star, cyan shop accents, pink comet
+   TYPE Baloo 2 throughout, heavy weights for numbers
+   LAYOUT laptop: sky left, shop column right, one screen. Phone: counter, star, then the shop scrolls */
+:root{color-scheme:dark;--bg:#070816;--panel:#10122a;--panel2:#171a3a;--line:#262a55;--ink:#f3f1ff;--dim:#a5a7cc;--gold:#ffd25a;--orange:#ff9a3c;--cyan:#5ee6ff;--pink:#ff5fa8;--green:#5dff9b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);grid-template-rows:minmax(0,1fr)}
+.play{position:relative;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:relative;z-index:2;padding:16px 20px 0;text-align:center;pointer-events:none}
+.hud h1{margin:0;font-size:15px;font-weight:700;color:var(--dim)}
+.amt{font-size:clamp(34px,6vw,56px);font-weight:800;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rate{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.rate b{color:var(--cyan)}
+.rush{display:none;margin-top:4px;font-weight:800;color:var(--pink)}
+.rush.on{display:block}
+.stage{position:relative;z-index:1}
+#star{position:absolute;left:50%;top:50%;width:clamp(120px,24vmin,210px);aspect-ratio:1;transform:translate(-50%,-50%);border:0;border-radius:50%;padding:0;background:radial-gradient(circle at 38% 35%,#fffbe0 0%,#ffe27a 28%,#ffb53c 60%,#ff7a1f 100%);box-shadow:0 0 40px 10px rgba(255,190,70,.55),0 0 120px 40px rgba(255,140,40,.25),inset -10px -14px 0 rgba(200,80,0,.35);transition:transform .08s}
+#star:active,#star.hit{transform:translate(-50%,-50%) scale(.93)}
+#star span{position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.7),transparent 60%)}
+.pop{position:absolute;z-index:3;pointer-events:none;font-weight:800;color:var(--gold);font-size:20px;text-shadow:0 2px 0 #000;animation:up .9s ease-out forwards;white-space:nowrap}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#comet{position:absolute;z-index:4;width:64px;height:64px;border:0;border-radius:50%;background:none;padding:0;display:none}
+#comet svg{width:100%;height:100%;overflow:visible}
+.shop{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.shop-h{padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}
+.shop-h h2{margin:0;font-size:22px;font-weight:800}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-width:44px;min-height:36px;border-radius:9px;font-weight:700;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--cyan);color:#061018}
+.list{overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.list>*{flex:none}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px 12px 8px 8px;min-height:60px}
+.item:hover:not([disabled]){border-color:var(--cyan)}
+.item[disabled]{cursor:not-allowed}
+.item[disabled] .cost{color:#7d7fa6}
+.item .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--bg)}
+.item .nm{font-weight:800;font-size:17px;line-height:1.1}
+.item .ds{font-size:13px;color:var(--dim);line-height:1.25}
+.item .cost{font-weight:800;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.item .own{display:block;font-size:13px;color:var(--dim);font-weight:500}
+.item.locked{opacity:.55}
+.sec{font-size:13px;color:var(--dim);font-weight:700;margin:6px 4px 0}
+.nova{background:linear-gradient(135deg,#2a0f3a,#3a1030);border:1px solid #6a2a6a;border-radius:14px;padding:12px;display:grid;gap:8px}
+.nova p{margin:0;font-size:14px;color:#e6c9ef}
+.nova button{min-height:44px;border-radius:12px;border:0;background:var(--pink);color:#1a0612;font-weight:800}
+.nova button[disabled]{background:#4a2a48;color:#a98aa5;cursor:not-allowed}
+.foot{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--dim);align-items:center}
+.foot button{background:none;border:1px solid var(--line);border-radius:10px;min-height:36px;padding:0 12px;color:var(--dim)}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:var(--panel2);border:1px solid var(--cyan);border-radius:14px;padding:10px 16px;font-weight:700;display:none;max-width:calc(100vw - 32px);text-align:center}
+#who{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;background:rgba(7,8,22,.82);backdrop-filter:blur(6px)}
+#who[hidden]{display:none}
+.card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:14px;max-height:calc(100% - 16px);overflow:auto}
+.card h2{margin:0;font-size:30px;font-weight:800;line-height:1.05;color:var(--gold)}
+.card p{margin:0;color:var(--dim)}
+.card form{display:flex;gap:8px;flex-wrap:wrap}
+.card input{flex:1 1 180px;min-height:48px;font:16px "Baloo 2",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.card input:focus{border-color:var(--cyan);outline:none}
+.go{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--gold);color:#1a1200;font-weight:800}
+.players{display:grid;gap:8px}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:left}
+.pl:hover{border-color:var(--cyan)}
+.pl b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl span{color:var(--gold);font-weight:800;white-space:nowrap}
+.err{color:var(--pink);font-size:14px;min-height:1em}
+@media(max-width:760px){
+  body{overflow:auto}
+  .app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+  .play{height:58svh;min-height:380px}
+  .shop{border-left:0;border-top:1px solid var(--line)}
+  .list{overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){.pop{animation-duration:.01s}#star{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="play" aria-label="Star">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="hud">
+      <h1><span id="who-name">Stardust Factory</span></h1>
+      <div class="amt" id="amt">0</div>
+      <div class="rate"><b id="pps">0</b> stardust per second · <span id="tapv">1</span> per tap</div>
+      <div class="rush" id="rush">Comet rush! Everything x7 for <span id="rushT">20</span>s</div>
+    </div>
+    <div class="stage" id="stage">
+      <button id="star" type="button" aria-label="Tap the star to collect stardust"><span></span></button>
+      <button id="comet" type="button" aria-label="Catch the comet"><svg viewBox="0 0 64 64"><defs><linearGradient id="ct" x1="1" x2="0"><stop offset="0" stop-color="#ff5fa8"/><stop offset="1" stop-color="#ff5fa8" stop-opacity="0"/></linearGradient></defs><path d="M34 24 L-40 6 L-40 18 L30 40Z" fill="url(#ct)"/><circle cx="40" cy="32" r="14" fill="#ffd1ea"/><circle cx="40" cy="32" r="9" fill="#fff"/></svg></button>
+    </div>
+  </section>
+  <aside class="shop" aria-label="Shop">
+    <div class="shop-h">
+      <h2>Shop</h2>
+      <div class="seg" role="group" aria-label="Buy amount">
+        <button type="button" data-n="1" aria-pressed="true">x1</button>
+        <button type="button" data-n="10" aria-pressed="false">x10</button>
+        <button type="button" data-n="max" aria-pressed="false">Max</button>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="foot"><span id="shardInfo">Nova shards: 0</span><span style="display:flex;gap:8px"><button type="button" id="switch">Switch player</button><button type="button" id="reset">Reset save</button></span></div>
+  </aside>
+</div>
+<div id="who" role="dialog" aria-modal="true" aria-labelledby="whoT">
+  <div class="card">
+    <h2 id="whoT">Who's playing?</h2>
+    <p>Type your name. Each name has its own save, so everyone can have their own factory.</p>
+    <form id="whoF"><input id="whoI" maxlength="16" autocomplete="off" placeholder="Your name" aria-label="Your name"><button class="go" type="submit">Play</button></form>
+    <div class="err" id="whoE" aria-live="polite"></div>
+    <div id="whoL"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const P=[
+  {n:'Dust Sweeper',d:'A little broom that sweeps up stray dust',c:15,r:0.1,col:'#c9b6ff'},
+  {n:'Space Probe',d:'Zooms around scooping stardust',c:100,r:1,col:'#5ee6ff'},
+  {n:'Satellite',d:'Collects starlight from orbit',c:1100,r:8,col:'#5dff9b'},
+  {n:'Moon Base',d:'Mines glowing dust from the moon',c:12000,r:47,col:'#ffd25a'},
+  {n:'Star Station',d:'A huge factory around the star',c:130000,r:260,col:'#ff9a3c'},
+  {n:'Nebula Pump',d:'Pumps dust out of whole nebulas',c:1.4e6,r:1400,col:'#ff5fa8'},
+  {n:'Galaxy Engine',d:'Turns spinning galaxies into stardust',c:2e7,r:7800,col:'#ffffff'}
+];
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc'];
+const fmt=n=>{if(!isFinite(n))return '∞';if(n<10)return (Math.floor(n*10)/10).toString();if(n<1000)return Math.floor(n).toString();let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++}return (n<100?n.toFixed(2):n.toFixed(1)).replace(/\.?0+$/,'')+SUF[i]};
+const blank=()=>({dust:0,run:0,ever:0,own:P.map(()=>0),tap:0,shards:0,t:Date.now()});
+let S=blank(),mode='1',rushEnd=0,lastSave=0,who='',paused=true;
+const KEY=n=>'stardust-factory:p:'+n.toLowerCase();
+const getPlayers=()=>{try{const a=JSON.parse(localStorage.getItem('stardust-factory:players')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return[]}};
+const setPlayers=a=>{try{localStorage.setItem('stardust-factory:players',JSON.stringify(a))}catch(e){}};
+
+const mult=()=>(1+.1*S.shards)*(Date.now()<rushEnd?7:1);
+const bonus=i=>S.own[i]>=100?4:S.own[i]>=25?2:1;
+const pps=()=>P.reduce((a,p,i)=>a+S.own[i]*p.r*bonus(i),0)*mult();
+const tapVal=()=>Math.max(1,2**S.tap)*mult()+pps()*0.02;
+const unitCost=i=>P[i].c*1.15**S.own[i];
+const howMany=i=>{if(mode==='max'){const k=Math.floor(Math.log(S.dust*.15/unitCost(i)+1)/Math.log(1.15));return Math.max(1,k)}return +mode};
+const bulkCost=(i,k)=>unitCost(i)*(1.15**k-1)/.15;
+const tapCost=()=>50*6**S.tap;
+const shardGain=()=>Math.floor(Math.sqrt(S.run/1e6));
+
+const $=id=>document.getElementById(id);
+const toast=t=>{const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>{el.style.display='none'},3500)};
+const save=()=>{if(!who)return;S.t=Date.now();try{localStorage.setItem(KEY(who),JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({who,S}));
+
+const icon=(i,col)=>{
+  const s=[
+    `<path d="M8 30 L22 16" stroke="${col}" stroke-width="3" stroke-linecap="round"/><path d="M20 12 l10 10 -6 4 -8 -8Z" fill="${col}"/>`,
+    `<circle cx="20" cy="20" r="7" fill="${col}"/><path d="M8 20h5M27 20h5M20 8v5" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/>`,
+    `<rect x="16" y="15" width="8" height="10" rx="2" fill="${col}"/><rect x="5" y="17" width="9" height="6" fill="${col}" opacity=".7"/><rect x="26" y="17" width="9" height="6" fill="${col}" opacity=".7"/>`,
+    `<circle cx="20" cy="22" r="12" fill="${col}" opacity=".35"/><path d="M12 24 a8 8 0 0 1 16 0Z" fill="${col}"/><rect x="18" y="10" width="3" height="8" fill="${col}"/>`,
+    `<circle cx="20" cy="20" r="6" fill="${col}"/><ellipse cx="20" cy="20" rx="15" ry="6" fill="none" stroke="${col}" stroke-width="2.5"/>`,
+    `<path d="M10 28 q-4 -14 10 -18 q14 -2 12 12 q-2 10 -12 8 q-8 -2 -4 -8" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`,
+    `<g fill="${col}"><circle cx="20" cy="20" r="4"/><path d="M20 20 q10 -10 14 2" stroke="${col}" stroke-width="3" fill="none"/><path d="M20 20 q-10 10 -14 -2" stroke="${col}" stroke-width="3" fill="none"/></g>`
+  ][i];
+  return `<svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">${s}</svg>`;
+};
+
+const list=$('list');
+const render=()=>{
+  let h='<div class="sec">Upgrades</div>';
+  h+=`<button class="item" type="button" id="bt"><span class="ic"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path d="M16 34 V18 a4 4 0 0 1 8 0 v6 l6 1 a3 3 0 0 1 2 4 l-2 5Z" fill="#ffd25a"/><path d="M12 10 l3 3 M28 10 l-3 3 M20 4 v4" stroke="#ffd25a" stroke-width="2.5" stroke-linecap="round"/></svg></span><span><span class="nm">Power Tap</span><br><span class="ds">Doubles stardust per tap (level <span id="tl">${S.tap}</span>)</span></span><span class="cost" id="tc"></span></button>`;
+  h+='<div class="sec">Machines</div>';
+  h+=P.map((p,i)=>`<button class="item" type="button" data-i="${i}" id="b${i}"><span class="ic">${icon(i,p.col)}</span><span><span class="nm" id="n${i}">${p.n}</span><br><span class="ds" id="d${i}">${p.d}</span></span><span class="cost"><span id="c${i}"></span><span class="own" id="o${i}"></span></span></button>`).join('');
+  h+=`<div class="sec">Supernova</div><div class="nova"><p>Restart with permanent nova shards. Each shard gives +10% to everything forever. Unlocks after 1M stardust this run.</p><p id="novaTxt"></p><button type="button" id="novaBtn">Go supernova</button></div>`;
+  list.innerHTML=h;
+  update();
+};
+const update=()=>{
+  $('tc').textContent=fmt(tapCost());$('tl').textContent=S.tap;
+  $('bt').disabled=S.dust<tapCost();
+  P.forEach((p,i)=>{
+    const k=howMany(i),c=bulkCost(i,k),b=$('b'+i),seen=S.ever>=p.c*.4||S.own[i]>0||i===0;
+    b.disabled=S.dust<c||!seen;b.classList.toggle('locked',!seen);
+    $('n'+i).textContent=seen?p.n:'???';
+    $('d'+i).textContent=seen?(p.d+' · '+fmt(p.r*bonus(i)*(1+.1*S.shards))+'/s each'+(S.own[i]<25?' · x2 at 25':S.own[i]<100?' · x2 at 100':'')):'Keep collecting to discover';
+    $('c'+i).textContent=(k>1?k+' for ':'')+fmt(c);
+    $('o'+i).textContent='Owned '+S.own[i];
+  });
+  const g=shardGain();
+  $('novaTxt').textContent=g>0?'You would get '+g+' nova shard'+(g>1?'s':'')+'.':'This run: '+fmt(S.run)+' of 1M stardust.';
+  const nb=$('novaBtn');if(!nb.dataset.arm){nb.disabled=g<1;nb.textContent='Go supernova'}
+  $('shardInfo').textContent='Nova shards: '+S.shards+(S.shards?' (+'+S.shards*10+'%)':'');
+};
+
+list.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='bt'){const c=tapCost();if(S.dust>=c){S.dust-=c;S.tap++;update()}return}
+  if(b.id==='novaBtn'){
+    const g=shardGain();if(g<1)return;
+    if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.arm;update()},3000);return}
+    delete b.dataset.arm;const ever=S.ever,sh=S.shards+g;S=blank();S.ever=ever;S.shards=sh;rushEnd=0;
+    toast('Supernova! You now have '+sh+' nova shards.');save();render();return;
+  }
+  if(b.dataset.i!==undefined){
+    const i=+b.dataset.i,k=howMany(i),c=bulkCost(i,k);
+    if(S.dust>=c){const before=S.own[i];S.dust-=c;S.own[i]+=k;
+      if(before<25&&S.own[i]>=25||before<100&&S.own[i]>=100)toast(P[i].n+' production doubled!');
+      update()}
+  }
+});
+document.querySelector('.seg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;mode=b.dataset.n;
+  for(const x of document.querySelectorAll('.seg button'))x.setAttribute('aria-pressed',x===b);update();
+});
+$('reset').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Sure? Tap again';setTimeout(()=>{delete b.dataset.arm;b.textContent='Reset save'},3000);return}
+  delete b.dataset.arm;b.textContent='Reset save';S=blank();rushEnd=0;save();render();toast('Save reset.');
+});
+
+/* tapping the star */
+const stage=$('stage'),star=$('star');
+const gain=v=>{S.dust+=v;S.run+=v;S.ever+=v};
+star.addEventListener('pointerdown',e=>{
+  if(paused)return;
+  const v=tapVal();gain(v);
+  star.classList.add('hit');setTimeout(()=>star.classList.remove('hit'),80);
+  const r=stage.getBoundingClientRect(),p=document.createElement('div');
+  p.className='pop';p.textContent='+'+fmt(v);
+  p.style.left=((e.clientX||r.left+r.width/2)-r.left-20+(Math.random()*30-15))+'px';
+  p.style.top=((e.clientY||r.top+r.height/2)-r.top-30)+'px';
+  stage.appendChild(p);setTimeout(()=>p.remove(),900);
+});
+star.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();gain(tapVal())}});
+
+/* comets */
+const comet=$('comet');let cometAnim=null;
+const spawnComet=()=>{
+  const r=stage.getBoundingClientRect();if(r.width<50){setTimeout(spawnComet,5000);return}
+  const y1=r.height*(.15+Math.random()*.5),y2=y1+r.height*(Math.random()*.3-.15);
+  comet.style.display='block';comet.style.left='0';comet.style.top='0';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cometAnim=comet.animate(reduce?[{transform:`translate(${r.width*.7}px,${y1}px)`},{transform:`translate(${r.width*.7}px,${y1}px)`}]:[{transform:`translate(-70px,${y1}px)`},{transform:`translate(${r.width+10}px,${y2}px)`}],{duration:reduce?9000:7000,easing:'linear'});
+  cometAnim.onfinish=()=>{comet.style.display='none';setTimeout(spawnComet,40000+Math.random()*50000)};
+};
+comet.addEventListener('click',()=>{
+  if(paused)return;
+  if(cometAnim){cometAnim.onfinish=null;cometAnim.cancel()}
+  comet.style.display='none';rushEnd=Date.now()+20000;
+  const lump=Math.max(50,pps()/7*30);gain(lump);
+  toast('Comet caught! +'+fmt(lump)+' and a 20 second rush');
+  setTimeout(spawnComet,40000+Math.random()*50000);
+});
+
+/* sky with orbiting machines */
+const cv=$('sky'),cx=cv.getContext('2d');let W=0,H=0,dpr=1;
+const stars=Array.from({length:160},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,p:Math.random()*6}));
+const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr};
+const skyObs=new ResizeObserver(size);skyObs.observe(cv);
+const draw=t=>{
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const g=cx.createRadialGradient(W/2,H*.55,0,W/2,H*.55,Math.max(W,H)*.7);g.addColorStop(0,'#1a1440');g.addColorStop(1,'#070816');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  for(const s of stars){cx.globalAlpha=.4+.6*Math.abs(Math.sin(t/1200+s.p));cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,7);cx.fill()}
+  cx.globalAlpha=1;
+  const sr=star.getBoundingClientRect(),cr=cv.getBoundingClientRect();
+  const ox=sr.left-cr.left+sr.width/2,oy=sr.top-cr.top+sr.height/2;
+  const r0=sr.width/2+22,room=Math.min(W,H*1.2)/2-r0-12,gap=Math.max(10,room/P.length);
+  P.forEach((p,i)=>{
+    if(!S.own[i])return;const R=r0+i*gap;
+    cx.strokeStyle='rgba(160,160,255,.12)';cx.lineWidth=1;cx.beginPath();cx.ellipse(ox,oy,R,R*.55,0,0,7);cx.stroke();
+    const n=Math.min(S.own[i],12),sp=(i%2?-1:1)*(.00035/(1+i*.4));
+    for(let k=0;k<n;k++){const a=t*sp+k*6.283/n+i;const x=ox+Math.cos(a)*R,y=oy+Math.sin(a)*R*.55;
+      cx.fillStyle=p.col;cx.shadowColor=p.col;cx.shadowBlur=8;cx.beginPath();cx.arc(x,y,3+i*.5,0,7);cx.fill();cx.shadowBlur=0}
+  });
+};
+
+/* main loop */
+let prev=performance.now(),acc=0;
+const loop=now=>{
+  const dt=Math.min(1,(now-prev)/1000);prev=now;
+  if(!paused)gain(pps()*dt);
+  $('amt').textContent=fmt(S.dust);$('pps').textContent=fmt(pps());$('tapv').textContent=fmt(tapVal());
+  const left=Math.ceil((rushEnd-Date.now())/1000);$('rush').classList.toggle('on',left>0);if(left>0)$('rushT').textContent=left;
+  acc+=dt;if(acc>.25){acc=0;update()}
+  if(!paused&&now-lastSave>5000){lastSave=now;save()}
+  draw(now);requestAnimationFrame(loop);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+const load=(name,d)=>{
+  who=name;S=blank();
+  if(!d){try{d=JSON.parse(localStorage.getItem(KEY(name))||'null')}catch(e){d=null}}
+  if(d&&typeof d.dust==='number'){
+    S=Object.assign(blank(),d);S.own=P.map((_,i)=>+(d.own||[])[i]||0);
+    const away=Math.min(8*3600,(Date.now()-(+d.t||Date.now()))/1000);
+    if(away>60){const earned=pps()*away*.5;if(earned>0){gain(earned);setTimeout(()=>toast('Welcome back, '+name+'! While you were away: +'+fmt(earned)+' stardust'),400)}}
+  }else setTimeout(()=>toast('Welcome, '+name+'! Tap the star to start.'),300);
+  const ps=getPlayers().filter(x=>x.toLowerCase()!==name.toLowerCase());ps.unshift(name);setPlayers(ps.slice(0,30));
+  try{localStorage.setItem('stardust-factory:last',name)}catch(e){}
+  $('who-name').textContent=name+"'s Stardust Factory";
+  rushEnd=0;$('who').hidden=true;paused=false;save();render();
+};
+const showWho=()=>{
+  if(who)save();paused=true;
+  const ps=getPlayers();
+  $('whoL').innerHTML=ps.length?'<p style="margin-bottom:8px">Or continue as:</p><div class="players">'+ps.map((n,i)=>{let d=0;try{d=(JSON.parse(localStorage.getItem(KEY(n))||'{}')||{}).dust||0}catch(e){}return `<button class="pl" type="button" data-i="${i}"><b></b><span>${fmt(d)}</span></button>`}).join('')+'</div>':'';
+  $('whoL').querySelectorAll('.pl b').forEach((el,i)=>{el.textContent=ps[i]});
+  $('whoE').textContent='';$('whoI').value='';$('who').hidden=false;
+  setTimeout(()=>{try{$('whoI').focus()}catch(e){}},50);
+};
+$('whoF').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('whoI').value.trim().replace(/\s+/g,' ');
+  if(!n){$('whoE').textContent='Please type a name.';return}
+  const match=getPlayers().find(x=>x.toLowerCase()===n.toLowerCase());
+  load(match||n);
+});
+$('whoL').addEventListener('click',e=>{const b=e.target.closest('.pl');if(!b)return;const n=getPlayers()[+b.dataset.i];if(n)load(n)});
+$('switch').addEventListener('click',showWho);
+
+const HN=(()=>{const h=((()=>{const m=/^#p-((?:[0-9a-f]{2}){1,64})$/.exec(location.hash||'');if(!m)return'';try{return new TextDecoder().decode(new Uint8Array(m[1].match(/../g).map(h=>parseInt(h,16)))).trim().replace(/\s+/g,' ').slice(0,16)}catch(e){return''}})())||(()=>{try{return (localStorage.getItem('amits-games:name')||'').trim().replace(/\s+/g,' ').slice(0,16)}catch(e){return ''}})();return h})();
+const start=data=>{
+  try{const old=localStorage.getItem('stardust-factory');if(old&&!getPlayers().length){localStorage.setItem(KEY('Player 1'),old);setPlayers(['Player 1'])}}catch(e){}
+  render();requestAnimationFrame(loop);setTimeout(spawnComet,25000);
+  if(HN){const m=getPlayers().find(x=>x.toLowerCase()===HN.toLowerCase());load(m||HN);$('switch').style.display='none'}
+  else if(data&&typeof data.who==='string'&&data.who&&data.S)load(data.who,data.S);else showWho();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script src="../../play.js" data-game="stardust-factory" data-pos="tl" defer></script>
+</body>
+</html>

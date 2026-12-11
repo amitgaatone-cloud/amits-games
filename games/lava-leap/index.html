@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lava Leap</title>
+<meta name="claude:search" content="Lava Leap is an endless jumping game. A little ember creature bounces up rocky platforms inside a volcano, collecting gems while glowing lava rises from below. Platforms crumble, slide and spring, and the climb gets harder the higher you go. Each player enters a name and keeps their own best score on a local leaderboard. It looks like a warm volcanic shaft that fades into a starry night sky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a quick, punchy arcade climber with a warm volcanic glow
+   IDEA the inside of a volcano: you climb out of it toward the night sky
+   PICTURE the live shaft: ember creature, rock ledges, gems, lava surging below
+   COLOUR basalt dark ground, lava orange and red, gem cyan, gold for score
+   TYPE Lilita One for titles and numbers, Nunito for text
+   LAYOUT one tall game screen centred in a stone frame; phone: full screen with touch buttons */
+:root{color-scheme:dark;--bg:#120a08;--rock:#2a1c17;--line:#4a3128;--ink:#fff3e6;--dim:#c9a998;--lava:#ff6a1f;--hot:#ffb02e;--gem:#4fe3ff;--red:#e2362a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 80% at 50% 100%,#3a160c 0%,var(--bg) 60%);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gem);outline-offset:2px}
+.wrap{height:100%;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.frame{position:relative;height:100%;max-height:900px;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;border:6px solid #3b2620;box-shadow:0 0 0 2px #1a0f0c,0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(255,106,31,.18)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;pointer-events:none;font-family:"Lilita One",system-ui,sans-serif}
+.hud .h{font-size:34px;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.hud small{display:block;font:800 13px Nunito,sans-serif;color:var(--dim)}
+.hud .r{text-align:right}
+.gems{color:var(--gem);font-size:22px}
+.pad{position:absolute;bottom:14px;display:none;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);font:28px "Lilita One",sans-serif;touch-action:none}
+.pad.l{left:14px}.pad.r{right:14px}
+.pad.on{background:rgba(255,106,31,.5)}
+@media(pointer:coarse){.pad{display:grid;place-items:center}}
+.screen{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(18,10,8,.72);backdrop-filter:blur(4px)}
+.screen[hidden]{display:none}
+.card{width:100%;max-width:340px;display:grid;gap:12px;text-align:center}
+.card h1,.card h2{margin:0;font:400 clamp(44px,12vw,60px)/1 "Lilita One",system-ui,sans-serif;color:var(--hot);text-shadow:0 4px 0 #8a2a0e}
+.card h2{font-size:40px}
+.card p{margin:0;color:var(--dim)}
+.card form{display:flex;gap:8px}
+.card input{flex:1;min-height:50px;font:16px Nunito,sans-serif;font-weight:800;color:var(--ink);background:#1d120e;border:2px solid var(--line);border-radius:14px;padding:0 14px}
+.card input:focus{border-color:var(--hot);outline:none}
+.go{min-height:50px;padding:0 22px;border:0;border-radius:14px;background:var(--lava);color:#1a0600;font-family:"Lilita One",sans-serif;font-size:20px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.go.alt{background:#3b2620;color:var(--ink)}
+.err{color:#ff8a70;font-size:14px;min-height:1em}
+.board{background:#1d120e;border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left}
+.board h3{margin:0 0 6px;font:400 18px "Lilita One",sans-serif;color:var(--dim)}
+.board ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.board li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #2e1e18}
+.board li:first-child{border-top:0}
+.board li button{all:unset;cursor:pointer;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li button:focus-visible{outline:2px solid var(--gem)}
+.board li span{font-family:"Lilita One",sans-serif;color:var(--hot);white-space:nowrap}
+.big{font:400 64px/1 "Lilita One",sans-serif;color:var(--ink)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.keys{font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="frame" id="frame">
+    <canvas id="c" aria-label="Lava Leap game"></canvas>
+    <div class="hud" aria-live="off">
+      <div><span class="h" id="hh">0</span><small>metres</small></div>
+      <div class="r"><span class="gems" id="hg">0</span><small>gems</small><small id="hb">Best 0</small></div>
+    </div>
+    <button class="pad l" id="pl" type="button" aria-label="Move left">◀</button>
+    <button class="pad r" id="pr" type="button" aria-label="Move right">▶</button>
+
+    <div class="screen" id="sName">
+      <div class="card">
+        <h1>Lava Leap</h1>
+        <p>Bounce up the volcano, grab gems, and stay ahead of the lava.</p>
+        <form id="nf"><input id="ni" maxlength="16" autocomplete="off" placeholder="Your name" aria-label="Your name"><button class="go" type="submit">Play</button></form>
+        <div class="err" id="ne" aria-live="polite"></div>
+        <div class="board" id="nb" hidden><h3>Best climbers</h3><ol id="nl"></ol></div>
+        <p class="keys">Arrow keys or A and D to move. On a phone, hold the buttons or either side of the screen.</p>
+      </div>
+    </div>
+
+    <div class="screen" id="sOver" hidden>
+      <div class="card">
+        <h2 id="oT">The lava got you!</h2>
+        <div><div class="big" id="oS">0</div><p id="oD">0 m climbed · 0 gems</p></div>
+        <p id="oB"></p>
+        <div class="row"><button class="go" id="again" type="button">Play again</button><button class="go alt" id="change" type="button">Change player</button></div>
+        <div class="board"><h3>Best climbers</h3><ol id="ol"></ol></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),cx=cv.getContext('2d');
+const LW=360;let LH=640,sc=1,dpr=1;
+const size=()=>{dpr=Math.min(2,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;sc=w/LW;LH=h/sc;cv.width=w*dpr;cv.height=h*dpr};
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+/* saves: best score per name, on this device */
+const BK='lava-leap:best';
+const getBest=()=>{try{const o=JSON.parse(localStorage.getItem(BK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+const setBest=o=>{try{localStorage.setItem(BK,JSON.stringify(o))}catch(e){}};
+let who='';
+const board=el=>{
+  const b=getBest(),rows=Object.entries(b).filter(([,v])=>typeof v==='number').sort((a,b)=>b[1]-a[1]).slice(0,5);
+  el.innerHTML=rows.map(()=>`<li><button type="button"></button><span></span></li>`).join('');
+  [...el.children].forEach((li,i)=>{li.querySelector('button').textContent=rows[i][0];li.querySelector('span').textContent=rows[i][1]});
+  return rows.length;
+};
+
+/* world */
+let G,state='name',keyL=false,keyR=false,touchDir=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const newPlat=(y,h)=>{
+  const w=Math.max(52,86-h*.004),r=Math.random(),lv=Math.min(1,h/4000);
+  let t='rock';
+  if(h>150&&r<.1+lv*.15)t='crumble';else if(h>400&&r<.25+lv*.2)t='move';else if(r>.93)t='spring';
+  const p={x:rnd(8,LW-w-8),y,w,t,vx:t==='move'?(Math.random()<.5?-1:1)*rnd(40,70+lv*60):0,gone:false,gem:Math.random()<.22&&t!=='crumble'};
+  return p;
+};
+const reset=()=>{
+  G={p:{x:LW/2-14,y:0,vx:0,vy:-700,sq:1,face:1},plats:[],cam:0,top:0,lava:0,gems:0,parts:[],t:0,dead:false};
+  G.p.y=LH-120;G.cam=0;G.lava=LH+260;
+  G.plats.push({x:LW/2-50,y:LH-80,w:100,t:'rock',vx:0,gone:false,gem:false});
+  let y=LH-80;
+  while(y>-LH){y-=rnd(62,96);G.plats.push(newPlat(y,0))}
+  G.startY=G.p.y;
+};
+const height=()=>Math.max(0,Math.floor((G.startY-G.top)/10));
+const score=()=>height()+G.gems*10;
+
+const burst=(x,y,col,n)=>{for(let i=0;i<n;i++)G.parts.push({x,y,vx:rnd(-120,120),vy:rnd(-220,-40),l:rnd(.4,.8),col})};
+
+const step=dt=>{
+  const p=G.p;G.t+=dt;
+  const dir=(keyR||touchDir>0?1:0)-(keyL||touchDir<0?1:0);
+  p.vx+= (dir*1500-p.vx*6)*dt;p.vx=Math.max(-330,Math.min(330,p.vx));if(dir)p.face=dir;
+  p.vy+=1800*dt;p.x+=p.vx*dt;const oy=p.y;p.y+=p.vy*dt;
+  if(p.x<-28)p.x=LW;if(p.x>LW)p.x=-28;
+  p.sq+=(1-p.sq)*Math.min(1,dt*12);
+  for(const s of G.plats){
+    if(s.t==='move'){s.x+=s.vx*dt;if(s.x<4||s.x+s.w>LW-4)s.vx*=-1}
+    if(s.gone)continue;
+    if(p.vy>0&&oy+28<=s.y+2&&p.y+28>=s.y&&p.x+24>s.x&&p.x+4<s.x+s.w){
+      p.y=s.y-28;p.vy=s.t==='spring'?-1350:-830;p.sq=.6;
+      if(s.t==='crumble'){s.gone=true;burst(s.x+s.w/2,s.y,'#8a5a3c',10)}
+      if(s.t==='spring')burst(p.x+14,p.y+28,'#ffe08a',8);
+    }
+    if(s.gem&&Math.abs(p.x+14-(s.x+s.w/2))<22&&Math.abs(p.y+14-(s.y-22))<24){s.gem=false;G.gems++;burst(s.x+s.w/2,s.y-22,'#4fe3ff',12)}
+  }
+  G.top=Math.min(G.top||p.y,p.y);
+  const target=p.y-LH*.42;if(target<G.cam)G.cam+=(target-G.cam)*Math.min(1,dt*8);
+  const h=height(),speed=Math.min(170,38+h*.05);
+  G.lava-=speed*dt;if(G.lava>G.cam+LH+120)G.lava=G.cam+LH+120;
+  let hi=Math.min(...G.plats.map(s=>s.y));
+  while(hi>G.cam-LH){const gap=Math.min(135,rnd(60,92)+h*.012);hi-=gap;G.plats.push(newPlat(hi,h))}
+  G.plats=G.plats.filter(s=>s.y<G.lava+40);
+  for(const q of G.parts){q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt}
+  G.parts=G.parts.filter(q=>q.l>0);
+  if(Math.random()<dt*6)G.parts.push({x:rnd(0,LW),y:G.lava,vx:rnd(-20,20),vy:rnd(-260,-120),l:rnd(.4,.9),col:'#ffb02e'});
+  if(p.y+20>G.lava){G.dead=true;burst(p.x+14,p.y+14,'#ff6a1f',30)}
+  $('hh').textContent=h;$('hg').textContent=G.gems;
+};
+
+/* drawing */
+const stars=Array.from({length:90},()=>({x:Math.random()*LW,y:Math.random(),r:Math.random()*1.3+.3}));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const mix=(c1,c2,t)=>{const a=c1.match(/\w\w/g).map(x=>parseInt(x,16)),b=c2.match(/\w\w/g).map(x=>parseInt(x,16));return 'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')'};
+const rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)};
+const draw=()=>{
+  cx.setTransform(dpr*sc,0,0,dpr*sc,0,0);
+  const h=G?height():0,t=Math.min(1,h/1500);
+  const g=cx.createLinearGradient(0,0,0,LH);g.addColorStop(0,mix('3a160c','0b0a1f',t));g.addColorStop(1,mix('5a1e0c','24102a',t));
+  cx.fillStyle=g;cx.fillRect(0,0,LW,LH);
+  if(t>.1){cx.fillStyle='#fff';for(const s of stars){cx.globalAlpha=(t-.1)*(.5+.5*Math.sin(G.t*2+s.x));cx.beginPath();cx.arc(s.x,((s.y*LH-G.cam*.05)%LH+LH)%LH,s.r,0,7);cx.fill()}cx.globalAlpha=1}
+  /* volcano walls, parallax */
+  const off=G?-G.cam*.3:0;
+  cx.fillStyle=mix('2a1611','120e20',t);
+  for(const side of [0,1]){cx.beginPath();cx.moveTo(side?LW:0,0);for(let y=-40;y<=LH+40;y+=40){const k=Math.floor((y+off)/40);const w=18+((k*7919+side*31)%23);cx.lineTo(side?LW-w:w,y-((off%40)+40)%40)}cx.lineTo(side?LW:0,LH);cx.closePath();cx.fill()}
+  if(!G)return;
+  cx.save();cx.translate(0,-G.cam);
+  for(const s of G.plats){
+    if(s.gone)continue;
+    const col=s.t==='crumble'?'#7a4b33':s.t==='move'?'#3a3f5c':s.t==='spring'?'#4a3a2c':'#5a3d30';
+    cx.fillStyle='rgba(0,0,0,.35)';rr(s.x+3,s.y+6,s.w,12,6);cx.fill();
+    cx.fillStyle=col;rr(s.x,s.y,s.w,14,7);cx.fill();
+    cx.fillStyle='rgba(255,220,190,.22)';rr(s.x+4,s.y+1,s.w-8,4,2);cx.fill();
+    if(s.t==='crumble'){cx.strokeStyle='#3a2014';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(s.x+s.w*.3,s.y+2);cx.lineTo(s.x+s.w*.38,s.y+12);cx.moveTo(s.x+s.w*.7,s.y+2);cx.lineTo(s.x+s.w*.62,s.y+12);cx.stroke()}
+    if(s.t==='move'){cx.fillStyle='#8a93d0';cx.fillRect(s.x+s.w/2-6,s.y+6,12,3)}
+    if(s.t==='spring'){const sx=s.x+s.w/2;cx.strokeStyle='#ffe08a';cx.lineWidth=3;cx.beginPath();for(let i=0;i<4;i++){cx.moveTo(sx-9,s.y-2-i*4);cx.lineTo(sx+9,s.y-4-i*4)}cx.stroke();cx.fillStyle='#ffb02e';rr(sx-12,s.y-18,24,5,2);cx.fill()}
+    if(s.gem){const gx=s.x+s.w/2,gy=s.y-22+Math.sin(G.t*4+s.x)*3;cx.shadowColor='#4fe3ff';cx.shadowBlur=12;cx.fillStyle='#4fe3ff';cx.beginPath();cx.moveTo(gx,gy-9);cx.lineTo(gx+8,gy);cx.lineTo(gx,gy+9);cx.lineTo(gx-8,gy);cx.closePath();cx.fill();cx.shadowBlur=0;cx.fillStyle='#d8fbff';cx.beginPath();cx.moveTo(gx,gy-9);cx.lineTo(gx+3,gy-1);cx.lineTo(gx-3,gy-1);cx.closePath();cx.fill()}
+  }
+  /* player: an ember creature */
+  if(!G.dead){
+    const p=G.p,w=28/p.sq**.5,hh=28*p.sq,x=p.x+14,y=p.y+28;
+    cx.fillStyle='rgba(255,120,40,.25)';cx.beginPath();cx.arc(x,y-hh/2,24,0,7);cx.fill();
+    cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(x,y-hh/2,w/2+2,hh/2,0,0,7);cx.fill();
+    cx.fillStyle='#ffc23a';cx.beginPath();cx.ellipse(x-3,y-hh*.62,w/3,hh/4,0,0,7);cx.fill();
+    cx.fillStyle='#ff5a1a';cx.beginPath();cx.moveTo(x-6,y-hh+2);cx.quadraticCurveTo(x-2,y-hh-12,x+3,y-hh+1);cx.quadraticCurveTo(x+6,y-hh-8,x+9,y-hh+4);cx.fill();
+    cx.fillStyle='#2a0e06';const ex=x+p.face*3;cx.beginPath();cx.arc(ex-5,y-hh*.55,2.6,0,7);cx.arc(ex+5,y-hh*.55,2.6,0,7);cx.fill();
+    cx.fillStyle='#fff';cx.beginPath();cx.arc(ex-4.2,y-hh*.58,.9,0,7);cx.arc(ex+5.8,y-hh*.58,.9,0,7);cx.fill();
+  }
+  for(const q of G.parts){cx.globalAlpha=Math.max(0,q.l*1.4);cx.fillStyle=q.col;cx.fillRect(q.x-2,q.y-2,4,4)}cx.globalAlpha=1;
+  /* lava */
+  const ly=G.lava,lg=cx.createLinearGradient(0,ly-10,0,ly+LH);lg.addColorStop(0,'#ffcf3a');lg.addColorStop(.06,'#ff6a1f');lg.addColorStop(.4,'#c2240f');lg.addColorStop(1,'#5a0a04');
+  const gl=cx.createLinearGradient(0,ly-90,0,ly);gl.addColorStop(0,'rgba(255,106,31,0)');gl.addColorStop(1,'rgba(255,106,31,.35)');cx.fillStyle=gl;cx.fillRect(0,ly-90,LW,90);
+  cx.fillStyle=lg;cx.beginPath();cx.moveTo(0,ly+LH);for(let x=0;x<=LW;x+=12)cx.lineTo(x,ly+Math.sin(x*.05+G.t*3)*5+Math.sin(x*.13-G.t*2)*3);cx.lineTo(LW,ly+LH);cx.closePath();cx.fill();
+  cx.restore();
+};
+
+/* loop */
+let last=performance.now();
+const loop=now=>{
+  const dt=Math.min(.033,(now-last)/1000);last=now;
+  if(state==='play'){step(dt);if(G.dead)over()}
+  else if(G){G.t+=dt;for(const q of G.parts){q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt}G.parts=G.parts.filter(q=>q.l>0)}
+  draw();requestAnimationFrame(loop);
+};
+
+const showName=()=>{state='name';$('sOver').hidden=true;$('sName').hidden=false;$('nb').hidden=!board($('nl'));$('ni').value=who;$('ne').textContent='';setTimeout(()=>{try{$('ni').focus()}catch(e){}},50)};
+const play=()=>{reset();state='play';$('sName').hidden=true;$('sOver').hidden=true;$('hb').textContent='Best '+(getBest()[who]||0)};
+const over=()=>{
+  state='over';const s=score(),b=getBest(),prev=b[who]||0,rec=s>prev;
+  if(rec){b[who]=s;setBest(b)}
+  $('oS').textContent=s;$('oD').textContent=height()+' m climbed · '+G.gems+' gem'+(G.gems===1?'':'s');
+  $('oT').textContent=rec&&prev>0?'New best!':'The lava got you!';
+  $('oB').textContent=rec?(who+', that is your best climb yet.'):(who+"'s best: "+prev);
+  board($('ol'));setTimeout(()=>{$('sOver').hidden=false;try{$('again').focus()}catch(e){}},500);
+};
+
+$('nf').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('ni').value.trim().replace(/\s+/g,' ');
+  if(!n){$('ne').textContent='Please type a name.';return}
+  const match=Object.keys(getBest()).find(x=>x.toLowerCase()===n.toLowerCase());
+  who=match||n;try{localStorage.setItem('lava-leap:last',who)}catch(e){}play();
+});
+const pick=e=>{const b=e.target.closest('li button');if(!b||HN)return;who=b.textContent;play()};
+$('nl').addEventListener('click',pick);$('ol').addEventListener('click',pick);
+$('again').addEventListener('click',play);
+$('change').addEventListener('click',showName);
+window.claude?.hot?.snapshot?.(()=>({who}));
+
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){keyL=true;e.preventDefault()}
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){keyR=true;e.preventDefault()}
+  if((e.key===' '||e.key==='Enter')&&state==='over'){e.preventDefault();play()}
+});
+addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')keyL=false;
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')keyR=false;
+});
+const pads=[[$('pl'),-1],[$('pr'),1]];
+for(const [el,d] of pads){
+  el.addEventListener('pointerdown',e=>{e.preventDefault();touchDir=d;el.classList.add('on')});
+  for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>{if(touchDir===d)touchDir=0;el.classList.remove('on')});
+}
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;const r=cv.getBoundingClientRect();touchDir=e.clientX<r.left+r.width/2?-1:1});
+for(const ev of ['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,()=>{touchDir=0});
+
+const HN=(()=>{const h=((()=>{const m=/^#p-((?:[0-9a-f]{2}){1,64})$/.exec(location.hash||'');if(!m)return'';try{return new TextDecoder().decode(new Uint8Array(m[1].match(/../g).map(h=>parseInt(h,16)))).trim().replace(/\s+/g,' ').slice(0,16)}catch(e){return''}})())||(()=>{try{return (localStorage.getItem('amits-games:name')||'').trim().replace(/\s+/g,' ').slice(0,16)}catch(e){return ''}})();return h})();
+const start=data=>{
+  size();reset();
+  try{who=(data&&typeof data.who==='string'&&data.who)||localStorage.getItem('lava-leap:last')||''}catch(e){who=''}
+  if(HN){const m=Object.keys(getBest()).find(x=>x.toLowerCase()===HN.toLowerCase());who=m||HN;
+    $('ni').style.display='none';$('nf').style.justifyContent='center';$('change').style.display='none';
+    const pa=document.createElement('p');pa.className='keys';pa.style.margin='0';pa.append('Playing as ');const b=document.createElement('b');b.textContent=who;pa.append(b);$('nf').before(pa)}
+  showName();requestAnimationFrame(loop);
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script src="../../play.js" data-game="lava-leap" data-pos="tc" data-top="22px" defer></script>
+</body>
+</html>

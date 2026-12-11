@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Dig</title>
+<meta name="claude:search" content="Deep Dig is a daily block-game trivia game where longer answers dig deeper, down past bedrock into the Nether. Each day you get seven prompts like 'a mob that can fly' and 25 seconds to type an answer; rare answers dig your miner deeper through grass, stone, deepslate and bedrock. It looks like a pixel cross-section of the underground. Similar to Krillion or Minellion-style rare-answer trivia.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, chunky, underground adventure
+   IDEA: a pixel-art mine shaft cross-section — every answer swings the pickaxe
+   PICTURE: live shaft of layers (grass, stone, deepslate, bedrock, Nether) with the miner sinking
+   COLOUR and TYPE: deepslate night ground, grass green, gold accent; Nunito throughout
+   LAYOUT: prompt card left, shaft right; stacked on phones */
+:root{color-scheme:dark;--bg:#17181c;--card:#23252b;--line:#3a3d45;--ink:#eef0e8;--dim:#a7aab2;--grass:#5dbb3b;--gold:#f2c14e;--red:#e0574a;--dia:#4fd6d0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:Nunito,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:800 16px Nunito,sans-serif;min-height:48px;padding:0 22px;border-radius:10px;border:0;cursor:pointer;color:#10210a;background:var(--grass);box-shadow:inset 0 -4px 0 #00000040}
+button:active{transform:translateY(2px)}button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.alt{background:#4a4d55;color:var(--ink)}
+button{border-radius:4px;box-shadow:inset 3px 3px 0 #ffffff40,inset -3px -4px 0 #00000055,0 3px 0 #0008;text-shadow:0 1px 0 #ffffff30}
+button.alt{text-shadow:0 2px 0 #0006}
+body{background-color:var(--bg);background-size:96px 96px;background-attachment:fixed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px;padding:18px max(5vw,16px) 6px;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,6vw,48px);color:var(--grass);text-shadow:0 4px 0 #2d5e1c}
+.top .day{margin-left:auto;color:var(--dim);font-weight:700}
+.snd{min-height:40px;padding:0 14px;font-size:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}.stats div{background:#15171b;border:2px solid var(--line);border-radius:6px;padding:8px 12px;min-width:96px}
+.stats b{display:block;font-size:22px;color:var(--gold);line-height:1.1}.stats small{color:var(--dim);font-size:13px}
+[hidden]{display:none!important}
+.admo{position:fixed;inset:0;z-index:50;background:#0007;display:flex;justify-content:flex-end}
+.admbox{width:min(460px,100%);height:100%;overflow:auto;background:#202227;border-left:3px solid #111;padding:18px;box-shadow:-10px 0 30px #0008;animation:sl .25s ease}
+@keyframes sl{from{transform:translateX(40px);opacity:0}}
+.admbox .ans b{white-space:normal;text-align:right;flex:none;max-width:45%}
+.ck{margin:8px 0;gap:10px}
+.tg.on{background:var(--grass);color:#10210a;text-shadow:none}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}.sw .tg{min-width:72px}.ck input{width:24px;height:24px;flex:none;min-height:0}
+.adm details{border:2px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0;background:#1a1c21}.adm details details{background:#15171b;margin:6px 0}
+.adm summary{cursor:pointer;font-weight:800;min-height:28px}.adm select{width:100%;font:700 16px Nunito;min-height:44px;margin-top:8px;border-radius:6px;background:#111316;color:var(--ink);border:2px solid var(--line);padding:0 8px}
+.lc{font-size:13px;color:var(--dim);margin-top:8px;min-height:20px}
+.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.bar.hot i{background:var(--red)}.bar.hot{animation:hb .5s infinite alternate}@keyframes hb{to{box-shadow:0 0 0 3px #e0574a55}}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:12px max(5vw,16px) 40px;max-width:1240px;margin:0 auto}
+.card{background:linear-gradient(180deg,#272a31f2,#202227f2);border:3px solid #111;outline:2px solid #4a4d55;outline-offset:-5px;border-radius:8px;padding:clamp(18px,3vw,30px);box-shadow:0 12px 30px #0007,inset 0 1px 0 #ffffff12}
+.card>*{animation:rise .35s ease both}.card>*:nth-child(2){animation-delay:.04s}.card>*:nth-child(3){animation-delay:.08s}.card>*:nth-child(4){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+button{transition:filter .15s}button:hover{filter:brightness(1.1)}
+.fig{position:relative;min-height:520px;border-radius:8px;overflow:hidden;border:3px solid #111;outline:2px solid #4a4d55;outline-offset:-5px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.fig{box-shadow:0 12px 30px #0007}
+.ytag{position:absolute;z-index:1;left:10px;bottom:10px;background:#000b;box-shadow:0 2px 8px #0006;padding:6px 10px;border-radius:8px;font-family:Nunito;font-weight:800;font-size:18px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;gap:14px}.fig{order:-1;min-height:clamp(240px,36vh,360px)}}
+</style>
+<header class="top"><h1>Deep Dig</h1><span class="day" id="dayLbl"></span><button class="alt snd tg" id="autoB" hidden>Auto type: Off</button><button class="alt snd" id="adm" hidden>Admin panel</button><button class="alt snd" id="snd" aria-pressed="true">Sound on</button></header>
+<main class="wrap">
+<section class="card" id="panel"></section>
+<div class="fig" id="fig"><canvas id="shaft" aria-label="Mine shaft showing how deep you have dug"></canvas><div class="ytag" id="ytag">Y 64</div></div>
+</main>
+<div class="admo" id="admo" hidden><div class="admbox" id="admbox" role="dialog" aria-label="Admin panel"></div></div>
+
+<style>
+.q{font-size:clamp(26px,4.5vw,40px);text-wrap:balance;margin:8px 0 18px}
+.meta{display:flex;gap:10px;align-items:center;color:var(--dim);font-weight:700;flex-wrap:wrap}
+.bar{height:12px;background:#111;border-radius:6px;overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 200px;font:700 18px Nunito,sans-serif;min-height:52px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#111316;color:var(--ink)}
+.big{font-size:clamp(40px,8vw,64px);color:var(--gold)}
+.tier{animation:pop .45s .15s both!important;display:inline-flex;align-items:center;gap:14px;margin:10px 0 14px}
+.rl{display:flex;gap:10px;align-items:center}
+.achd{margin:14px 0 4px;border:2px solid var(--line);border-radius:6px;padding:10px 12px;background:#1a1c21}.achd summary{cursor:pointer;font-weight:800;min-height:28px}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.ach{display:flex;gap:10px;align-items:center;padding:8px;border-radius:6px;background:#15171b;opacity:.55}.ach.got{opacity:1;outline:1px solid #f2c14e55}
+.ach b{display:block;font-size:15px;line-height:1.2}.ach small{color:var(--dim);font-size:13px}
+.toast{position:fixed;z-index:60;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#202227;border:3px solid #111;outline:2px solid #f2c14e;outline-offset:-5px;border-radius:6px;padding:10px 16px;box-shadow:0 10px 30px #000a;animation:tin .4s cubic-bezier(.2,1.4,.4,1);max-width:92vw}
+.toast small{display:block;color:#f2c14e;font-weight:800;font-size:13px}.toast b{display:block;font-size:17px}.toast em{font-style:normal;color:var(--dim);font-size:13px}
+.toast.out{transition:.35s;opacity:0;transform:translate(-50%,-20px)}@keyframes tin{from{transform:translate(-50%,-40px);opacity:0}}
+.reveal{--tc:#c9ccd2;position:relative;display:flex;align-items:center;gap:18px;margin:12px 0 14px;padding:14px 18px;border-radius:10px;background:#14161a;border:2px solid var(--tc);transition:border-color .12s;isolation:isolate}
+.rblk{position:relative;z-index:2;filter:drop-shadow(0 0 0 transparent);perspective:400px}
+.rblk.bump{animation:bump .16s}@keyframes bump{50%{transform:scale(1.2) rotate(-6deg)}}
+.rtx{position:relative;z-index:2}
+.rname{font-weight:900;font-size:28px;line-height:1.1;color:var(--tc);text-shadow:0 2px 0 #0008}
+.stars{display:flex;gap:3px;margin:5px 0 3px}.stars i{width:11px;height:11px;background:#2a2d34;transform:rotate(45deg);border-radius:2px;transition:background .1s}.stars i.on{background:var(--tc);box-shadow:0 0 6px var(--tc)}
+.rays{position:absolute;z-index:1;left:50px;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;opacity:0;pointer-events:none;
+  background:repeating-conic-gradient(var(--tc) 0 9deg,transparent 9deg 30deg);-webkit-mask:radial-gradient(circle,#000 15%,transparent 68%);mask:radial-gradient(circle,#000 15%,transparent 68%)}
+.spark{position:absolute;z-index:3;left:50px;top:50%;width:8px;height:8px;margin:-4px;background:var(--c);box-shadow:0 0 8px var(--c);animation:fly .95s cubic-bezier(.15,.7,.3,1) forwards;pointer-events:none}
+@keyframes fly{0%{transform:translate(0,0) scale(1.3)}100%{transform:translate(var(--x),var(--y)) rotate(220deg) scale(.2);opacity:0}}
+.reveal.final{animation:ring 1.2s ease-out}
+@keyframes ring{0%{box-shadow:0 0 0 0 var(--tc),0 0 30px var(--tc)}100%{box-shadow:0 0 0 22px transparent,0 0 0 transparent}}
+.reveal.final .rblk{animation:flip .75s cubic-bezier(.2,1.5,.4,1);filter:drop-shadow(0 0 10px var(--tc))}
+@keyframes flip{0%{transform:rotateY(0) scale(.5)}100%{transform:rotateY(720deg) scale(1)}}
+.reveal.final .rname{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.reveal.hi .rays{opacity:.45;animation:rot 7s linear infinite,fin .5s}
+@keyframes rot{to{transform:rotate(360deg)}}@keyframes fin{from{opacity:0}}
+.reveal.hi .rname{background:linear-gradient(100deg,var(--tc) 30%,#fff 50%,var(--tc) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:pop .5s cubic-bezier(.2,1.6,.4,1),sh 1.6s linear .5s infinite}
+.reveal.hi{background:radial-gradient(circle at 50px 50%,color-mix(in srgb,var(--tc) 28%,#14161a),#14161a 70%)}
+.reveal.t7{animation:ring 1.2s ease-out,hue 3s linear infinite}@keyframes hue{to{filter:hue-rotate(360deg)}}
+.reveal.max{border-width:3px;box-shadow:0 0 24px #f2c14e88;animation:ring 1.2s ease-out,maxp 1.4s ease-in-out infinite alternate}
+@keyframes maxp{to{box-shadow:0 0 40px #f2c14ecc,inset 0 0 20px #f2c14e44}}
+.reveal.max .rays{opacity:.7;animation:rot 4s linear infinite}
+.reveal.none{border-style:dashed}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0 4px}.legend span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.shine{background:linear-gradient(90deg,#f2c14e,#fff6c8,#f2c14e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.ans{list-style:none;padding:0;margin:10px 0 18px;display:grid;gap:6px}
+.ans li{display:flex;justify-content:space-between;gap:10px;background:#1b1d22;border-radius:8px;padding:8px 12px}
+.ans li.me{outline:2px solid var(--grass)}.ans li.jp{background:#3b3115}
+.ans b{white-space:nowrap;color:var(--gold)}
+.dots{display:flex;gap:6px;margin:4px 0 14px}.dots span{width:16px;height:16px;border-radius:3px;background:#3a3d45}
+.dots span.on{background:var(--grass)}.dots span.cur{background:var(--gold)}
+p.small{font-size:13px;color:var(--dim);margin:14px 0 0}
+.res{display:grid;gap:6px;margin:12px 0 18px}.res div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+</style>
+
+<script>
+{
+const MAXB=50; // most blocks one prompt can dig
+let SET={time:20,unlimited:false};try{Object.assign(SET,JSON.parse(localStorage.getItem("dd-set"))||{})}catch(e){}
+if(SET.time===25)SET.time=20;
+let T=SET.time;
+const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+// answers: "name/alias:score" ; score 30 = the one-in-a-million answer
+const BANK=[
+["A mob that can fly","ghast:3,phantom:4,bee:5,ender dragon/dragon/enderdragon:4,parrot:12,bat:9,blaze:14,wither:10,allay:18,happy ghast:20,vex:30,ghastling:25"],
+["Something crafted using sticks","torch:2,pickaxe:3,sword:3,axe:4,shovel:5,arrow:7,ladder:8,hoe:9,bow:9,fence:10,fishing rod:10,sign:11,rail/rails:14,painting:15,lever:16,campfire:16,crossbow:17,item frame:18,banner:19,armor stand:20,tripwire hook:22,grindstone:24,scaffolding:25,activator rail:26,carrot on a stick:27,brush:28,warped fungus on a stick:30,wooden pickaxe/wood pickaxe:6,diamond pickaxe:6,stone pickaxe:7,iron pickaxe:8,golden pickaxe/gold pickaxe:12,diamond sword:6,wooden sword/wood sword:7,stone sword:8,iron sword:8,golden sword/gold sword:13,diamond axe:10,wooden axe/wood axe:10,stone axe:11,iron axe:12,golden axe/gold axe:16,diamond shovel:13,wooden shovel/wood shovel:14,stone shovel:14,iron shovel:14,golden shovel/gold shovel:18,wooden hoe/wood hoe:17,stone hoe:17,diamond hoe:17,iron hoe:18,golden hoe/gold hoe:20,fence gate:13,redstone torch:12,soul torch:15,copper pickaxe:19,copper sword:19,powered rail:20,spear:21,detector rail:22,copper torch:23"],
+["An item crafted using gold","golden apple:3,gold block/block of gold:4,golden sword/gold sword:5,golden pickaxe/gold pickaxe:6,gold nugget:6,golden carrot:7,golden axe/gold axe:8,clock:9,golden helmet/gold helmet:10,golden chestplate/gold chestplate:10,golden boots/gold boots:11,golden shovel/gold shovel:11,golden leggings/gold leggings:12,powered rail:14,golden hoe/gold hoe:15,glistering melon slice/glistering melon:20,light weighted pressure plate/gold pressure plate:30,golden spear/gold spear:24,netherite ingot:22,golden nautilus armor/gold nautilus armor:24,golden dandelion:25,name tag:26"],
+["A biome","plains:2,desert:3,ocean:3,forest:3,jungle:4,taiga:6,swamp:6,savanna:7,mushroom fields/mushroom island:8,badlands/mesa:9,cherry grove:9,snowy plains/tundra:10,deep dark:10,dark forest/roofed forest:11,river:11,birch forest:12,lush caves:12,beach:12,mangrove swamp:13,flower forest:14,ice spikes:15,dripstone caves:16,frozen ocean:16,bamboo jungle:17,windswept hills/extreme hills:17,meadow:18,warm ocean:18,sunflower plains:19,grove:20,pale garden:20,jagged peaks:22,frozen peaks:22,stony peaks:23,snowy slopes:24,old growth spruce taiga/giant spruce taiga:25,stony shore:26,eroded badlands:27,windswept savanna:28,sparse jungle:29,wooded badlands:30,nether wastes:10,the end/end:10,crimson forest:12,warped forest:12,soul sand valley:13,snowy taiga:14,basalt deltas:14,deep ocean:15,frozen river:17,cold ocean:18,lukewarm ocean:19,snowy beach:20,savanna plateau:21,windswept forest:22,deep frozen ocean:22,old growth birch forest:23,old growth pine taiga:24,deep cold ocean:24,deep lukewarm ocean:25,windswept gravelly hills:26,end highlands:27,end midlands:28,end barrens:28,small end islands:29,ice caves/ice cave:22,sulfur caves/sulfur cave:23"],
+["An undead mob","zombie:1,skeleton:2,wither skeleton:5,drowned:5,wither:6,phantom:7,husk:8,zombified piglin/zombie pigman:8,stray:9,zombie villager:9,skeleton horse:18,zoglin:20,bogged:22,zombie horse:30,zombie nautilus:26,parched:24,frostbite:26,camel husk:27"],
+["A type of ore","diamond ore/diamond:1,iron ore/iron:2,gold ore/gold:3,coal ore/coal:3,emerald ore/emerald:5,redstone ore/redstone:6,lapis lazuli ore/lapis ore/lapis:7,copper ore/copper:8,nether quartz ore/quartz ore/quartz:12,ancient debris/netherite:14,nether gold ore:15,deepslate diamond ore:18,deepslate iron ore:20,deepslate emerald ore:24,deepslate copper ore:26,gilded blackstone:30,deepslate redstone ore:21,deepslate gold ore:22,deepslate lapis ore:23,deepslate coal ore:27"],
+["A food you can eat","apple:2,bread:2,steak/cooked beef:3,golden apple:4,carrot:5,potato:6,cooked chicken:6,cooked porkchop/porkchop:6,baked potato:7,cake:7,cookie:8,melon slice/melon:8,pumpkin pie:9,golden carrot:9,rotten flesh:10,cooked cod:11,cooked salmon:11,beetroot:12,sweet berries:12,enchanted golden apple/notch apple:12,mushroom stew:13,dried kelp:13,cooked mutton:13,glow berries:14,rabbit stew:15,honey bottle:15,beetroot soup:16,chorus fruit:16,cooked rabbit:16,suspicious stew:17,pufferfish:17,spider eye:18,poisonous potato:19,tropical fish:20,raw cod/cod:20,raw salmon/salmon:21,raw chicken:21,raw beef:22,raw mutton/mutton:24,raw rabbit:30,raw porkchop/raw pork:21"],
+["A mob that spawns in the Nether","ghast:2,blaze:3,piglin:3,wither skeleton:4,magma cube:5,zombified piglin/zombie pigman:6,hoglin:7,strider:9,piglin brute:15,enderman:24,skeleton:30"],
+["A block that gives off light","torch:1,glowstone:2,lantern:4,sea lantern:5,lava:6,jack o lantern/jackolantern:7,redstone lamp:8,fire:9,campfire:10,beacon:11,shroomlight:12,redstone torch:12,end rod:13,candle:13,soul torch:14,soul lantern:15,glow lichen:16,froglight/ochre froglight/verdant froglight/pearlescent froglight:17,nether portal/portal:17,magma block:18,sea pickle:20,crying obsidian:21,amethyst cluster:22,conduit:22,respawn anchor:24,enchanting table:25,ender chest:26,lit furnace/furnace:27,brewing stand:28,sculk sensor:29,copper lantern:22,copper torch:23,end portal frame:30,soul campfire:18,copper bulb:19,glow berries/cave vines:21,dragon egg:23,end gateway:24,sculk catalyst:24,light block/light:25,redstone ore:26,lava cauldron:26,small amethyst bud:27,brown mushroom:28,soul fire:20,ice crystal:23,firefly bush:22,smoker:22,blast furnace:22,candle cake:23,trial spawner:24,vault:25,large amethyst bud:26,medium amethyst bud:27,blue ice:28"],
+["A tool or weapon","sword:1,pickaxe:2,axe:3,bow:3,shovel:5,trident:5,crossbow:6,mace:7,hoe:8,shield:9,fishing rod:10,flint and steel:11,shears:12,compass:14,spyglass:17,brush:18,bucket:19,clock:20,lead:22,name tag:24,wind charge:25,carrot on a stick:26,recovery compass:27,warped fungus on a stick:30,spear:13,tnt:20,snowball:21,fire charge:22,egg:23,map:23,bundle:24,goat horn:25,ice ball:26"],
+["A colour of wool","white:1,red:2,black:3,blue:3,green:4,yellow:4,orange:5,pink:6,purple:6,lime:9,gray/grey:9,light blue:10,cyan:11,brown:12,magenta:15,light gray/light grey/silver:30"],
+["A mob you can tame or befriend","wolf/dog:1,cat:2,horse:3,parrot:5,donkey:8,llama:9,mule:10,fox:12,ocelot:14,camel:15,happy ghast:17,skeleton horse:18,allay:20,zombie horse:26,trader llama:30,nautilus:19,dolphin:22,axolotl:24,zombie nautilus:23,camel husk:25"],
+["Something you find in a village","villager:1,bell:2,iron golem:3,chest:5,bed:6,hay bale:6,wheat:7,well:8,composter:9,carrot:9,torch:9,potato:10,wandering trader:10,cat:11,lectern:12,zombie villager:12,barrel:13,smoker:13,smithing table:14,blast furnace:14,loom:15,cartography table:16,cauldron:16,stonecutter:17,fletching table:18,campfire:18,grindstone:19,brewing stand:20,lantern:20,cobblestone:21,dirt path/path:22,beetroot:23,pumpkin:24,bookshelf:25,oak door/door:14,fence:12,farmland:15,water:16,glass pane:18,crafting table:19,flower pot:30,crops/farm:12,oak planks/planks:16,oak log/log:17,furnace:17,flower/flowers:18,sandstone:19,stairs:20,pillager:20,ladder:21,anvil:21,wool:22,chicken:22,carpet:23,melon:24,trader llama:24,terracotta:25,sweet berries:26,bread:12,emerald:13,apple:14,iron ingot:16,diamond:17,gold ingot:20,wheat seeds/seeds:20,sapling/oak sapling:21,iron pickaxe:22,iron sword:22,stick:22,book:22,paper:23,obsidian:23,map:24,saddle:24,flint:24,leather:25,compass:25,iron helmet:25,iron chestplate:25,iron leggings:26,iron boots:26"],
+["A potion effect","speed/swiftness:2,strength:3,regeneration:3,invisibility:4,night vision:5,fire resistance:5,poison:5,instant health/healing:6,slowness:7,jump boost/leaping:7,water breathing:7,weakness:8,instant damage/harming:9,slow falling:10,haste:12,resistance:12,blindness:13,absorption:14,wither:14,mining fatigue:15,levitation:15,hunger:16,nausea:17,glowing:18,bad omen:19,darkness:20,hero of the village:21,saturation:22,dolphins grace:22,conduit power:23,luck:24,health boost:24,bad luck/unluck:26,wind charged:27,weaving:27,oozing:28,raid omen:28,infested:29,trial omen:30,fatal poison:27,freezing:24,breath of the nautilus:26"],
+["A block that falls with nothing under it","sand:1,gravel:2,anvil:5,red sand:6,concrete powder:7,dragon egg:12,pointed dripstone/dripstone:14,scaffolding:16,suspicious sand:20,suspicious gravel:22,damaged anvil:28,chipped anvil:30,icicle:24"],
+["An enchantment","sharpness:1,mending:2,protection:2,efficiency:2,unbreaking:3,fortune:4,silk touch:5,looting:6,power:6,infinity:7,fire aspect:7,feather falling:8,knockback:10,flame:11,thorns:12,punch:13,smite:13,frost walker:13,respiration:14,depth strider:14,aqua affinity:15,riptide:15,fire protection:16,loyalty:16,multishot:16,bane of arthropods:17,blast protection:17,channeling:17,projectile protection:18,quick charge:18,impaling:19,sweeping edge:20,piercing:20,luck of the sea:20,soul speed:21,swift sneak:22,curse of binding:24,curse of vanishing:24,density:25,breach:26,wind burst:27,lure:30,lunge:23"],
+["A structure in the world","village:1,stronghold:3,nether fortress/fortress:4,desert temple/desert pyramid:4,mineshaft/abandoned mineshaft:5,woodland mansion/mansion:5,end city:5,ancient city:5,jungle temple:6,ocean monument/monument:6,bastion/bastion remnant:6,pillager outpost/outpost:7,shipwreck:8,ruined portal:8,igloo:9,dungeon/monster room:9,trial chambers/trial chamber:10,witch hut/swamp hut:10,ocean ruins:11,buried treasure:12,geode/amethyst geode:13,trail ruins:14,desert well:16,fossil:17,end gateway:22,nether fossil:30,end fountain/exit portal:18,end ship:20,obsidian pillar/end spike:23,lava lake/lava pool:24,jungle pyramid:15,underwater ruins:18"],
+["Something used in a brewing stand","nether wart:1,blaze powder:2,sugar:4,glowstone dust/glowstone:5,redstone/redstone dust:5,gunpowder:6,fermented spider eye:7,water bottle:7,spider eye:8,magma cream:9,ghast tear:9,golden carrot:10,glistering melon slice/glistering melon:11,rabbits foot/rabbit foot:12,pufferfish:13,phantom membrane:14,dragons breath:15,turtle shell/turtle helmet:16,breeze rod:20,slime block:24,cobweb:26,stone:30,awkward potion:12,mundane potion:17,thick potion:18,ice ball:23"],
+["A type of wood","oak:1,spruce:2,birch:2,jungle:4,dark oak:5,acacia:6,cherry:7,mangrove:9,crimson:12,warped:12,bamboo:15,pale oak:30"],
+["Something found in the End","enderman:1,ender dragon/dragon:1,end stone:3,shulker:5,elytra:5,end city:6,chorus fruit/chorus plant:7,end crystal:8,dragon egg:8,obsidian:9,end portal:10,purpur/purpur block:11,end rod:12,end gateway:13,shulker box:14,dragon head:16,end ship:18,bedrock:20,brewing stand:24,endermite:26,ender chest:27,end portal frame:17,chorus flower:19,dragons breath:21,item frame:23,iron bars:30,ender pearl:14,end stone bricks:15,purpur pillar:20,shulker bullet:22,purpur stairs:22,void:23,diamond:17,iron ingot:18,gold ingot:19,emerald:20,iron pickaxe:20,diamond pickaxe:21,iron sword:22,diamond sword:22,saddle:22,iron chestplate:23,diamond chestplate:23,iron shovel:24,iron helmet:24,iron boots:24,diamond helmet:24,diamond boots:24,spire armor trim/spire trim:24,purpur slab:24,diamond shovel:25,iron leggings:25,diamond leggings:25,ladder:25,torch:25,iron horse armor:26,diamond horse armor:26,magenta stained glass:26,potion of healing/healing potion:26,golden horse armor/gold horse armor:27,magenta banner/banner:27,beetroot seeds:28"],
+["A redstone component","redstone/redstone dust:1,repeater/redstone repeater:2,piston:2,redstone torch:3,comparator:4,lever:4,button:5,observer:5,sticky piston:6,hopper:7,dispenser:7,dropper:8,pressure plate:8,redstone lamp:9,tnt:10,daylight detector/daylight sensor:11,tripwire hook:12,note block:13,target/target block:15,trapped chest:16,sculk sensor:17,powered rail:18,crafter:19,lightning rod:22,copper bulb:23,calibrated sculk sensor:24,trapdoor:20,door:21,bell:25,lectern:30,redstone block/block of redstone:10,slime block:18,chest:19,detector rail:20,honey block:21,activator rail:22,gold pressure plate/light weighted pressure plate:23,fence gate:24,jukebox:24,redstone ore:25"],
+["A mob that lives in water","squid:2,dolphin:3,turtle:4,pufferfish:5,axolotl:5,drowned:6,cod:6,salmon:7,guardian:7,tropical fish:8,glow squid:9,elder guardian:12,frog:15,nautilus:24,tadpole:30,zombie nautilus:26"],
+["Something you can make in a furnace","iron ingot/iron:1,glass:2,gold ingot/gold:3,steak/cooked beef:3,charcoal:4,stone:5,cooked chicken:6,cooked porkchop:6,baked potato:7,brick:8,smooth stone:9,copper ingot:9,netherite scrap:10,terracotta:11,dried kelp:12,nether brick:13,cooked cod:14,cooked salmon:14,cooked mutton:15,green dye:16,cooked rabbit:17,smooth sandstone:18,glazed terracotta:19,cracked stone bricks:20,smooth quartz:22,deepslate:24,popped chorus fruit:26,lime dye:27,sponge:30,quartz/nether quartz:18,diamond:19,iron nugget:20,gold nugget:21,redstone:21,emerald:22,coal:22,lapis lazuli/lapis:23,smooth red sandstone:24,smooth basalt:25,cracked nether bricks:25,cracked deepslate bricks:26,cracked deepslate tiles:27,cracked polished blackstone bricks:28"],
+["Something you can wear on your head","diamond helmet/helmet:1,iron helmet:2,netherite helmet:3,golden helmet/gold helmet:5,leather cap/leather helmet:6,chainmail helmet:8,turtle shell/turtle helmet:10,carved pumpkin/pumpkin:12,creeper head:14,zombie head:16,skeleton skull:17,dragon head:19,wither skeleton skull:20,player head:22,copper helmet:23,piglin head:30"],
+["A hostile Overworld mob","zombie:1,creeper:1,skeleton:2,spider:2,witch:5,slime:7,pillager:7,phantom:8,drowned:8,cave spider:9,warden:9,husk:10,silverfish:11,vindicator:12,stray:12,evoker:13,ravager:14,guardian:15,breeze:16,zombie villager:17,bogged:18,vex:20,endermite:22,creaking:24,chicken jockey:26,spider jockey:30,baby zombie:12,elder guardian:19,parched:23,frostbite:25"],
+["Something crafted with iron ingots","iron sword:2,iron pickaxe:2,bucket:3,iron block/block of iron:3,iron chestplate:4,iron axe:4,iron helmet:5,iron boots:5,iron leggings:6,iron shovel:6,anvil:6,shears:7,minecart:7,rail:8,hopper:8,cauldron:9,flint and steel:9,iron hoe:10,compass:10,iron door:11,iron nugget:11,iron bars:12,shield:12,piston:13,smithing table:13,iron trapdoor:14,blast furnace:15,crossbow:16,stonecutter:17,tripwire hook:18,chain/iron chain:19,heavy weighted pressure plate/iron pressure plate:30,iron golem:20,iron spear:21,detector rail:22,activator rail:23,lantern:24,minecart with chest/chest minecart:24,hopper minecart:25,furnace minecart:25,soul lantern:26,iron nautilus armor:25"],
+["Something you can make dye from","poppy:2,ink sac:2,bone meal/bone:3,dandelion:3,lapis lazuli/lapis:4,cocoa beans/cocoa:5,cactus:6,beetroot:7,sunflower:8,tulip/red tulip:8,cornflower:9,orange tulip:9,lily of the valley:10,blue orchid:10,pink tulip:10,allium:11,rose bush:11,lilac:12,white tulip:12,azure bluet:13,oxeye daisy:13,peony:14,wither rose:16,sea pickle:18,torchflower:20,pink petals:21,pitcher plant:22,wildflowers:24,open eyeblossom:26,closed eyeblossom:30,cactus flower:25"],
+["Something a mob drops","bone:1,rotten flesh:1,string:2,gunpowder:2,ender pearl:3,arrow:4,leather:4,feather:5,beef/raw beef:6,porkchop/raw porkchop:6,wool:6,spider eye:6,slimeball/slime ball:7,blaze rod:7,ghast tear:9,ink sac:9,totem of undying/totem:9,magma cream:10,nether star:10,phantom membrane:11,iron ingot:12,shulker shell:12,trident:13,emerald:13,rabbit foot/rabbits foot:14,prismarine shard:14,rabbit hide:15,breeze rod:15,wither skeleton skull:15,glow ink sac:16,prismarine crystals:16,armadillo scute:17,turtle scute/scute:18,poppy:20,saddle:22,sponge/wet sponge:23,music disc:24,goat horn:25,glass bottle:26,redstone:27,sugar:28,stick:30,chicken/raw chicken:5,mutton:7,experience/xp:8,cod:10,salmon:11,pufferfish:13,tropical fish:14,bow:16,gold nugget:17,gold ingot:18,crossbow:19,nautilus shell:19,copper ingot:20,carrot:21,potato:22,bone meal:22,golden sword:23,ominous bottle:24,illager banner/ominous banner:25,glowstone dust:29,ice ball:21"],
+["A block found in the Nether","netherrack:1,soul sand:2,glowstone:3,nether bricks/nether brick:4,magma block:5,nether quartz ore/quartz ore:6,basalt:6,blackstone:6,ancient debris:7,soul soil:8,crying obsidian:9,crimson nylium:10,warped nylium:10,crimson stem:11,warped stem:11,nether wart block:12,shroomlight:12,warped wart block:13,gilded blackstone:14,polished blackstone:16,red nether bricks:17,weeping vines:18,twisting vines:19,crimson roots:20,warped roots:20,chiseled polished blackstone:25,cracked nether bricks:26,nether sprouts:30,lava:5,fire:9,nether wart:13,soul fire:14,nether gold ore:15,crimson fungus:17,warped fungus:17,bone block:19,gravel:21,gold block/block of gold:22,polished basalt:23,polished blackstone bricks:24,spawner/mob spawner:24,cracked polished blackstone bricks:27,chest:19,obsidian:20,chain/iron chain:25,lodestone:28"],
+["A plant or crop you can grow","wheat:1,carrot:1,potato:2,beetroot:4,sugar cane:4,melon:5,pumpkin:5,bamboo:6,cactus:6,sapling/tree:7,nether wart:8,cocoa beans/cocoa:9,sweet berries/sweet berry bush:9,kelp:10,mushroom:11,glow berries:14,chorus plant/chorus fruit:15,azalea:16,torchflower:17,vines/vine:18,pitcher plant:19,sea pickle:20,cave vines:20,big dripleaf:21,seagrass:22,moss:23,mangrove propagule:24,twisting vines:25,weeping vines:25,cactus flower:30,flower/flowers:10,sunflower:17,short grass/tall grass/grass:19,lily pad:20,fern:20,crimson fungus:21,warped fungus:21,pale moss:26,firefly bush:27,pink petals:22,small dripleaf:24,glow lichen:26,bush:27"],
+["A workstation block","crafting table:1,furnace:1,anvil:3,enchanting table/enchantment table:3,brewing stand:4,smithing table:6,blast furnace:8,smoker:8,loom:9,stonecutter:9,grindstone:10,cartography table:11,composter:12,barrel:12,lectern:13,fletching table:13,cauldron:14,beacon:20,campfire:21,crafter:30,chest:17,bookshelf:18,ender chest:22,lodestone:25"],
+["Something made of copper","copper block/block of copper:2,lightning rod:3,spyglass:4,copper ingot:5,oxidized copper:7,copper bulb:8,copper door:9,cut copper:10,copper trapdoor:11,copper grate:12,brush:13,chiseled copper:14,copper sword:15,copper pickaxe:16,copper lantern:17,copper chest:18,copper torch:19,copper golem:20,exposed copper:20,weathered copper:21,copper helmet:21,copper bars:22,copper chain:23,waxed copper:24,copper golem statue:30,raw copper block/block of raw copper:15,cut copper stairs/copper stairs:16,copper axe:17,cut copper slab/copper slab:17,copper shovel:18,copper nugget:19,copper hoe:20,copper spear:21,copper chestplate:22,copper boots:22,copper leggings:23,copper nautilus armor:24"],
+["Something you get from a farm animal","wool:1,milk:1,egg:1,beef/raw beef:2,leather:2,mutton:3,chicken/raw chicken:3,porkchop:3,feather:4,experience/xp:18,cooked chicken:13,steak/cooked beef:14,cooked mutton:15,cooked porkchop:15,mushroom stew:20,mushroom:22,suspicious stew:25,blue egg:26,brown egg:30,saddle:23"],
+["A type of stone block","stone:1,cobblestone:1,granite:3,diorite:3,andesite:3,stone bricks:4,deepslate:4,mossy cobblestone:5,smooth stone:6,tuff:6,mossy stone bricks:7,obsidian:7,sandstone:8,cobbled deepslate:8,cracked stone bricks:9,calcite:9,bedrock:9,chiseled stone bricks:10,blackstone:10,dripstone block:11,basalt:12,polished granite:13,polished diorite:13,polished andesite:13,end stone:14,deepslate tiles:18,tuff bricks:19,polished tuff:20,infested stone:22,chiseled tuff:23,smooth basalt:24,reinforced deepslate:26,chiseled tuff bricks:30,stone slab:12,red sandstone:14,cobblestone wall:15,quartz block:15,deepslate bricks:16,smooth sandstone:16,polished deepslate:17,polished blackstone:17,prismarine:17,chiseled sandstone:18,end stone bricks:18,cut sandstone:19,prismarine bricks:20,chiseled deepslate:21,dark prismarine:21,polished basalt:21,purpur block:22,cracked deepslate bricks:22,gilded blackstone:23,cracked deepslate tiles:25,infested deepslate:27,cinnabar:22,sulfur block/sulfur:22,polished cinnabar:26,cinnabar bricks:26"],
+["A villager job","farmer:1,librarian:2,cleric:4,armorer:5,fisherman:5,weaponsmith:6,toolsmith:6,fletcher:7,butcher:7,cartographer:8,shepherd:9,leatherworker:10,mason/stone mason:11,blacksmith:12,priest:13,unemployed:20,nitwit:30"],
+["Something that explodes","tnt:1,creeper:1,end crystal:4,bed:5,respawn anchor:6,wither:6,ghast fireball/fireball:7,tnt minecart/minecart with tnt:8,firework rocket/firework:9,charged creeper:10,wind charge:14,firework star:16,breeze:18,wither skull:30,ghast:3,dragon fireball:20"],
+["Something a piglin gives you for gold","ender pearl:2,fire resistance/fire resistance potion:3,obsidian:3,string:5,soul sand:6,crying obsidian:7,nether quartz/quartz:7,iron nugget:8,enchanted book/soul speed book:9,leather:9,gravel:10,blackstone:11,spectral arrow:12,nether brick:13,iron boots/soul speed boots:15,water bottle:18,fire charge:30,splash potion of fire resistance/splash fire resistance:16"],
+["Something you can ride","horse:1,boat:2,minecart:2,pig:3,donkey:4,camel:5,strider:6,llama:7,mule:8,happy ghast:9,skeleton horse:10,elytra:12,bamboo raft/raft:13,zombie horse:15,chest boat/boat with chest:16,nautilus:18,trident:20,ender pearl:22,zombie nautilus:30,trader llama:24,camel husk:24"],
+["Something found in an ancient city","warden:1,sculk:2,sculk sensor:3,sculk shrieker:4,sculk catalyst:5,echo shard:6,chest:6,swift sneak:7,sculk vein:8,soul lantern:9,candle:10,disc fragment:11,music disc:12,reinforced deepslate:13,deepslate tiles:14,soul fire:15,enchanted golden apple:16,ward armor trim/ward trim:17,silence armor trim/silence trim:20,snout armor trim/snout trim:19,polished deepslate:21,soul sand:22,gray wool:30,enchanted book:18,amethyst shard:23,diamond leggings:24,gray carpet:25,diamond hoe:26,bone:19,soul torch:20,book:21,otherside/music disc otherside:22,snowball:22,coal:22,lead:23,name tag:24,glow berries:24,bottle o enchanting/experience bottle:24,iron leggings:25,saddle:25,suspicious stew:25,potion of regeneration/regeneration potion:26,music disc 13:26,music disc cat:26,diamond horse armor:27"],
+["A music disc","13,cat,blocks,chirp,far,mall,mellohi,stal,strad,ward,11,wait,otherside,5/disc 5,pigstep,relic,creator,creator music box/music box,precipice,tears,lava chicken,bounce,flurry"],
+["An armor trim","sentry,dune,coast,wild,ward,eye,vex,tide,snout,rib,spire,wayfinder,shaper,silence,raiser,host,flow,bolt"],
+["A pottery sherd","angler,archer,arms up,blade,brewer,burn,danger,explorer,flow,friend,guster,heart,heartbreak,howl,miner,mourner,plenty,prize,scrape,sheaf,shelter,skull,snort"],
+["A flower","dandelion,poppy,blue orchid,allium,azure bluet,red tulip/tulip,orange tulip,white tulip,pink tulip,oxeye daisy,cornflower,lily of the valley,wither rose,torchflower,sunflower,lilac,rose bush,peony,pitcher plant,pink petals,wildflowers,open eyeblossom/eyeblossom,closed eyeblossom,cactus flower,spore blossom,chorus flower,golden dandelion,flowering azalea"],
+["Something you can put in a bucket","water,lava,milk,powder snow,cod,salmon,pufferfish,tropical fish,axolotl,tadpole,sulfur cube"],
+["Something you can shoot or throw","arrow,spectral arrow,tipped arrow,arrow of freezing,trident,snowball,egg,ender pearl,eye of ender,fire charge,wind charge,ice ball,firework rocket,splash potion,lingering potion,bottle o enchanting/experience bottle,spear"],
+["An item you can enchant","sword,pickaxe,axe,shovel,hoe,bow,crossbow,trident,mace,spear,fishing rod,helmet,chestplate,leggings,boots,elytra,shield,shears,flint and steel,book,carrot on a stick,warped fungus on a stick,brush,turtle shell,compass,carved pumpkin,mob head"],
+["A passive mob","pig,cow,sheep,chicken,horse,donkey,mule,rabbit,cat,ocelot,parrot,bat,squid,glow squid,cod,salmon,tropical fish,pufferfish,axolotl,frog,tadpole,turtle,villager,wandering trader,mooshroom,sniffer,camel,armadillo,allay,strider,skeleton horse,zombie horse,snow golem,copper golem,happy ghast,sulfur cube,camel husk,nautilus,zombie nautilus"],
+["A neutral mob","wolf,bee,enderman,piglin,zombified piglin/zombie pigman,iron golem,llama,trader llama,panda,polar bear,dolphin,goat,spider,cave spider,fox,drowned"],
+["A rail or minecart","rail,powered rail,detector rail,activator rail,minecart,minecart with chest/chest minecart,hopper minecart,tnt minecart/minecart with tnt,furnace minecart,command block minecart"],
+["A type of glass","glass,glass pane,tinted glass,stained glass,stained glass pane,white stained glass,red stained glass,orange stained glass,yellow stained glass,lime stained glass,green stained glass,cyan stained glass,light blue stained glass,blue stained glass,purple stained glass,magenta stained glass,pink stained glass,brown stained glass,black stained glass,gray stained glass,light gray stained glass"],
+["Something found in trial chambers","breeze,bogged,trial spawner,vault,ominous vault,trial key,ominous trial key,heavy core,mace,wind charge,breeze rod,copper bulb,copper grate,tuff bricks,chiseled tuff,polished tuff,waxed copper,crafter,dispenser,decorated pot,pottery sherd,flow armor trim/flow trim,bolt armor trim/bolt trim,music disc creator,music disc precipice,enchanted golden apple,ominous bottle,banner pattern,diamond,emerald,golden apple,zombie,skeleton,spider,slime,silverfish,husk,stray,cave spider"],
+["Something found in a desert","sand,sandstone,cactus,dead bush,rabbit,husk,parched,camel,camel husk,desert temple/desert pyramid,desert well,village,fossil,suspicious sand,tnt,terracotta,cactus flower,bones,trail ruins,sulfur spring"],
+["Something found in a bastion","piglin,piglin brute,hoglin,magma cube,gold block/block of gold,gilded blackstone,blackstone,polished blackstone bricks,basalt,chain,lava,chest,lodestone,netherite upgrade/netherite upgrade smithing template,snout armor trim/snout trim,pigstep,ancient debris,netherite scrap,crying obsidian,golden carrot,spectral arrow,crossbow,iron ingot,gold ingot,string,leather,obsidian,gold nugget,golden apple,enchanted golden apple,diamond,netherite ingot,arrow"],
+["A type of coral","tube coral,brain coral,bubble coral,fire coral,horn coral,dead coral,coral block,coral fan,dead tube coral,dead brain coral,dead bubble coral,dead fire coral,dead horn coral"],
+["Name any mob","allay,armadillo,axolotl,bat,bee,blaze,bogged,breeze,camel,camel husk,cat,cave spider,chicken,cod,copper golem,cow,creaking,creeper,dolphin,donkey,drowned,elder guardian,ender dragon/dragon/enderdragon,enderman,endermite,evoker,fox,frog,frostbite,ghast,ghastling,glow squid,goat,guardian,happy ghast,hoglin,horse,husk,illusioner,iron golem,llama,magma cube,mooshroom,mule,nautilus,ocelot,panda,parched,parrot,phantom,pig,piglin,piglin brute,pillager,polar bear,pufferfish,rabbit,ravager,salmon,sheep,shulker,silverfish,skeleton,skeleton horse,slime,sniffer,snow golem/snowman,spider,squid,stray,strider,sulfur cube,tadpole,trader llama,tropical fish,turtle,vex,villager,vindicator,wandering trader,warden,witch,wither,wither skeleton,wolf/dog,zoglin,zombie,zombie horse,zombie nautilus,zombie villager,zombified piglin/zombie pigman,giant,agent,npc"]
+].concat(customQs()).map(([q,s])=>buildQ(q,s));
+function customQs(){try{return JSON.parse(localStorage.getItem("dd-custom"))||[]}catch(e){return[]}}
+function buildQ(q,s){const p={q,a:s.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const[n]=x.split(":");const names=n.split("/").map(v=>v.trim());return{name:names[0],keys:names.map(norm),len:spell(names[0]).replace(/[^a-z]/gi,"").length}})};
+  const mx=Math.max(1,...p.a.map(a=>a.len));p.mx=mx;for(const a of p.a)a.score=Math.max(1,Math.round(MAXB*a.len/mx));return p}
+// rarity = letters: the longest answer in each prompt digs MAXB, shorter ones dig less
+
+function spell(s){return s.replace(/\d+/g,d=>NUMW[+d]||d.split("").map(c=>NUMW[+c]).join(""))} // numbers count as their spelled-out letters
+function norm(s){s=s.toLowerCase().replace(/['’]/g,"").replace(/[^a-z0-9]+/g," ").trim().replace(/^(a|an|the|minecraft) /,"");return s.split(" ").map(w=>w.length>3&&w.endsWith("s")&&!w.endsWith("ss")?w.slice(0,-1):w).join(" ")}
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function match1(p,k){for(const a of p.a)if(a.keys.includes(k))return a;
+  for(const a of p.a)for(const key of a.keys)if(key.length>=6&&lev(k,key)<=1)return a;return null}
+function match(p,txt){const k=norm(txt);if(!k)return null;const w=k.split(" ");let best=null,bl=0;
+  // a run of the typed words ("heartbreak pottery sherd" -> "heartbreak")
+  for(let n=w.length;n>bl;n--)for(let i=0;i+n<=w.length;i++){const m=match1(p,w.slice(i,i+n).join(" "));if(m){best=m;bl=n;break}}
+  // all words of a longer answer, with extras in between ("copper light bulb" -> "copper bulb")
+  for(const a of p.a)for(const key of a.keys){const kw=key.split(" ");if(kw.length>bl&&kw.every(x=>w.includes(x))){best=a;bl=kw.length}}
+  return best}
+// ---- very specific answers: "skeleton on a zombie horse with a diamond helmet" ----
+const FILL=new Set("a an the on in of to and with riding ride rides holding holds wearing wears that is has have at by for its his her their some very".split(" "));
+const VOC=new Set("diamond iron golden gold netherite copper leather chainmail chain stone wooden wood enchanted baby big small giant tiny helmet chestplate leggings boots armor armour sword spear axe pickaxe shovel hoe bow crossbow trident mace shield saddle elytra pumpkin head totem jockey horse charged angry tamed named glowing burning flaming".split(" "));
+function vocInit(){for(const p of BANK)for(const a of p.a)for(const k of a.keys)for(const w of k.split(" "))if(w.length>2&&!FILL.has(w))VOC.add(w)}vocInit();
+function vocWord(w){if(VOC.has(w))return w;if(w.length>=5)for(const v of VOC)if(Math.abs(v.length-w.length)<=1&&lev(w,v)<=1)return v;return null}
+function extras(txt,m){const w=norm(txt).split(" ");const key=[...m.keys].sort((a,b)=>b.split(" ").length-a.split(" ").length).find(k=>k.split(" ").every(x=>w.includes(x)))||"";
+  const left=[...w];for(const x of key.split(" ")){const i=left.indexOf(x);if(i>=0)left.splice(i,1)}
+  // a material word counts again for each different item ("diamond helmet ... diamond boots")
+  const MAT=new Set("diamond iron golden gold netherite copper leather chainmail chain stone wooden wood enchanted".split(" "));
+  const vs=left.filter(x=>x.length>2&&!FILL.has(x)).map(vocWord).filter(Boolean);
+  const seen=new Set(),got=[];vs.forEach((v,i)=>{const nx=vs[i+1],pair=MAT.has(v)&&nx&&!MAT.has(nx),id=pair?v+" "+nx:v;if(!seen.has(id)&&!key.split(" ").includes(v)){seen.add(id);got.push(id)}});
+  for(let i=got.length-1;i>0;i--)if(got[i-1].endsWith(" "+got[i]))got.splice(i,1); // "diamond boots" already includes "boots"
+  return{words:got,letters:got.reduce((t,v)=>t+spell(v).replace(/[^a-z]/g,"").length,0)}}
+function scoreFor(p,m,txt){if(!m)return{score:0,ex:{words:[],letters:0}};const ex=extras(txt,m);return{score:Math.min(MAXB,Math.max(m.score,Math.round(MAXB*(m.len+ex.letters)/p.mx))),ex}}
+const TIERS=[ // rarity name + its block
+ {n:"No dig",bk:"Air",min:0,b:null,e:"❌"},
+ {n:"Common",bk:"Stone",min:1,b:["#7f7f7f","#6c6c6c","#959595"],e:"⬜",c:"#c9ccd2"},
+ {n:"Uncommon",bk:"Coal",min:9,b:["#7f7f7f","#6c6c6c","#959595"],o:["#1d1d1d","#3a3a3a"],e:"🟩",c:"#5dbb3b"},
+ {n:"Rare",bk:"Lapis",min:17,b:["#7f7f7f","#6c6c6c","#959595"],o:["#2948c7","#5f7cf0"],e:"🟦",c:"#4f8dff"},
+ {n:"Epic",bk:"Gold",min:25,b:["#7f7f7f","#6c6c6c","#959595"],o:["#f2c94c","#fff1a8"],e:"🟪",c:"#b46cf0"},
+ {n:"Legendary",bk:"Emerald",min:32,b:["#4b4b52","#3c3c42","#5a5a62"],o:["#22c25a","#8bf5ad"],e:"🟧",c:"#ff9a3c"},
+ {n:"Mythic",bk:"Diamond",min:39,b:["#4b4b52","#3c3c42","#5a5a62"],o:["#45e0d6","#b9fff9"],e:"🟥",c:"#ff4d6d"},
+ {n:"Magical",bk:"Amethyst",min:44,b:["#8a5fc7","#6b45a3","#b48ae8"],o:["#e2c6ff","#ffffff"],e:"💠",c:"#e879f9"},
+ {n:"One in a Minellion",bk:"Ancient Debris",min:50,b:["#5e4237","#4a332b","#7a5a4c"],o:["#a8826e","#d4b6a2"],ring:1,e:"🟨",c:"#f2c14e"}];
+function tierOf(s){let t=TIERS[0];for(const x of TIERS)if(s>=x.min)t=x;return t}
+function blockSVG(t,px){if(!t.b)return`<svg width="${px}" height="${px}" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#ffffff10" stroke="#e0574a" stroke-width=".5" stroke-dasharray="1 1"/></svg>`;
+  let r=`<rect width="8" height="8" fill="${t.b[0]}"/>`,k=0;const h=(i,j)=>((i*73+j*151+t.min*31)%97)/97;
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=h(i,j);if(v<.22)r+=`<rect x="${i}" y="${j}" width="1" height="1" fill="${t.b[1]}"/>`;else if(v>.82)r+=`<rect x="${i}" y="${j}" width="1" height="1" fill="${t.b[2]}"/>`}
+  if(t.o){const spots=t.ring?[[1,1],[5,1],[3,3],[1,5],[5,5]]:[[1,1],[5,2],[2,5],[5,5]];for(const[i,j]of spots){r+=`<rect x="${i}" y="${j}" width="2" height="2" fill="${t.o[0]}"/><rect x="${i}" y="${j}" width="1" height="1" fill="${t.o[1]}"/>`}}
+  return`<svg width="${px}" height="${px}" viewBox="0 0 8 8" shape-rendering="crispEdges" style="flex:none;box-shadow:0 3px 0 #0006">${r}<rect width="8" height=".4" fill="#ffffff22"/><rect y="7.6" width="8" height=".4" fill="#00000033"/></svg>`}
+
+// daily seed
+const now=new Date(),dayKey=`${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+const dayNo=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(2026,0,1))/864e5)+1;
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
+const NB=BANK.length-customQs().length; // built-in questions only for the daily dig
+function pick7(r,n=BANK.length){const idx=[...Array(n).keys()];for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,7)}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ---- sound effects (Web Audio, made on the fly) ----
+let AC=null,muted=false;try{muted=localStorage.getItem("dd-mute")==="1"}catch(e){}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+addEventListener("pointerdown",ac,{once:true});addEventListener("keydown",ac,{once:true});
+function tone(f,d,type="square",v=.06,t0=0,f2){const a=ac();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,v=.12,fq=900,t0=0){const a=ac();if(!a||muted)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);
+  for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**2;const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+t0;
+  f.type="lowpass";f.frequency.value=fq;g.gain.value=v;src.buffer=b;src.connect(f).connect(g).connect(a.destination);src.start(t)}
+const SFX={hit:()=>noise(.07,.16,700+Math.random()*500),brk:()=>{noise(.18,.22,1400);tone(160,.12,"triangle",.05,0,70)},
+  tick:()=>tone(1200,.05,"square",.03),bad:()=>{tone(180,.25,"sawtooth",.05,0,110)},
+  ok:n=>{const st=[0,4,7,12,16,19];for(let i=0;i<Math.min(6,1+Math.floor(n/6));i++)tone(523*2**(st[i]/12),.18,"triangle",.07,i*.07)},
+  jp:()=>{[0,4,7,12,7,12,16,24].forEach((s,i)=>tone(523*2**(s/12),.3,"square",.05,i*.09));noise(.6,.08,3000,.1)},
+  layer:()=>{tone(220,.4,"triangle",.08,0,440)}};
+const sndB=document.getElementById("snd");function sndUI(){sndB.textContent=muted?"Sound off":"Sound on";sndB.setAttribute("aria-pressed",String(!muted))}sndUI();
+sndB.onclick=()=>{muted=!muted;try{localStorage.setItem("dd-mute",muted?"1":"0")}catch(e){};sndUI();if(!muted)SFX.ok(12)};
+// deepslate-pixel page texture
+{const c=document.createElement("canvas");c.width=c.height=16;const g=c.getContext("2d");for(let i=0;i<16;i++)for(let j=0;j<16;j++){const r=Math.random();g.fillStyle=r<.3?"#141519":r>.85?"#1e2026":"#17181c";g.fillRect(i,j,1,1)}
+  try{document.body.style.backgroundImage=`url(${c.toDataURL()})`;document.body.style.imageRendering="pixelated"}catch(e){}}
+let G=null,timer=null,left=T;const panel=document.getElementById("panel");
+const SECRET=["one in minellion owner","one in a minellion owner"];
+const getName=()=>store.get("dd-name")||"";const isAdmin=()=>SECRET.includes(getName().toLowerCase().replace(/\s+/g," ").trim());
+function hdr(){const n=getName();document.getElementById("dayLbl").textContent=(n?(isAdmin()?"Owner":n)+" · ":"")+"Day "+dayNo;document.getElementById("adm").hidden=!isAdmin();document.getElementById("autoB").hidden=!isAdmin();autoUI()}
+document.getElementById("adm").onclick=()=>admin();
+function autoUI(){const b=document.getElementById("autoB");b.textContent="Auto type: "+(SET.auto?"On":"Off");b.classList.toggle("on",!!SET.auto);b.setAttribute("aria-pressed",String(!!SET.auto))}
+function setAuto(v){SET.auto=v;store.set("dd-set",SET);autoUI();if(v){autoType()}else if(typing){clearInterval(typing);typing=null}if(admOpen())admin()}
+document.getElementById("autoB").onclick=()=>setAuto(!SET.auto);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const depth=()=>G?G.res.reduce((t,r)=>t+r.score,0):0;
+
+function curQ(){return G&&G.i<7&&document.getElementById("inp")?BANK[G.ids[G.i]]:null}
+function bestOf(p){return [...p.a].sort((a,b)=>b.score-a.score)[0]}
+let typing=null;
+function autoType(){const p=curQ(),inp=document.getElementById("inp");if(!p||!inp||typing)return;const txt=bestOf(p).name,gi=G.i;let k=0;
+  typing=setInterval(()=>{if(!inp.isConnected||!G||G.i!==gi||G.res.length>gi){clearInterval(typing);typing=null;return}
+    inp.value=txt.slice(0,++k);inp.dispatchEvent(new Event("input"));
+    if(k>=txt.length){clearInterval(typing);typing=null;setTimeout(()=>{if(inp.isConnected&&G&&G.res.length===gi)submit(inp.value)},250)}},60)}
+function admOpen(){return !document.getElementById("admo").hidden}
+function admin(){
+  if(!isAdmin())return;const box=document.getElementById("admbox");document.getElementById("admo").hidden=false;
+  const today=pick7(rng(dayNo*7919),NB),qs=BANK.map((p,i)=>`<option value="${i}">${esc(p.q)}</option>`).join(""),st=store.get("dd-stats")||{best:0,games:0,mill:0},cq=curQ();
+  const list=p=>[...p.a].sort((a,b)=>b.score-a.score).map(a=>`<li class="${a.score===MAXB?"jp":""}"><span>${esc(a.name)}${a.keys.length>1?` <small style="color:var(--dim)">(${esc(a.keys.slice(1).join(", "))})</small>`:""}</span><b>${a.score} · ${tierOf(a.score).n}</b></li>`).join("");
+  const keep=[...box.querySelectorAll("details")].map(d=>d.open);
+  box.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between"><h2 style="font-size:28px">Admin panel</h2><button class="alt snd" id="ax">Close</button></div>
+  <p style="color:var(--dim);margin:4px 0 0">The game keeps running underneath. Settings are saved on this device.</p>
+  <div class="adm">
+  <details open><summary>Live: current question</summary>${cq?`<p style="margin:8px 0"><b>${esc(cq.q)}</b> · best: <b style="color:var(--gold)">${esc(bestOf(cq).name)}</b></p>
+    <div class="row"><button id="atb">Type best answer</button></div><ul class="ans">${list(cq)}</ul>`:`<p class="lc">No question on screen right now. Start a round and its answers show up here.</p>`}</details>
+  <details open><summary>Auto type best answers</summary>
+    <div class="sw"><span>Type the best answer on every question</span><button class="alt snd tg ${SET.auto?"on":""}" id="au" aria-pressed="${!!SET.auto}">${SET.auto?"On":"Off"}</button></div>
+    <div class="sw"><span>Also go to the next question by itself</span><button class="alt snd tg ${SET.autoNext?"on":""}" id="an" aria-pressed="${!!SET.autoNext}">${SET.autoNext?"On":"Off"}</button></div></details>
+  <details open><summary>Select next question</summary>
+    <p class="lc" style="margin:6px 0 0">${G&&G.ids.length===7?(G.i<6?`Next up: <b>${esc(BANK[G.ids[G.i+1]].q)}</b>`:"This is the last question of the round."):"No round running. Pick a question to start a practice round with it."}</p>
+    <select id="nq">${qs}</select>
+    <div class="row" style="margin-top:8px">${G&&G.ids.length===7?`${G.i<6?`<button class="snd" id="nqn">Use as next question</button>`:""}${curQ()?`<button class="alt snd" id="nqc">Switch current question now</button>`:""}`:`<button class="snd" id="nqs">Start practice with it</button>`}</div>
+    <p id="nqm" class="lc"></p></details>
+  <details><summary>Today's 7 prompts and answers</summary>${today.map((i,k)=>`<details><summary>${k+1}. ${esc(BANK[i].q)} <small>(${BANK[i].a.length})</small></summary><ul class="ans">${list(BANK[i])}</ul></details>`).join("")}</details>
+  <details><summary>Look up any question (${BANK.length})</summary><select id="aq">${qs}</select><ul class="ans" id="al"></ul></details>
+  <details><summary>Test an answer</summary><select id="tq">${qs}</select><div class="row" style="margin-top:8px"><input id="ta" placeholder="Type an answer"></div><p id="tr" class="lc"></p></details>
+  <details><summary>Timer</summary><label class="rl" style="margin:8px 0"><input type="range" id="tm" min="5" max="120" step="5" value="${SET.time}" style="flex:1"> <b id="tv">${SET.time}s</b></label>
+    <label class="rl ck"><input type="checkbox" id="tu" ${SET.unlimited?"checked":""}> No time limit (from the next question)</label></details>
+  <details><summary>Add your own question</summary><input id="cq" placeholder="Question, e.g. A type of bed" style="width:100%;margin:8px 0">
+    <textarea id="ca" rows="4" placeholder="Answers, separated by commas" style="width:100%;font:16px Nunito;padding:10px;border-radius:6px;background:#111316;color:var(--ink);border:2px solid var(--line)"></textarea>
+    <button id="cadd" style="margin-top:8px">Add question</button> <span id="cmsg" class="lc"></span>
+    ${customQs().length?`<p class="lc">Your questions: ${customQs().map((c,i)=>`${esc(c[0])} <button class="alt snd" data-del="${i}">Delete</button>`).join(" ")}</p>`:""}</details>
+  <details><summary>Test dig animation</summary>${G?`<p class="lc">Finish or leave the current round to test digs.</p>`:`<div class="row" style="margin-top:8px">${[5,15,30,80,150].map(n=>`<button class="alt snd" data-dig="${n}">${n} blocks</button>`).join("")}</div>`}</details>
+  <details><summary>Stats and resets</summary><p>Best dig: <b>${st.best}</b> · Games: <b>${st.games}</b> · One in a Minellion: <b>${st.mill}</b></p>
+    <div class="row"><button class="alt snd" id="rd">Replay today's dig</button><button class="alt snd" id="rs">Reset stats</button><button class="alt snd" id="ra">Reset achievements</button><button class="alt snd" id="rn">Change name</button></div><p id="rmsg" class="lc"></p></details>
+  </div>`;
+  box.querySelectorAll("details").forEach((d,k)=>{if(k in keep)d.open=keep[k]});
+  const $=id=>document.getElementById(id);
+  $("ax").onclick=()=>{$("admo").hidden=true;const inp=$("inp");if(inp)inp.focus()};
+  if($("atb"))$("atb").onclick=()=>{$("admo").hidden=true;autoType()};
+  $("au").onclick=()=>{const v=!SET.auto;if(v&&curQ())$("admo").hidden=true;setAuto(v)};
+  $("an").onclick=()=>{SET.autoNext=!SET.autoNext;store.set("dd-set",SET);admin()};
+  if($("nqn"))$("nqn").onclick=()=>{G.ids[G.i+1]=+$("nq").value;SFX.ok(10);admin();$("nqm").textContent="Saved. It comes up after this question."};
+  if($("nqc"))$("nqc").onclick=()=>{if(typing){clearInterval(typing);typing=null}G.ids[G.i]=+$("nq").value;$("admo").hidden=true;ask()};
+  if($("nqs"))$("nqs").onclick=()=>{$("admo").hidden=true;start(true);G.ids[0]=+$("nq").value;ask()};
+  const showQ=()=>{$("al").innerHTML=list(BANK[+$("aq").value])};$("aq").onchange=showQ;showQ();
+  const test=()=>{const p=BANK[+$("tq").value],m=match(p,$("ta").value),sc=scoreFor(p,m,$("ta").value);$("tr").textContent=!$("ta").value.trim()?"":m?`Counts as "${m.name}"${sc.ex.words.length?" + "+sc.ex.words.join(", "):""} — ${sc.score} blocks, ${tierOf(sc.score).n}`:"Not on the list"};$("tq").onchange=test;$("ta").oninput=test;
+  $("tm").oninput=()=>{SET.time=+$("tm").value;T=SET.time;$("tv").textContent=T+"s";store.set("dd-set",SET)};
+  $("tu").onchange=()=>{SET.unlimited=$("tu").checked;store.set("dd-set",SET)};
+  $("cadd").onclick=()=>{const q=$("cq").value.trim(),a=$("ca").value.trim().replace(/\n/g,",");if(!q||!a){$("cmsg").textContent="Add a question and at least one answer.";return}
+    const c=customQs();c.push([q,a]);store.set("dd-custom",c);BANK.push(buildQ(q,a));SFX.ok(20);admin()};
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const c=customQs(),i=+b.dataset.del,q=c[i][0];c.splice(i,1);store.set("dd-custom",c);for(let k=BANK.length-1;k>=NB;k--)if(BANK[k].q===q){BANK.splice(k,1);break}admin()});
+  box.querySelectorAll("[data-dig]").forEach(b=>b.onclick=()=>{$("admo").hidden=true;G={daily:false,ids:[0],i:0,res:[]};draw();G.res.push({score:+b.dataset.dig});draw(true,Math.min(MAXB,+b.dataset.dig));setTimeout(()=>{if(G&&G.ids.length===1){G=null}},100)});
+  $("rd").onclick=()=>{try{localStorage.removeItem("dd-"+dayKey)}catch(e){};$("rmsg").textContent="Today's dig is cleared. Go home to play it again."};
+  $("ra").onclick=()=>{try{localStorage.removeItem("dd-ach")}catch(e){};$("rmsg").textContent="Achievements reset."};
+  $("rs").onclick=()=>{try{localStorage.removeItem("dd-stats")}catch(e){};$("rmsg").textContent="Stats reset."};
+  $("rn").onclick=()=>{$("admo").hidden=true;nameScreen()};
+}
+function nameScreen(){
+  clearInterval(timer);G=null;draw();
+  panel.innerHTML=`<h2 class="q">What's your name?</h2><p>Your name shows at the top and in the result you copy.</p>
+  <form class="row" id="nf"><input id="nm" maxlength="30" autocomplete="off" placeholder="Your name" aria-label="Your name" value="${esc(getName())}"><button>Let's dig</button></form>`;
+  const nm=document.getElementById("nm");nm.focus();
+  document.getElementById("nf").onsubmit=e=>{e.preventDefault();const v=nm.value.trim().replace(/\s+/g," ");if(!v){nm.classList.remove("shake");void nm.offsetWidth;nm.classList.add("shake");return}
+    store.set("dd-name",v);hdr();if(isAdmin()){SFX.jp();home();admin()}else{SFX.ok(12);home()}};
+}
+function home(){
+  clearInterval(timer);G=null;draw();hdr();
+  if(!getName()){const siteName=(()=>{try{return (localStorage.getItem('amits-games:name')||'').trim().replace(/\s+/g,' ').slice(0,30)}catch(e){return ''}})();if(siteName){store.set("dd-name",siteName);hdr()}else return nameScreen()}
+  const done=store.get("dd-"+dayKey);
+  panel.innerHTML=`<h2 class="q">Dig as deep as you can.</h2>
+  <p>Seven prompts a day. Type one answer to each before the 25-second timer runs out. The <b>more letters</b> your answer has, the more blocks you dig — up to <b style="color:var(--gold)">${MAXB} blocks</b> for the longest answer, One in a Minellion. Be specific to dig more: "skeleton riding a zombie horse with a diamond helmet" counts every real Minecraft word you add.</p>
+  <p style="margin-bottom:0">Every answer gets one of 8 rarities, from Common up to One in a Minellion:</p>
+  ${(()=>{const n=Object.keys(achGot()).length;return`<details class="achd"><summary>Achievements · ${n} of ${ACH.length}</summary>${achGrid()}</details>`})()}
+  <div class="legend">${TIERS.slice(1).map(t=>`<span>${blockSVG(t,22)}<b style="color:${t.c}">${t.n}</b></span>`).join("")}</div>
+  <p style="color:var(--dim);margin:6px 0 0">Up top right now: <b style="color:var(--ink)">${({day:"Daytime",sunrise:"Sunrise",sunset:"Sunset",night:"Night"})[phase()]} · ${({clear:"Clear skies",rain:"Rain",snow:"Snow"})[WEATHER]}</b></p>
+  <p>Start at Y 64 on the grass. Reach deepslate, smash through bedrock, cross the Nether, and reach the End.</p>
+  ${done?`<p class="px" style="font-size:22px;color:var(--gold)">Today: ${done.total} blocks, Y ${64-done.total}</p>`:""}
+  ${(()=>{const st=store.get("dd-stats");return st?`<div class="stats"><div><b>${st.best}</b><small>Best dig</small></div><div><b>${st.games}</b><small>Games played</small></div><div><b>${st.mill}</b><small>One in a Minellion</small></div></div>`:""})()}
+  <div class="row" style="margin-top:18px">
+   ${done?`<button id="see">See today's dig</button>`:`<button id="go">Start today's dig</button>`}
+   <button class="alt" id="pr">Practice round</button><button class="alt" id="cn">Change name</button></div>
+  <p class="small">Rarity goes by letters: the longest correct answer for each prompt is One in a Minellion. Fan-made game, not affiliated with Mojang or Microsoft.</p>`;
+  const g=document.getElementById("go"),s=document.getElementById("see");
+  if(g)g.onclick=()=>start(false);if(s)s.onclick=()=>{G=done;G.daily=true;end(true)};
+  document.getElementById("pr").onclick=()=>start(true);document.getElementById("cn").onclick=nameScreen;
+}
+function start(practice){G={daily:!practice,ids:practice?pick7(rng(Date.now())):pick7(rng(dayNo*7919),NB),i:0,res:[]};ask()}
+function dots(){return`<div class="dots">${G.ids.map((_,k)=>`<span class="${k<G.i?"on":k===G.i?"cur":""}"></span>`).join("")}</div>`}
+function ask(){
+  const p=BANK[G.ids[G.i]];left=T;
+  panel.innerHTML=`<div class="meta">${dots()}<span>Prompt ${G.i+1} of 7</span><span style="margin-left:auto" id="sec">${SET.unlimited?"No limit":T+"s"}</span></div>
+  <div class="bar"><i id="bar" style="width:100%"></i></div>
+  <h2 class="q">${esc(p.q)}</h2>
+  <form class="row" id="f"><input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a long answer…" aria-label="Your answer"><button>Dig ⛏</button></form><div class="lc" id="lc"></div>`;
+  const inp=document.getElementById("inp");inp.focus();
+  inp.oninput=()=>{const n=spell(inp.value).replace(/[^a-z]/gi,"").length;document.getElementById("lc").textContent=n?n+" letter"+(n>1?"s":""):""};
+  document.getElementById("f").onsubmit=e=>{e.preventDefault();if(inp.value.trim())submit(inp.value)};
+  if(isAdmin()){if(admOpen())admin();if(SET.auto)setTimeout(autoType,500)}
+  clearInterval(timer);if(SET.unlimited){document.querySelector(".bar").style.visibility="hidden";return}timer=setInterval(()=>{left--;document.getElementById("sec").textContent=left+"s";
+    document.getElementById("bar").style.width=(left/T*100)+"%";if(left<=5&&left>0){document.querySelector(".bar").classList.add("hot");SFX.tick()}if(left<=0)submit(inp.value)},1000);
+}
+function submit(txt){
+  clearInterval(timer);const p=BANK[G.ids[G.i]],m=match(p,txt),sc=scoreFor(p,m,txt),score=sc.score;
+  if(sc.ex.words.length)setTimeout(()=>unlock("specific"),1800);
+  G.res.push({q:p.q,typed:txt.trim(),name:m?(sc.ex.words.length?txt.trim().replace(/\s+/g," ").slice(0,80):m.name):null,score});draw(true,score);
+  const tb=tierOf(score),jp=score===MAXB;
+  panel.innerHTML=`<div class="meta">${dots()}<span>${esc(p.q)}</span></div>
+  <div class="px big${jp?" shine":""}" id="cnt">+0</div>
+  <div>${m?`<b>${esc(m.name)}</b>${sc.ex.words.length?`<br><small style="color:var(--dim)">Extra detail: ${esc(sc.ex.words.join(", "))} (+${sc.ex.letters} letters)</small>`:""}`:txt.trim()?`“${esc(txt.trim())}” isn't on the list`:"Time ran out"}</div>
+  <div class="reveal" id="rv" style="--tc:${score?"#c9ccd2":"#e0574a"}"><div class="rays"></div><div class="rblk" id="rblk">${blockSVG(score?TIERS[1]:TIERS[0],64)}</div>
+    <div class="rtx"><div class="rname" id="rname">${score?"Common":"No dig"}</div><div class="stars" id="stars"></div><small id="rbk" style="color:var(--dim)">${score?"Stone block":"Air block"}</small></div></div>
+  <p style="color:var(--dim);margin:4px 0 18px">${p.a.length} answers count for this one. The longest ones stay secret.</p>
+  <button id="nx">${G.i<6?"Next prompt":"See my dig"}</button>`;
+  const nx=document.getElementById("nx");nx.focus();countUp(score);
+  if(isAdmin()){if(admOpen())admin();if(SET.auto&&SET.autoNext){const gi=G.i;setTimeout(()=>{if(G&&G.i===gi&&nx.isConnected)nx.click()},Math.max(1800,score*160))}}
+  if(!score){SFX.bad();panel.classList.remove("shake");void panel.offsetWidth;panel.classList.add("shake");document.getElementById("rv").classList.add("final","none")}else revealTier(score);nx.onclick=()=>{G.i++;G.i<7?ask():end()};
+}
+function revealTier(score){
+  const ti=TIERS.indexOf(tierOf(score)),rv=document.getElementById("rv"),blk=document.getElementById("rblk"),nm=document.getElementById("rname"),bk=document.getElementById("rbk"),st=document.getElementById("stars");
+  let k=1;const show=(i,last)=>{const t=TIERS[i];rv.style.setProperty("--tc",t.c);blk.innerHTML=blockSVG(t,64);nm.textContent=t.n;bk.textContent=t.bk+" block";
+    st.innerHTML=TIERS.slice(1).map((_,n)=>`<i class="${n<i?"on":""}"></i>`).join("");blk.classList.remove("bump");void blk.offsetWidth;blk.classList.add("bump");
+    if(!last)tone(330*2**(i/5),.08,"square",.04)};
+  show(1,ti===1);
+  const step=()=>{if(!rv.isConnected)return;if(k<ti){k++;show(k,k===ti);setTimeout(step,k===ti?0:90+k*25);return}
+    rv.classList.add("final","t"+ti);if(ti>=5)rv.classList.add("hi");if(ti===TIERS.length-1)rv.classList.add("max");
+    const n=8+ti*6,cols=[TIERS[ti].c,"#ffffff",TIERS[ti].c];
+    for(let i=0;i<n;i++){const sp=document.createElement("span"),a=Math.random()*Math.PI*2,d=50+Math.random()*(60+ti*14);sp.className="spark";
+      sp.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;--c:${cols[i%3]};animation-delay:${Math.random()*.12}s`;rv.appendChild(sp);setTimeout(()=>sp.remove(),1400)}
+    if(score<MAXB)SFX.ok(score*30/MAXB)};
+  setTimeout(step,ti===1?0:160);
+}
+function countUp(n){const el=document.getElementById('cnt'),t1=performance.now(),d=Math.max(600,n*Math.max(130,Math.min(450,4500/Math.max(1,n))));const st=t=>{const k=Math.min(1,(t-t1)/d);if(!el.isConnected)return;el.textContent='+'+Math.round(n*(1-(1-k)**3));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+function zone(y){return y>63?"Surface":y>59?"Dirt":y>16?"Stone":y>0?"Iron & coal caves":y>-59?"Deepslate — diamond level":y>-66?"Bedrock":y>-161?"The Nether":y>-166?"Nether bedrock":"The End"}
+const ACH=[
+ ["first","First dig","Finish a round"],["deep","Deepslate","Reach Y 0"],["bedrock","Bedrock breaker","Break through bedrock"],
+ ["nether","Into the Nether","Reach the Nether"],["theend","The End","Reach the End"],["mill","One in a Minellion","Get a 50-block answer"],
+ ["specific","Very specific","Add extra detail to an answer"],["nomiss","No misses","Get all 7 answers right"],["legend","Legendary run","All 7 answers Legendary or better"],
+ ["perfect","Perfect dig","All 7 answers One in a Minellion"],["ten","Regular miner","Play 10 rounds"],["fifty","Veteran miner","Play 50 rounds"]];
+function achGot(){return store.get("dd-ach")||{}}
+function unlock(id){const a=achGot();if(a[id])return;a[id]=new Date().toLocaleDateString();store.set("dd-ach",a);const x=ACH.find(v=>v[0]===id);if(x)toast(x[1],x[2])}
+const toastQ=[];let toasting=false;
+function toast(t,d){toastQ.push([t,d]);if(toasting)return;toasting=true;(function next(){const v=toastQ.shift();if(!v){toasting=false;return}
+  const el=document.createElement("div");el.className="toast";el.innerHTML=`<span class="tb">${achIcon(v[0],true)}</span><span><small>Achievement unlocked!</small><b>${esc(v[0])}</b><em>${esc(v[1])}</em></span>`;
+  document.body.appendChild(el);tone(784,.12,"square",.05);tone(1046,.2,"square",.05,.12);setTimeout(()=>{el.classList.add("out");setTimeout(()=>{el.remove();next()},350)},2600)})()}
+function achIcon(name,on){const i=ACH.findIndex(v=>v[1]===name);const t=TIERS[1+((i<0?0:i)%(TIERS.length-1))];return blockSVG(on?t:{b:["#3a3d45","#2f3238","#454851"],min:0},34)}
+function achGrid(){const a=achGot();return`<div class="achs">${ACH.map(([id,n,d])=>`<div class="ach ${a[id]?"got":""}" title="${esc(d)}">${achIcon(n,!!a[id])}<span><b>${esc(n)}</b><small>${a[id]?"Unlocked "+esc(a[id]):esc(d)}</small></span></div>`).join("")}</div>`}
+function checkAch(total){const y=64-total,r=G.res,st=store.get("dd-stats")||{games:0};unlock("first");
+  if(y<=0)unlock("deep");if(y<=-65)unlock("bedrock");if(y<=-66)unlock("nether");if(y<=-166)unlock("theend");
+  if(r.some(v=>v.score===MAXB))unlock("mill");if(r.length===7&&r.every(v=>v.score>0))unlock("nomiss");
+  if(r.length===7&&r.every(v=>v.score>=32))unlock("legend");if(r.length===7&&r.every(v=>v.score===MAXB))unlock("perfect");
+  if(st.games>=10)unlock("ten");if(st.games>=50)unlock("fifty")}
+function end(review){
+  const total=depth(),y=64-total;
+  if(G.daily&&!review)store.set("dd-"+dayKey,{ids:G.ids,res:G.res,total});
+  if(!review){const st=store.get("dd-stats")||{best:0,games:0,mill:0};st.best=Math.max(st.best,total);st.games++;st.mill+=G.res.filter(r=>r.score===MAXB).length;store.set("dd-stats",st);if(G.ids.length===7)checkAch(total)}
+  const emo=G.res.map(r=>tierOf(r.score).e).join("");
+  const share=`Deep Dig ${G.daily?"Day "+dayNo:"(practice)"}${getName()?" — "+getName():""}\n${emo}\n${total} blocks — Y ${y} (${zone(y)})`;
+  panel.innerHTML=`<div style="color:var(--dim);font-weight:700">${G.daily?"Day "+dayNo+" complete":"Practice complete"}</div>
+  <div class="px big">${total} blocks</div><h2 style="font-size:28px;margin:6px 0 4px">Y ${y} · ${zone(y)}</h2>
+  <div style="font-size:26px;letter-spacing:2px">${emo}</div>
+  <div class="res">${G.res.map(r=>`<div><span class="rl">${blockSVG(tierOf(r.score),30)}<span>${esc(r.q)}<br><small style="color:var(--dim)">${r.name?esc(r.name):"—"} · <b style="color:${tierOf(r.score).c||"var(--red)"}">${tierOf(r.score).n}</b></small></span></span><b style="color:var(--gold);white-space:nowrap">+${r.score}</b></div>`).join("")}</div>
+  <div class="row"><button id="cp">Copy result</button><button class="alt" id="pr">Practice round</button><button class="alt" id="hm">Home</button></div>
+  <details class="achd"><summary>Achievements · ${Object.keys(achGot()).length} of ${ACH.length}</summary>${achGrid()}</details>
+  <p class="small" id="cpmsg">${G.daily?"Come back tomorrow for 7 new prompts.":""}</p>`;
+  draw();
+  document.getElementById("cp").onclick=()=>{navigator.clipboard.writeText(share).then(()=>document.getElementById("cpmsg").textContent="Copied!",()=>document.getElementById("cpmsg").textContent=share)};
+  document.getElementById("pr").onclick=()=>start(true);document.getElementById("hm").onclick=home;
+}
+
+// ---- real-clock sky and daily weather ----
+function phase(){const h=new Date().getHours()+new Date().getMinutes()/60;return h>=5&&h<7?"sunrise":h>=7&&h<17.5?"day":h>=17.5&&h<19.5?"sunset":"night"}
+const WEATHER=(()=>{const n=Math.floor((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(2026,0,1))/864e5);let h=(n*2654435761)>>>0;h=(h^(h>>>15))>>>0;const r=(h%1000)/1000;return r<.6?"clear":r<.85?"rain":"snow"})();
+const SKY={day:["#5aa8e8","#bfe3ff"],sunrise:["#5a7fc8","#ffb27a"],sunset:["#3b4a8c","#ff8a5c"],night:["#070b22","#1c2a5a"]};
+// ---- pixel-art world: 1 block = 1 Y level, camera follows the miner ----
+const cv=document.getElementById("shaft"),ctx=cv.getContext("2d"),ytag=document.getElementById("ytag");
+let W=0,H=0,S=32,DPR=1,shown=0,goal=0,parts=[],raf=0,cam=64,TEX={};
+const hsh=(a,b,c=0)=>{let h=(a*374761393+b*668265263+c*1442695041)>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296};
+const PAL={snowgrass:["#f4f8ff","#dfe8f4","#ffffff"],endstone:["#dcdba0","#c8c68a","#ecebb8"],obsidian:["#1a1124","#0f0a16","#2c1f3d"],purpur:["#a97ba9","#94659a","#c194c1"],netherrack:["#6f2b2b","#561e20","#873838"],glowstone:["#d9a24a","#a8742c","#ffe39a"],magma:["#7a2e10","#4e1b08","#ff8a2a"],soulsand:["#5a4436","#45332a","#6e5544"],grass:["#5dbb3b","#4a9c2e","#74d14c"],dirt:["#866043","#6f4e36","#9a7352"],stone:["#7f7f7f","#6c6c6c","#959595"],deep:["#4b4b52","#3c3c42","#5a5a62"],bed:["#3a3a3a","#141414","#6a6a6a"],lava:["#e8641c","#c94512","#ffb52e"]};
+const ORE={netherrack:[["#efe9df","#ffffff",.05],["#f2c94c","#fff1a8",.03]],stone:[["#1d1d1d","#3a3a3a",.06],["#d9875a","#f0b48c",.04],["#d8af93","#f1dcc9",.045]],deep:[["#f2c94c","#fff1a8",.03],["#d6281b","#ff6a55",.04],["#2948c7","#5f7cf0",.03],["#45e0d6","#b9fff9",.025],["#22c25a","#8bf5ad",.01]]};
+function kindAt(c,Y){if(Y>=64)return"air";if(Y===63)return WEATHER==="snow"?"snowgrass":"grass";if(Y>=60)return"dirt";if(Y>=0)return"stone";
+  if(Y>=-59)return Y<-50&&hsh(c,Y,99)<.035?"lava":"deep";if(Y>=-64)return Y===-64||hsh(c,Y,5)<(-59-Y)/5?"bed":"deep";
+  if(Y===-65)return"bed"; // bedrock roof of the Nether
+  if(Y<=-161&&Y>=-165)return Y===-165||Y===-161||hsh(c,Y,6)<.6?"bed":"netherrack"; // bedrock floor of the Nether
+  if(Y<-165){const e=hsh(c,Y,88);if(Math.abs(c)===3&&hsh(c,Math.floor(Y/12),4)<.5)return"obsidian";if(e<.05)return"purpur";return"endstone"} // the End
+  const r=hsh(c,Y,77);if(Y<-70&&r<.035)return"lava";if(r<.065)return"glowstone";if(r<.09)return"magma";if(hsh(c>>1,Y>>1,61)<.07)return"soulsand";return"netherrack"}
+function oreAt(c,Y,k){if(!ORE[k])return -1;const r=hsh(c,Y,3);let acc=0;for(let i=0;i<ORE[k].length;i++){acc+=ORE[k][i][2];if(r<acc)return i}return -1}
+function tex(k,v,o){const key=k+v+"_"+o;if(TEX[key])return TEX[key];const c=document.createElement("canvas");c.width=c.height=Math.round(S*DPR);
+  const g=c.getContext("2d"),p=c.width/8,P=PAL[k];g.fillStyle=P[0];g.fillRect(0,0,c.width,c.width);
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){const r=hsh(v*8+i,j,7);let col=null;
+    if(k==="snowgrass")col=j<2||(j===2&&r<.5)?(r<.3?P[1]:r>.75?P[2]:P[0]):(r<.3?PAL.dirt[1]:r>.8?PAL.dirt[2]:PAL.dirt[0]);
+    else if(k==="grass")col=j<2||(j===2&&r<.5)?(r<.3?P[1]:r>.75?P[2]:P[0]):(r<.3?PAL.dirt[1]:r>.8?PAL.dirt[2]:PAL.dirt[0]);
+    else if(k==="deep")col=(j%3===0&&r<.7)?P[1]:r>.85?P[2]:null;else if(k==="bed")col=r<.4?P[1]:r>.7?P[2]:null;else col=r<.22?P[1]:r>.82?P[2]:null;
+    if(col){g.fillStyle=col;g.fillRect(i*p,j*p,Math.ceil(p),Math.ceil(p))}}
+  if(o>=0){const[c1,hl]=ORE[k][o];for(let n=0;n<4;n++){const i=1+Math.floor(hsh(v,o,10+n)*5),j=1+Math.floor(hsh(v,o,20+n)*5);g.fillStyle=c1;g.fillRect(i*p,j*p,p*2,p*2);g.fillStyle=hl;g.fillRect(i*p,j*p,p,p)}}
+  g.fillStyle="rgba(255,255,255,.07)";g.fillRect(0,0,c.width,p*.5);g.fillStyle="rgba(0,0,0,.14)";g.fillRect(0,c.width-p*.5,c.width,p*.5);
+  return TEX[key]=c}
+function resize(){const r=cv.getBoundingClientRect();W=Math.round(r.width);H=Math.round(r.height);if(!W||!H)return;
+  DPR=Math.min(3,window.devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;S=Math.max(22,Math.round(Math.min(W/11,H/11)));TEX={};}
+function sprite(x,yb,swing){const p=S/7,g=ctx,px=(i,j,w,h,c)=>{g.fillStyle=c;g.fillRect(x+i*p,yb+j*p,w*p,h*p)};
+  g.save();g.translate(x+7*p,yb-7.5*p);g.rotate(-0.7+swing*3);
+  g.fillStyle="#7a5230";g.fillRect(-p*.5,-p*7,p,p*7);g.fillStyle="#45e0d6";g.fillRect(-p*3,-p*7.5,p*6,p*1.3);g.fillStyle="#b9fff9";g.fillRect(-p*3,-p*7.5,p*6,p*.5);g.restore();
+  px(1,-8,2,4,"#c69c6d");px(5,-8,2,4,"#c69c6d");px(1,-8,2,1.5,"#2fa7b8");px(5,-8,2,1.5,"#2fa7b8");
+  px(2.5,-8,3,4,"#2fa7b8");px(2.5,-4,3,3,"#3a3ab0");px(2.5,-1,1.4,1,"#555");px(4.1,-1,1.4,1,"#555");px(3.9,-4,.2,3,"#2a2a88");
+  px(2,-12,4,4,"#c69c6d");px(2,-12,4,1.3,"#4a2f1c");px(2,-12,.8,2.3,"#4a2f1c");px(5.2,-12,.8,2.3,"#4a2f1c");
+  px(2.7,-10.3,.9,.7,"#fff");px(3.2,-10.3,.5,.7,"#3a5bd8");px(4.4,-10.3,.9,.7,"#fff");px(4.4,-10.3,.5,.7,"#3a5bd8");px(3.4,-9,1.2,.5,"#8a5a3a")}
+function torch(x,y,t){const gl=ctx.createRadialGradient(x,y,1,x,y,S*1.8);gl.addColorStop(0,`rgba(255,200,90,${.4+.08*Math.sin(t/120)})`);gl.addColorStop(1,"rgba(255,200,90,0)");
+  ctx.fillStyle=gl;ctx.fillRect(x-S*2,y-S*2,S*4,S*4);ctx.fillStyle="#7a5230";ctx.fillRect(x-S*.06,y,S*.12,S*.45);ctx.fillStyle="#ffd34d";ctx.fillRect(x-S*.1,y-S*.16,S*.2,S*.18)}
+let shake=0,flash=null,banner=null,lastLayer="",jpScore=0,dig=null;
+function layerOf(y){return y>63?"grass":y>59?"dirt":y>-1?"stone":y>-60?"deep":y>-66?"bed":y>-161?"nether":y>-166?"bed":"end"}
+function colsOf(L){return L==="stone"?PAL.stone:L==="deep"?PAL.deep:L==="bed"?PAL.bed:L==="nether"?PAL.netherrack:L==="end"?PAL.endstone:L==="grass"?PAL.grass:PAL.dirt}
+function burst(x,y,cols,n,pow,sz){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=pow*(.4+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-pow*.6,c:cols[i%cols.length],l:40+Math.random()*30,s:sz*(.6+Math.random()*.8),r:Math.random()*6,vr:(Math.random()-.5)*.4})}}
+const CR=[[3,0],[3,1],[4,1],[4,2],[2,2],[5,2],[4,3],[1,3],[2,3],[5,4],[6,4],[3,4],[1,4],[6,5],[2,5],[3,5],[0,5],[1,6],[5,6],[4,6],[6,7],[3,7],[7,6],[2,7],[0,2],[7,3]];
+function frame(now=performance.now()){
+  if(!W){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);return}
+  let feet=64-goal,digging=false,brk=null,crack=0,sw=0.15+Math.sin(now/600)*.05;
+  if(dig){const e=(now-dig.t0)/dig.bt,j=Math.floor(e),n=dig.to-dig.from;
+    if(j>=n){dig=null;shown=goal;
+      if(jpScore===MAXB){flash={c:"255,215,80",t:now};banner={t:now,txt:"ONE IN A MINELLION!"};SFX.jp();burst(W/2,H*.42-S,["#f2c14e","#fff1a8","#ffd34d","#ffffff","#45e0d6"],90,S*.3,S*.26);shake=14}
+      else if(jpScore>=28){burst(W/2,H*.42-S,["#45e0d6","#b9fff9","#fff"],35,S*.22,S*.2);shake=6}}
+    else{digging=true;const ph=e-j,top=64-dig.from-j,below=top-1,L0=layerOf(below),hard=L0==="void"?0:.7;
+      if(ph<hard){feet=top;brk=below;crack=ph/hard;const h=crack*3;sw=Math.abs(Math.sin(h*Math.PI));const hit=Math.floor(h);
+        if(hit!==dig.hit){dig.hit=hit;if(hit>0){SFX.hit();shake=Math.max(shake,3);burst(W/2,H*.42+S*.1,colsOf(L0),4,S*.07,S*.13)}}}
+      else{const f=hard?(ph-hard)/(1-hard):ph;feet=top-f*f;sw=.2;
+        if(dig.last!==j){dig.last=j;dig.hit=-1;if(hard){SFX.brk();burst(W/2,H*.42+S*.5,colsOf(L0),14,S*.1,S*.22);shake=Math.max(shake,5)}}}}}
+  cam+=(feet-cam)*(digging?.25:.12);if(Math.abs(feet-cam)<.002)cam=feet;
+  const L=layerOf(feet-.5);
+  if(digging&&L!==lastLayer&&lastLayer){flash={c:L==="nether"?"255,110,40":L==="end"?"200,140,255":"255,255,255",t:now};shake=Math.max(shake,L==="nether"||L==="end"?16:9);if(L==="end")SFX.jp();
+    SFX.layer();banner={t:now,txt:L==="nether"?"INTO THE NETHER!":L==="end"?"INTO THE END!":L==="deep"?"DEEPSLATE!":L==="bed"?"BEDROCK!":L==="stone"?"STONE!":""};if(!banner.txt)banner=null}
+  lastLayer=L;
+  const sx=shake?(Math.random()-.5)*shake:0,sk=shake?(Math.random()-.5)*shake:0;shake*=.88;if(shake<.3)shake=0;
+  ctx.setTransform(DPR,0,0,DPR,sx*DPR,sk*DPR);ctx.imageSmoothingEnabled=false;
+  const ys=Y=>H*.42+(cam-Y)*S, x0=W/2-S/2, ncol=Math.ceil(W/S/2)+1;
+  // sky
+  const surf=ys(64);ctx.fillStyle="#0c0614";ctx.fillRect(-20,-20,W+40,H+40);
+  if(surf>-20){const ph=phase(),wet=WEATHER!=="clear";let c0=SKY[ph][0],c1=SKY[ph][1];if(wet&&ph==="day"){c0="#6b7684";c1="#aab4c0"}
+    const sg=ctx.createLinearGradient(0,surf-H,0,surf);sg.addColorStop(0,c0);sg.addColorStop(1,c1);ctx.fillStyle=sg;ctx.fillRect(-20,-20,W+40,surf+20);
+    if(ph==="night"){for(let n=0;n<60;n++){const sx=hsh(n,11)*W,sy2=surf-S*1.2-hsh(n,12)*(H*.9);if(sy2>surf-S)continue;ctx.fillStyle=`rgba(255,255,255,${.4+.5*Math.abs(Math.sin(now/700+n))})`;const z=n%6?1.5:2.5;ctx.fillRect(sx,sy2,z,z)}
+      const mx=W*.74,my=surf-S*4.4;ctx.fillStyle="#ecebdc";ctx.fillRect(mx,my,S*1.1,S*1.1);ctx.fillStyle="#c9c8b6";ctx.fillRect(mx+S*.2,my+S*.25,S*.25,S*.25);ctx.fillRect(mx+S*.6,my+S*.6,S*.3,S*.2);ctx.fillRect(mx+S*.65,my+S*.15,S*.15,S*.15)}
+    else if(!wet||ph!=="day"){const sx=ph==="sunrise"?W*.12:ph==="sunset"?W*.78:W*.76,sy2=ph==="day"?surf-S*4.2:surf-S*1.7,col=ph==="day"?"#fff6c2":"#ffcf6b";
+      if(ph!=="day"){const gl=ctx.createRadialGradient(sx+S*.55,sy2+S*.55,2,sx+S*.55,sy2+S*.55,S*3);gl.addColorStop(0,"rgba(255,200,120,.55)");gl.addColorStop(1,"rgba(255,200,120,0)");ctx.fillStyle=gl;ctx.fillRect(sx-S*3,sy2-S*3,S*7,S*7)}
+      ctx.fillStyle=col;ctx.fillRect(sx,sy2,S*1.1,S*1.1)}
+    ctx.fillStyle=ph==="night"?"rgba(70,80,120,.85)":wet?"rgba(205,210,220,.95)":"rgba(255,255,255,.92)";
+    for(let n=0;n<(wet?7:4);n++){const cx=((n*W*.31+now*.006*(1+n%2))%(W+S*3))-S*3,cy=surf-S*(2.6+1.4*(n%2))-(wet?S*.6*(n%3):0);ctx.fillRect(cx,cy,S*2.4,S*.55);ctx.fillRect(cx+S*.5,cy-S*.35,S*1.3,S*.4)}
+    if(WEATHER==="rain"){ctx.strokeStyle="rgba(170,195,235,.65)";ctx.lineWidth=1.5;ctx.beginPath();for(let n=0;n<70;n++){const rx=hsh(n,21)*W,ry=((hsh(n,22)*H+now*.7)%(H+40))-40;if(ry>surf-2)continue;ctx.moveTo(rx,ry);ctx.lineTo(rx-S*.08,ry+S*.45)}ctx.stroke()}
+    if(WEATHER==="snow"){ctx.fillStyle="rgba(255,255,255,.9)";for(let n=0;n<60;n++){const ry=((hsh(n,32)*H+now*.04)%(H+20))-20;if(ry>surf-2)continue;const rx=(hsh(n,31)*W+Math.sin(now/900+n)*S*.4+W)%W;const z=n%4?2:3;ctx.fillRect(rx,ry,z,z)}}}
+  // void
+  const vt=ys(-400);if(vt<H){const vg=ctx.createLinearGradient(0,vt,0,vt+H);vg.addColorStop(0,"#1a0b2b");vg.addColorStop(1,"#07030d");ctx.fillStyle=vg;ctx.fillRect(-20,vt,W+40,H-vt+20);
+    for(let n=0;n<70;n++){const yy=vt+((hsh(n,2)*H*2-(cam*S*.3))%(H*2)+H*2)%(H*2);if(yy<vt)continue;ctx.fillStyle=n%5?"rgba(200,170,255,.55)":"#fff";const s=n%7?1.5:2.5;ctx.fillRect(hsh(n,1)*W,yy,s,s)}}
+  // blocks
+  const yTop=Math.floor(cam+H*.42/S)+1,yBot=Math.ceil(cam-(H*.58)/S)-1;
+  for(let Y=Math.min(63,yTop);Y>=Math.max(-400,yBot);Y--){const sy=ys(Y+1);
+    for(let c=-ncol;c<=ncol;c++){const k=kindAt(c,Y);if(k==="void"||k==="air")continue;const x=x0+c*S;
+      ctx.drawImage(tex(k,Math.floor(hsh(c,Y,1)*8),oreAt(c,Y,k)),x,sy,S,S);
+      if(k==="lava"||k==="glowstone"||k==="magma"||k==="purpur"){const gl=ctx.createRadialGradient(x+S/2,sy+S/2,2,x+S/2,sy+S/2,S*1.6);gl.addColorStop(0,"rgba(255,140,40,.3)");gl.addColorStop(1,"rgba(255,140,40,0)");ctx.fillStyle=gl;ctx.fillRect(x-S*1.5,sy-S*1.5,S*4,S*4)}
+      if(c===0&&Y>=feet-1e-6&&Y<=63){ctx.fillStyle="rgba(8,6,5,.74)";ctx.fillRect(x,sy,S,S);ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(x,sy,S*.1,S);ctx.fillRect(x+S*.9,sy,S*.1,S)}}
+    if(Y===63&&WEATHER!=="snow")for(let c=-ncol;c<=ncol;c++){const x=x0+c*S;if(c===0&&feet<64)continue;if(hsh(c,0,5)<.35){ctx.fillStyle=hsh(c,0,6)<.5?"#4a9c2e":"#74d14c";const gx=x+hsh(c,0,8)*S*.7;ctx.fillRect(gx,sy-S*.25,S*.12,S*.25);ctx.fillRect(gx+S*.2,sy-S*.38,S*.12,S*.38)}
+      if(hsh(c,0,9)<.14){ctx.fillStyle="#3c8a27";ctx.fillRect(x+S*.4,sy-S*.45,S*.1,S*.45);ctx.fillStyle=hsh(c,0,10)<.5?"#e64b4b":"#f5d63d";ctx.fillRect(x+S*.3,sy-S*.6,S*.3,S*.2)}}
+    if(c0Torch(Y,feet))torch(x0+S*.12,sy+S*.35,now)}
+  if(brk!==null){const by=ys(brk+1),p=S/8,st=Math.min(CR.length,Math.ceil(crack*CR.length));ctx.fillStyle=`rgba(0,0,0,${.1+crack*.25})`;ctx.fillRect(x0,by,S,S);
+    ctx.fillStyle="rgba(0,0,0,.75)";for(let i=0;i<st;i++)ctx.fillRect(x0+CR[i][0]*p,by+CR[i][1]*p,p,p);
+    ctx.strokeStyle=`rgba(255,255,255,${.3+.25*Math.sin(now/60)})`;ctx.lineWidth=2;ctx.strokeRect(x0+1,by+1,S-2,S-2)}
+  if(phase()==="night"&&feet>40){ctx.fillStyle="rgba(8,12,40,.28)";ctx.fillRect(-20,-20,W+40,H+40)}
+  const fy=ys(feet),dk=feet>40?0:feet<-165?.35:feet<-65?.45:Math.min(.66,(40-feet)/110);
+  if(dk>0){const mx=W/2,my=fy-S*.7,g=ctx.createRadialGradient(mx,my,S*1.3,mx,my,S*6);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(${feet<-165?"25,5,40":feet<-65?"45,6,0":"0,0,0"},${dk})`);ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40)}
+  sprite(W/2-S/7*4,fy+(digging?0:Math.sin(now/400)*S*.03),sw);
+  if(L==="end"&&Math.random()<.3)parts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.4,vy:-.3,c:Math.random()<.5?"#c9a8ff":"#f0e6ff",l:90,s:S*.07,r:0,vr:0});
+  if(L==="nether"&&Math.random()<.35)parts.push({x:Math.random()*W,y:H+5,vx:(Math.random()-.5)*.6,vy:-1-Math.random()*1.5,c:Math.random()<.5?"#ff8a2a":"#ffd34d",l:120,s:S*.08,r:0,vr:0});
+  parts=parts.filter(q=>q.l-->0);
+  for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vy+=q.s>S*.1?.25:0;q.r+=q.vr;ctx.save();ctx.globalAlpha=Math.min(1,q.l/20);ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.fillStyle=q.c;ctx.fillRect(-q.s/2,-q.s/2,q.s,q.s);ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(-q.s/2,q.s*.2,q.s,q.s*.3);ctx.restore()}
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  // depth gauge
+  const gx=W-22,g0=14,g1=H-14,gy=Y=>g0+(64-Y)/364*(g1-g0);
+  ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(gx-5,g0-5,18,g1-g0+10);
+  [[64,60,"#866043"],[60,0,"#7f7f7f"],[0,-60,"#4b4b52"],[-60,-64,"#1d1d1d"],[-64,-161,"#7a2a22"],[-161,-165,"#1d1d1d"],[-165,-300,"#d8d6a0"]].forEach(([a,b,c])=>{ctx.fillStyle=c;ctx.fillRect(gx,gy(a),8,gy(b)-gy(a))});
+  const my=gy(Math.max(-300,feet));ctx.fillStyle="#f2c14e";ctx.beginPath();ctx.moveTo(gx-3,my);ctx.lineTo(gx-12,my-6);ctx.lineTo(gx-12,my+6);ctx.fill();
+  if(flash){const a=1-(now-flash.t)/450;if(a<=0)flash=null;else{ctx.fillStyle=`rgba(${flash.c},${a*.55})`;ctx.fillRect(0,0,W,H)}}
+  if(banner){const e=(now-banner.t)/1600;if(e>=1)banner=null;else{const sc=e<.15?.5+e/.15*.6:e<.25?1.1-(e-.15):1,al=e>.8?(1-e)/.2:1;
+    ctx.save();ctx.globalAlpha=al;ctx.translate(W/2,H*.22);ctx.scale(sc,sc);ctx.rotate(-.05);ctx.textAlign="center";ctx.font=`900 ${Math.min(W/9,S*1.3)}px Nunito,sans-serif`;{const tw=ctx.measureText(banner.txt).width;if(tw>W*.88){const f=W*.88/tw;ctx.scale(f,f)}}
+    ctx.lineWidth=S*.28;ctx.lineJoin="round";ctx.strokeStyle="#000";ctx.strokeText(banner.txt,0,0);ctx.fillStyle=banner.txt.startsWith("ONE IN")?"#f2c14e":banner.txt==="INTO THE END!"?"#e9e6a8":banner.txt.startsWith("INTO")?"#ff7a2a":"#fff";ctx.fillText(banner.txt,0,0);ctx.restore()}}
+  const yr=Math.round(feet);ytag.textContent="Y "+yr+" · "+zone(yr);
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+}
+function c0Torch(Y,feet){return Y<=60&&Y>feet+1&&(63-Y)%7===4&&Y>-65}
+function draw(animate,sc){const old=goal;goal=depth();jpScore=sc||0;
+  if(animate&&goal>old){const n=goal-old;dig={from:old,to:goal,t0:performance.now(),bt:Math.max(130,Math.min(450,4500/n)),hit:-1,last:-1}}
+  else{dig=null;shown=goal;if(!animate){lastLayer="";cam=64-goal}}
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+home();
+}
+</script>
+<script src="../../play.js" data-game="deep-dig" defer></script>
+</body></html>
