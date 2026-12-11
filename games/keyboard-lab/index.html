@@ -39,7 +39,7 @@ h1 span{color:var(--acc)}
 #word .ok{color:var(--acc)}#word .bad{color:#ff4d6d}
 #combo{text-align:center;color:var(--vio);font-weight:700;min-height:24px}
 #bar{height:8px;background:#221e33;border-radius:8px;overflow:hidden;margin-top:8px}#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--vio),var(--acc))}
-.kb{position:relative;border-radius:20px;overflow:hidden;background:#000 center/cover no-repeat;padding:10px 6px 12px;border:1px solid var(--line);box-shadow:0 20px 60px -20px #000}
+.kb{contain:layout paint;isolation:isolate;position:relative;border-radius:20px;overflow:hidden;background:#000 center/cover no-repeat;padding:10px 6px 12px;border:1px solid var(--line);box-shadow:0 20px 60px -20px #000}
 .kb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .row{display:flex;gap:6px;justify-content:center;margin:6px 0;position:relative;z-index:1}
 .k{flex:1 1 0;max-width:72px;height:clamp(48px,9vw,62px);border-radius:12px;border:1px solid rgba(255,255,255,var(--kb,.28));background:rgba(12,10,24,var(--ka,.45));color:#fff;font:600 clamp(17px,3.6vw,24px)/1 var(--kfont);display:grid;place-items:center;cursor:pointer;user-select:none;touch-action:manipulation;transition:transform .08s,background .2s;text-shadow:0 1px 4px #000}
@@ -57,8 +57,8 @@ h1 span{color:var(--acc)}
 .fp-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .fp input{flex:1 1 200px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0d0b16;color:var(--ink);font:16px 'Rubik';padding:0 14px}
 .fp-cur{color:var(--dim);font-size:14px;margin:0 0 8px}.fp-cur b{color:var(--acc);font-weight:600}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:360px;overflow-y:auto;padding:2px;overscroll-behavior:contain}
-.fi{border:1px solid var(--line);background:#1a1728;color:var(--ink);border-radius:12px;min-height:58px;padding:6px 10px;cursor:pointer;text-align:start;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
+.fgrid{contain:layout paint;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:360px;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.fi{content-visibility:auto;contain-intrinsic-size:auto 58px;contain:layout paint style;border:1px solid var(--line);background:#1a1728;color:var(--ink);border-radius:12px;min-height:58px;padding:6px 10px;cursor:pointer;text-align:start;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
 .fi span{font-size:21px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fi small{font:12px 'Rubik';color:var(--dim)}
 .fi.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:#2b1a0c}
@@ -2005,25 +2005,28 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  press(k,el)});
 /* ---- effects canvas ---- */
 const cv=$('fx'),cx=cv.getContext('2d');let W=0,H=0,P=[],lines=[],warpLv=0;
-const ro=new ResizeObserver(()=>{const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)});ro.observe(cv);
+const ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio||1,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)});ro.observe(cv);
 const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
-function burst(x,y){const e=EFFECTS[S.eff];
+function burst(x,y){const e=EFFECTS[S.eff];if(P.length>260)P.splice(0,P.length-200);
  if(e==='Sparkles')for(let i=0;i<18;i++){const a=R(0,6.28),s=R(1.5,5);P.push({t:'star',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,g:.06,l:R(28,42),m:42,c:pick(['#ffb347','#ffd27a','#a99bff','#ffffff']),r:R(3,6)})}
  if(e==='Fireworks'){const h=R(0,360);for(let i=0;i<38;i++){const a=i/38*6.28,s=R(2.5,5.5);P.push({t:'dot',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.09,l:R(35,50),m:50,c:`hsl(${h+R(-20,20)},100%,${R(55,75)}%)`,r:2.4})}}
  if(e==='Ripple')for(let i=0;i<2;i++)P.push({t:'ring',x,y,l:30+i*10,m:30+i*10,c:i?'#a99bff':'#ff8a2b',r:6})
  if(e==='Fire')for(let i=0;i<22;i++)P.push({t:'fire',x:x+R(-14,14),y:y+R(-6,6),vx:R(-.6,.6),vy:R(-3.5,-1.5),g:0,l:R(22,36),m:36,r:R(6,11)})
  if(e==='Stars')for(let i=0;i<6;i++)P.push({t:'star',x:x+R(-10,10),y,vx:R(-1,1),vy:R(-4,-2),g:-.02,l:R(40,60),m:60,c:pick(['#fff3c4','#ffd27a','#c9c1ff']),r:R(5,9)})}
 function star(x,y,r){cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.3:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath();cx.fill()}
-function loop(){requestAnimationFrame(loop);if(!W)return;cx.clearRect(0,0,W,H);
+let wOp=-1,dirty=true;
+function loop(){requestAnimationFrame(loop);if(!W)return;
  const now=performance.now();while(taps.length&&now-taps[0]>1200)taps.shift();
- const fast=S.warp&&taps.length>=6;warpLv+=((fast?1:0)-warpLv)*(fast?.12:.05);$('warp').style.opacity=warpLv>.4?1:0;
+ const fast=S.warp&&taps.length>=6;warpLv+=((fast?1:0)-warpLv)*(fast?.12:.05);if(!fast&&warpLv<.002)warpLv=0;const op=warpLv>.4?1:0;if(op!==wOp){wOp=op;$('warp').style.opacity=op}
+ if(!P.length&&!lines.length&&!warpLv){if(dirty){cx.clearRect(0,0,W,H);dirty=false}return}
+ dirty=true;cx.clearRect(0,0,W,H);
  if(warpLv>.05){const n=Math.floor(warpLv*9);for(let i=0;i<n;i++)lines.push({a:R(0,6.28),r:R(10,60),v:R(6,14),c:pick(['#ffb347','#a99bff','#ffffff','#7fb2ff'])})}
  cx.lineCap='round';lines=lines.filter(l=>{const x1=W/2+Math.cos(l.a)*l.r,y1=H/2+Math.sin(l.a)*l.r*.7,len=l.v*3*(.5+warpLv),x2=W/2+Math.cos(l.a)*(l.r+len),y2=H/2+Math.sin(l.a)*(l.r+len)*.7;cx.strokeStyle=l.c;cx.globalAlpha=Math.min(1,l.r/120)*Math.max(warpLv,.2);cx.lineWidth=2;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();l.r+=l.v;l.v*=1.05;return l.r<Math.max(W,H)});
  cx.globalCompositeOperation='lighter';
  P=P.filter(p=>{const k=p.l/p.m;cx.globalAlpha=Math.max(0,k);
   if(p.t==='ring'){cx.strokeStyle=p.c;cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.28);cx.stroke();p.r+=3.2}
   else if(p.t==='fire'){cx.fillStyle=`hsl(${20+k*35},100%,${45+k*20}%)`;cx.beginPath();cx.arc(p.x,p.y,p.r*k,0,6.28);cx.fill()}
-  else{cx.fillStyle=p.c;cx.shadowColor=p.c;cx.shadowBlur=10;p.t==='star'?star(p.x,p.y,p.r):(cx.beginPath(),cx.arc(p.x,p.y,p.r,0,6.28),cx.fill());cx.shadowBlur=0}
+  else{cx.fillStyle=p.c;const a=cx.globalAlpha;cx.globalAlpha=a*.25;cx.beginPath();cx.arc(p.x,p.y,p.r*2.2,0,6.28);cx.fill();cx.globalAlpha=a;p.t==='star'?star(p.x,p.y,p.r):(cx.beginPath(),cx.arc(p.x,p.y,p.r,0,6.28),cx.fill())}
   if(p.vx!=null){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.97}p.l--;return p.l>0});
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
 loop();
@@ -2075,6 +2078,6 @@ chips('effects',EFFECTS,'eff',e=>e);
 bgChips();extras();applyBg();applyFont();buildKeys();renderText();
 }
 </script>
-<script src="../../play.js" data-game="keyboard-lab" data-pos="tr" data-top="16px" defer></script>
+<script src="../../play.js" data-game="keyboard-lab" data-pos="tr" data-top="16px" data-scroll="1" defer></script>
 </body>
 </html>
