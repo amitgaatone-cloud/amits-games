@@ -198,7 +198,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='10';
+window.SITE_VER='11';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -365,7 +365,7 @@ window.claude={use:(()=>{
 {
 const games=[
   {id:'ghost-motel',t:'Ghost Motel',g:'Math adventure',c:'#9b7bff',k:'ghost',p:'1 player',u:'games/ghost-motel/',d:'A spooky motel with 100 locked doors. Solve the math question on each door to open it and go deeper into the motel.',h:['Explore the motel halls','Solve the math question to open a door','Open all 100 doors']},
-  {id:'frenzy-squares',t:'Frenzy Squares',g:'Arcade',c:'#19d3ff',k:'squares',p:'1 player',u:'https://claude.ai/artifact/55LjjMk2qA6DJGJbxcGs3D',d:'A fast neon squares game. Earn coins, collect pets, climb the ranks and spend your coins in the shop.',h:['Play to earn coins','Unlock and collect pets','Climb the ranks and earn titles','Spend coins in the shop']},
+  {id:'frenzy-squares',t:'Frenzy Squares',g:'Arcade',c:'#19d3ff',k:'squares',p:'1 player',u:'games/frenzy-squares/',d:'A fast neon squares game. Earn coins, collect pets, climb the ranks and spend your coins in the shop.',h:['Play to earn coins','Unlock and collect pets','Climb the ranks and earn titles','Spend coins in the shop']},
   {id:'deep-dig',t:'Deep Dig',g:'Trivia',c:'#5dbb3b',k:'dig',p:'1 player',u:'games/deep-dig/',d:'A daily trivia game where rare answers dig your miner deeper, through stone and bedrock and down into the Nether.',h:['Seven new prompts every day','25 seconds to type an answer','Rare answers dig you deeper']},
   {id:'stardust-factory',t:'Stardust Factory',g:'Idle clicker',c:'#ffd25a',k:'stardust',p:'1 player',u:'games/stardust-factory/',d:'Tap a glowing star to collect stardust, then build probes, satellites and moon bases that orbit the star and earn for you.',h:['Tap the star to collect stardust','Buy machines that earn stardust on their own','Catch passing comets for a 20 second x7 rush','Go supernova for permanent bonuses']},
   {id:'lava-leap',t:'Lava Leap',g:'Platformer',c:'#ff6a1f',k:'lava',p:'1 player',u:'games/lava-leap/',d:'Bounce a little ember up the inside of a volcano. Grab gems, dodge crumbling rocks and stay ahead of the rising lava.',h:['Arrow keys or A and D to move','On a phone, hold the buttons or either side of the screen','Springs launch you extra high','Cracked rocks break after one bounce']}
