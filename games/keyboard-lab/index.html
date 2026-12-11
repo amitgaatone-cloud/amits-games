@@ -11,7 +11,7 @@
    IDEA: a real phone keyboard pulled out of the phone and put on a lab bench
    PICTURE: the keyboard itself, over the black hole, with live effects on a canvas
    COLOUR and TYPE: deep space #07060d, starlight ink, hot orange accent, violet support; Rubik (Hebrew-ready)
-   LAYOUT: title, typed text + Copy, keyboard, then the choice chips; game swaps in above the keyboard */
+   LAYOUT: title, typed text + Copy, keyboard, then the choice chips */
 :root{color-scheme:dark;--bg:#07060d;--panel:#14121f;--line:#2a2640;--ink:#efeaff;--dim:#a49dc4;--acc:#ff8a2b;--vio:#8b7bff;--kfont:'Rubik',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#241a46 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 'Rubik',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -19,9 +19,6 @@ body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#241a46 0,tran
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 h1{font:700 clamp(26px,5vw,38px)/1.05 'Rubik',sans-serif;margin:0}
 h1 span{color:var(--acc)}
-.tabs{display:flex;gap:6px;background:var(--panel);padding:4px;border-radius:14px;border:1px solid var(--line)}
-.tabs button{border:0;background:none;color:var(--dim);font:600 15px 'Rubik';padding:10px 16px;border-radius:10px;min-height:44px;cursor:pointer}
-.tabs button.on{background:var(--acc);color:#1a0d00}
 .out{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:10px;align-items:flex-start}
 #text{flex:1;min-height:64px;max-height:140px;overflow-y:auto;font:24px/1.35 var(--kfont);white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
 #text .cur{display:inline-block;width:2px;height:1.1em;background:var(--acc);vertical-align:-3px;animation:blink 1s steps(1) infinite}
@@ -30,15 +27,8 @@ h1 span{color:var(--acc)}
 .btns{display:flex;flex-direction:column;gap:6px}
 .b{border:1px solid var(--line);background:#1e1b2e;color:var(--ink);font:600 15px 'Rubik';border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
 .b.main{background:var(--acc);border-color:var(--acc);color:#1a0d00}
-.b:focus-visible,.chip:focus-visible,.tabs button:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.b:focus-visible,.chip:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
 .note{color:var(--dim);font-size:13px;margin:6px 4px 12px}
-#game{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
-.grow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:15px}
-.grow b{color:var(--ink);font-size:20px}
-#word{font:700 clamp(30px,7vw,48px)/1.1 var(--kfont);text-align:center;margin:14px 0 6px;letter-spacing:.02em;unicode-bidi:plaintext}
-#word .ok{color:var(--acc)}#word .bad{color:#ff4d6d}
-#combo{text-align:center;color:var(--vio);font-weight:700;min-height:24px}
-#bar{height:8px;background:#221e33;border-radius:8px;overflow:hidden;margin-top:8px}#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--vio),var(--acc))}
 .kb{contain:layout paint;isolation:isolate;position:relative;border-radius:20px;overflow:hidden;background:#000 center/cover no-repeat;padding:10px 6px 12px;border:1px solid var(--line);box-shadow:0 20px 60px -20px #000}
 .kb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .row{display:flex;gap:6px;justify-content:center;margin:6px 0;position:relative;z-index:1}
@@ -46,7 +36,6 @@ h1 span{color:var(--acc)}
 .k.w15{flex-grow:1.5;max-width:110px}.k.w5{flex-grow:5;max-width:none}.k.fn{font-size:clamp(14px,2.8vw,17px);font-family:'Rubik',sans-serif;background:rgba(40,34,70,.6)}
 .k.hit{transform:scale(1.12) translateY(-3px);background:var(--acc);color:#1a0d00;text-shadow:none;box-shadow:0 0 22px var(--acc)}
 .k.on{background:var(--vio)}
-#warp{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:var(--acc);color:#1a0d00;font:700 14px 'Orbitron';padding:4px 14px;border-radius:20px;opacity:0;transition:opacity .3s;letter-spacing:.06em}
 .set{display:grid;gap:14px;margin-top:16px}
 .set h2{font:600 15px 'Rubik';color:var(--dim);margin:0 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -78,7 +67,6 @@ h1 span{color:var(--acc)}
 <div class="wrap">
 <header>
   <h1>Keyboard <span>Lab</span></h1>
-  <div class="tabs" role="tablist"><button id="tType" class="on">Type</button><button id="tGame">Warp Typer game</button></div>
 </header>
 
 <section id="typeBox">
@@ -89,17 +77,8 @@ h1 span{color:var(--acc)}
   <p class="note">Your keyboard font shows here as you type. To send it in that font, use Copy as picture. Text styles (𝐁𝐨𝐥𝐝, 𝓢𝓬𝓻𝓲𝓹𝓽…) use special letters instead: they stay when pasted as text, on English letters and numbers only.</p>
 </section>
 
-<section id="game">
-  <div class="grow"><span>Score <b id="score">0</b></span><span>Time <b id="time">45</b></span><span>Best <b id="best">0</b></span></div>
-  <div id="word">Press Start</div>
-  <div id="combo"></div>
-  <div id="bar"><i id="barI"></i></div>
-  <p style="text-align:center;margin:12px 0 0"><button class="b main" id="start">Start</button></p>
-</section>
 
 <div class="kb" id="kb">
-  <canvas id="fx"></canvas>
-  <div id="warp">WARP SPEED</div>
   <div id="keys"></div>
 </div>
 
@@ -112,7 +91,6 @@ h1 span{color:var(--acc)}
     <div class="fgrid" id="fgrid"></div>
    </div></div>
   <div id="styleSet"><h2>Text style (copies into other apps)</h2><div class="chips" id="styles"></div></div>
-  <div><h2>Tap effect</h2><div class="chips" id="effects"></div></div>
   <div><h2>Background</h2><div class="chips" id="bgs"></div></div>
   <div><h2>Extras</h2><div class="chips" id="extras"></div></div>
 </div>
@@ -1938,24 +1916,22 @@ const STYLES=[
  ['ꜱᴍᴀʟʟ',ch=>{const c=ch.toLowerCase().charCodeAt(0);return c>=97&&c<=122?SMALL[c-97]:ch}],
  ['Ｗｉｄｅ',ch=>{const c=ch.charCodeAt(0);return ch===' '?'　':(c>32&&c<127?String.fromCharCode(c+0xFEE0):ch)}]
 ];
-const EFFECTS=['Sparkles','Fireworks','Ripple','Fire','Stars','None'];
 const BGS=[['Black hole','bh.jpg'],['Lava','lava.jpg'],['Synthwave','synth.jpg'],['Aurora','aurora.jpg'],['Plain','']];
 const LAY={
  en:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['123','עב',' ','.','⏎']],
  he:[['/',"'",'ק','ר','א','ט','ו','ן','ם','פ'],['ש','ד','ג','כ','ע','י','ח','ל','ך','ף'],['ז','ס','ב','ה','נ','מ','צ','ת','ץ','⌫'],['123','EN',' ',',','.','⏎']],
  num:[['1','2','3','4','5','6','7','8','9','0'],['@','#','$','_','&','-','+','(',')','/'],['*','"',"'",':',';','!','?','%','⌫'],['ABC',' ',',','.','⏎']]
 };
-const WORDS={en:'star planet comet galaxy rocket orbit nebula meteor gravity light speed laser cosmic photon quasar moon solar eclipse astro warp pulse black hole cluster shuttle'.split(' '),he:'כוכב שמש ירח חללית גלקסיה מטאור אור מהירות שביט חלל רקטה כוכבים לילה מסלול כדור ענן חור שחור'.split(' ')};
 let S={font:'Rubik',fcat:'all',style:0,eff:0,bg:0,sound:true,warp:true,lay:'en'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('kblab')||'{}'))}catch(e){}
 if(typeof S.font!=='string'||!FONTS.some(f=>f.n===S.font))S.font='Rubik';
 const save=()=>{try{localStorage.setItem('kblab',JSON.stringify(S))}catch(e){}};
-let raw='',shift=false,mode='type',lastLay=S.lay==='num'?'en':S.lay;
+let raw='',shift=false,lastLay=S.lay==='num'?'en':S.lay;
 const styled=t=>[...t].map(STYLES[S.style][1]).join('');
 function renderText(){const t=$('text');t.textContent='';if(!raw){const p=document.createElement('span');p.className='ph';p.textContent='Start typing on the keyboard below…';t.append(p)}else t.append(document.createTextNode(styled(raw)));const c=document.createElement('span');c.className='cur';t.append(c);t.scrollTop=t.scrollHeight}
 function chips(id,list,key,label,after){const box=$(id);box.innerHTML='';list.forEach((it,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=label(it);if(S[key]===i)b.classList.add('on');b.onclick=()=>{S[key]=i;save();chips(id,list,key,label,after);after&&after()};box.append(b)})}
 function bgChips(){const box=$('bgs');box.innerHTML='';BGS.forEach(([n,f],i)=>{const b=document.createElement('button');b.className='chip bgc'+(S.bg===i?' on':'');b.title=n;b.setAttribute('aria-label',n);b.style.backgroundImage=f?`url(${f})`:'linear-gradient(#1b1830,#0b0a14)';b.onclick=()=>{S.bg=i;save();bgChips();applyBg()};box.append(b)})}
-function extras(){const box=$('extras');box.innerHTML='';[['sound','Click sound'],['warp','Warp speed when fast']].forEach(([k,n])=>{const b=document.createElement('button');b.className='chip'+(S[k]?' on':'');b.textContent=(S[k]?'On · ':'Off · ')+n;b.onclick=()=>{S[k]=!S[k];save();extras()};box.append(b)})}
+function extras(){const box=$('extras');box.innerHTML='';[['sound','Click sound']].forEach(([k,n])=>{const b=document.createElement('button');b.className='chip'+(S[k]?' on':'');b.textContent=(S[k]?'On · ':'Off · ')+n;b.onclick=()=>{S[k]=!S[k];save();extras()};box.append(b)})}
 function applyBg(){const f=BGS[S.bg][1];$('kb').style.backgroundImage=f?`url(${f})`:'linear-gradient(#1b1830,#0b0a14)'}
 const loaded=new Set();
 function cssUrl(f,txt){return 'https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.n).replace(/%20/g,'+')+':wght@'+f.w+(txt?'&text='+encodeURIComponent(txt):'')+'&display=swap'}
@@ -1984,70 +1960,24 @@ function buildKeys(){const box=$('keys');box.innerHTML='';for(const k in keyEls)
   b.addEventListener('pointerdown',e=>{e.preventDefault();press(k,b)});keyEls[k.toLowerCase()]=b;row.append(b)});box.append(row)})}
 let actx=null;
 function click(){if(!S.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=520+Math.random()*120;g.gain.setValueAtTime(.08,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.07);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.08)}catch(e){}}
-const taps=[];
 function press(k,el){
  click();
- if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130);const r=el.getBoundingClientRect(),c=$('kb').getBoundingClientRect();burst(r.left-c.left+r.width/2,r.top-c.top+r.height/2)}
- taps.push(performance.now());
+ if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130)}
  if(k==='⇧'){shift=!shift;buildKeys();return}
  if(k==='123'){lastLay=S.lay;S.lay='num';buildKeys();return}
  if(k==='ABC'){S.lay=lastLay;buildKeys();return}
  if(k==='עב'){S.lay='he';save();buildKeys();return}
  if(k==='EN'){S.lay='en';save();buildKeys();return}
  let ch=k==='⏎'?'\n':k;
- if(k==='⌫'){if(mode==='game')typed=[...typed].slice(0,-1).join('');else raw=[...raw].slice(0,-1).join('')}
+ if(k==='⌫'){raw=[...raw].slice(0,-1).join('')}
  else{if(shift&&ch.length===1){ch=ch.toUpperCase();shift=false;buildKeys()}
-  if(mode==='game'){if(ch==='\n'||ch===' ')return checkWord();typed+=ch}else raw+=ch}
- mode==='game'?renderWord():renderText()}
+  raw+=ch}
+ renderText()}
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key;
  if(k==='Backspace')k='⌫';else if(k==='Enter')k='⏎';else if(k.length!==1)return;e.preventDefault();
- const el=keyEls[k.toLowerCase()]||keyEls[k]||null;if(k!=='⌫'&&k!=='⏎'&&k!==' '){if(mode==='game'){typed+=k;renderWord();taps.push(performance.now());click();if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130);const r=el.getBoundingClientRect(),c=$('kb').getBoundingClientRect();burst(r.left-c.left+r.width/2,r.top-c.top+r.height/2)}return}raw+=k;renderText();taps.push(performance.now());click();if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130);const r=el.getBoundingClientRect(),c=$('kb').getBoundingClientRect();burst(r.left-c.left+r.width/2,r.top-c.top+r.height/2)}return}
+ const el=keyEls[k.toLowerCase()]||keyEls[k]||null;if(k!=='⌫'&&k!=='⏎'&&k!==' '){raw+=k;renderText();click();if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130)}return}
  press(k,el)});
-/* ---- effects canvas ---- */
-const cv=$('fx'),cx=cv.getContext('2d');let W=0,H=0,P=[],lines=[],warpLv=0;
-const ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio||1,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)});ro.observe(cv);
-const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
-function burst(x,y){const e=EFFECTS[S.eff];if(P.length>260)P.splice(0,P.length-200);
- if(e==='Sparkles')for(let i=0;i<18;i++){const a=R(0,6.28),s=R(1.5,5);P.push({t:'star',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,g:.06,l:R(28,42),m:42,c:pick(['#ffb347','#ffd27a','#a99bff','#ffffff']),r:R(3,6)})}
- if(e==='Fireworks'){const h=R(0,360);for(let i=0;i<38;i++){const a=i/38*6.28,s=R(2.5,5.5);P.push({t:'dot',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.09,l:R(35,50),m:50,c:`hsl(${h+R(-20,20)},100%,${R(55,75)}%)`,r:2.4})}}
- if(e==='Ripple')for(let i=0;i<2;i++)P.push({t:'ring',x,y,l:30+i*10,m:30+i*10,c:i?'#a99bff':'#ff8a2b',r:6})
- if(e==='Fire')for(let i=0;i<22;i++)P.push({t:'fire',x:x+R(-14,14),y:y+R(-6,6),vx:R(-.6,.6),vy:R(-3.5,-1.5),g:0,l:R(22,36),m:36,r:R(6,11)})
- if(e==='Stars')for(let i=0;i<6;i++)P.push({t:'star',x:x+R(-10,10),y,vx:R(-1,1),vy:R(-4,-2),g:-.02,l:R(40,60),m:60,c:pick(['#fff3c4','#ffd27a','#c9c1ff']),r:R(5,9)})}
-function star(x,y,r){cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.3:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath();cx.fill()}
-let wOp=-1,dirty=true;
-function loop(){requestAnimationFrame(loop);if(!W)return;
- const now=performance.now();while(taps.length&&now-taps[0]>1200)taps.shift();
- const fast=S.warp&&taps.length>=6;warpLv+=((fast?1:0)-warpLv)*(fast?.12:.05);if(!fast&&warpLv<.002)warpLv=0;const op=warpLv>.4?1:0;if(op!==wOp){wOp=op;$('warp').style.opacity=op}
- if(!P.length&&!lines.length&&!warpLv){if(dirty){cx.clearRect(0,0,W,H);dirty=false}return}
- dirty=true;cx.clearRect(0,0,W,H);
- if(warpLv>.05){const n=Math.floor(warpLv*9);for(let i=0;i<n;i++)lines.push({a:R(0,6.28),r:R(10,60),v:R(6,14),c:pick(['#ffb347','#a99bff','#ffffff','#7fb2ff'])})}
- cx.lineCap='round';lines=lines.filter(l=>{const x1=W/2+Math.cos(l.a)*l.r,y1=H/2+Math.sin(l.a)*l.r*.7,len=l.v*3*(.5+warpLv),x2=W/2+Math.cos(l.a)*(l.r+len),y2=H/2+Math.sin(l.a)*(l.r+len)*.7;cx.strokeStyle=l.c;cx.globalAlpha=Math.min(1,l.r/120)*Math.max(warpLv,.2);cx.lineWidth=2;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();l.r+=l.v;l.v*=1.05;return l.r<Math.max(W,H)});
- cx.globalCompositeOperation='lighter';
- P=P.filter(p=>{const k=p.l/p.m;cx.globalAlpha=Math.max(0,k);
-  if(p.t==='ring'){cx.strokeStyle=p.c;cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.28);cx.stroke();p.r+=3.2}
-  else if(p.t==='fire'){cx.fillStyle=`hsl(${20+k*35},100%,${45+k*20}%)`;cx.beginPath();cx.arc(p.x,p.y,p.r*k,0,6.28);cx.fill()}
-  else{cx.fillStyle=p.c;const a=cx.globalAlpha;cx.globalAlpha=a*.25;cx.beginPath();cx.arc(p.x,p.y,p.r*2.2,0,6.28);cx.fill();cx.globalAlpha=a;p.t==='star'?star(p.x,p.y,p.r):(cx.beginPath(),cx.arc(p.x,p.y,p.r,0,6.28),cx.fill())}
-  if(p.vx!=null){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.97}p.l--;return p.l>0});
- cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
-loop();
-/* ---- game ---- */
-let typed='',target='',score=0,combo=0,timeLeft=45,timer=null,best=0;
-try{best=+localStorage.getItem('kblabBest')||0}catch(e){}
-$('best').textContent=best;
-function newWord(){const list=WORDS[S.lay==='he'?'he':'en'];let w;do{w=pick(list)}while(w===target);target=w;typed='';renderWord()}
-function renderWord(){const el=$('word');el.textContent='';if(!timer){el.textContent=timeLeft<=0?'Time!':'Press Start';return}
- [...target].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c;if(i<typed.length)s.className=typed[i]===c?'ok':'bad';el.append(s)});
- if(typed===target)checkWord()}
-function checkWord(){if(!timer)return;if(typed===target){combo++;score+=10*target.length*(combo>=5?2:1);$('combo').textContent=combo>=5?'Combo x'+combo+' · double points!':combo>1?'Combo x'+combo:'';
-  if(combo>=5)for(let i=0;i<6;i++)taps.push(performance.now());const c=$('kb').getBoundingClientRect();for(let i=0;i<5;i++)burst(R(40,c.width-40),R(30,c.height-30));newWord()}
- else{combo=0;$('combo').textContent='Missed! Combo reset';typed='';renderWord()}
- $('score').textContent=score}
-function startGame(){if(timer)clearInterval(timer);score=0;combo=0;timeLeft=45;$('score').textContent=0;$('time').textContent=45;$('combo').textContent='Type the word. Five in a row = double points';$('barI').style.width='100%';
- if(S.lay==='num')S.lay=lastLay,buildKeys();timer=setInterval(()=>{timeLeft--;$('time').textContent=timeLeft;$('barI').style.width=(timeLeft/45*100)+'%';if(timeLeft<=0)endGame()},1000);newWord();$('start').textContent='Restart'}
-function endGame(){clearInterval(timer);timer=null;if(score>best){best=score;try{localStorage.setItem('kblabBest',best)}catch(e){}$('best').textContent=best;$('combo').textContent='New best score: '+score+'!'}else $('combo').textContent='Final score: '+score;renderWord();$('start').textContent='Play again'}
-$('start').onclick=startGame;
-function setMode(m){mode=m;$('tType').classList.toggle('on',m==='type');$('tGame').classList.toggle('on',m==='game');$('typeBox').style.display=m==='type'?'':'none';$('game').style.display=m==='game'?'block':'none';$('styleSet').style.display=m==='type'?'':'none';if(m==='type'){if(timer)endGame();renderText()}else renderWord()}
-$('tType').onclick=()=>setMode('type');$('tGame').onclick=()=>setMode('game');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 function fontNormal(){if(S.style!==0){S.style=0;chips('styles',STYLES,'style',s=>s[0],renderText);renderText();toast('Text style set to Normal so your font shows')}}
 /* ---- copy ---- */
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,1600)}
@@ -2074,7 +2004,6 @@ $('clear').onclick=()=>{raw='';renderText()};
 /* ---- init ---- */
 fontCats();fontList();
 chips('styles',STYLES,'style',s=>s[0],renderText);
-chips('effects',EFFECTS,'eff',e=>e);
 bgChips();extras();applyBg();applyFont();buildKeys();renderText();
 }
 </script>
