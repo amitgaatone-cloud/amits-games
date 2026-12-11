@@ -198,7 +198,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='13';
+window.SITE_VER='14';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -805,7 +805,7 @@ const bo=document.getElementById('banOwner'),ob=document.getElementById('ownerBt
 if(!ob)bo.style.display='none';else bo.addEventListener('click',()=>ob.click());
 }
 </script>
-<audio id="melody" loop preload="auto"><source src="https://cdn1.suno.ai/f9370339-cd90-4f2f-93c1-b4dfc978d4a5.mp3" type="audio/mpeg"><source src="https://cdn2.suno.ai/f9370339-cd90-4f2f-93c1-b4dfc978d4a5.mp3" type="audio/mpeg"></audio>
+<audio id="melody" src="melody.mp3" loop preload="auto"></audio>
 <script>
 /* Melody: the site's song plays by itself (browsers allow sound only after the first tap). Settings: On / Off. */
 (()=>{const au=document.getElementById('melody');if(!au)return;au.volume=.5;
