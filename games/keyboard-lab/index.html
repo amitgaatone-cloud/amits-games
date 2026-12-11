@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyboard Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Orbitron:wght@700&family=Pacifico&family=Press+Start+2P&family=Rubik:wght@500;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful night-sky toy, confident, no clutter
+   IDEA: a real phone keyboard pulled out of the phone and put on a lab bench
+   PICTURE: the keyboard itself, over the black hole, with live effects on a canvas
+   COLOUR and TYPE: deep space #07060d, starlight ink, hot orange accent, violet support; Rubik (Hebrew-ready)
+   LAYOUT: title, typed text + Copy, keyboard, then the choice chips; game swaps in above the keyboard */
+:root{color-scheme:dark;--bg:#07060d;--panel:#14121f;--line:#2a2640;--ink:#efeaff;--dim:#a49dc4;--acc:#ff8a2b;--vio:#8b7bff;--kfont:'Rubik',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#241a46 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 'Rubik',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:900px;margin:0 auto;padding:18px max(3vw,12px) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font:700 clamp(26px,5vw,38px)/1.05 'Rubik',sans-serif;margin:0}
+h1 span{color:var(--acc)}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:4px;border-radius:14px;border:1px solid var(--line)}
+.tabs button{border:0;background:none;color:var(--dim);font:600 15px 'Rubik';padding:10px 16px;border-radius:10px;min-height:44px;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#1a0d00}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:10px;align-items:flex-start}
+#text{flex:1;min-height:64px;max-height:140px;overflow-y:auto;font:24px/1.35 var(--kfont);white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+#text .cur{display:inline-block;width:2px;height:1.1em;background:var(--acc);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+#text .ph{color:var(--dim);font-size:18px}
+@keyframes blink{50%{opacity:0}}
+.btns{display:flex;flex-direction:column;gap:6px}
+.b{border:1px solid var(--line);background:#1e1b2e;color:var(--ink);font:600 15px 'Rubik';border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+.b.main{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+.b:focus-visible,.chip:focus-visible,.tabs button:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.note{color:var(--dim);font-size:13px;margin:6px 4px 12px}
+#game{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.grow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:15px}
+.grow b{color:var(--ink);font-size:20px}
+#word{font:700 clamp(30px,7vw,48px)/1.1 var(--kfont);text-align:center;margin:14px 0 6px;letter-spacing:.02em;unicode-bidi:plaintext}
+#word .ok{color:var(--acc)}#word .bad{color:#ff4d6d}
+#combo{text-align:center;color:var(--vio);font-weight:700;min-height:24px}
+#bar{height:8px;background:#221e33;border-radius:8px;overflow:hidden;margin-top:8px}#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--vio),var(--acc))}
+.kb{position:relative;border-radius:20px;overflow:hidden;background:#000 center/cover no-repeat;padding:10px 6px 12px;border:1px solid var(--line);box-shadow:0 20px 60px -20px #000}
+.kb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.row{display:flex;gap:6px;justify-content:center;margin:6px 0;position:relative;z-index:1}
+.k{flex:1 1 0;max-width:72px;height:clamp(48px,9vw,62px);border-radius:12px;border:1px solid rgba(255,255,255,var(--kb,.28));background:rgba(12,10,24,var(--ka,.45));color:#fff;font:600 clamp(17px,3.6vw,24px)/1 var(--kfont);display:grid;place-items:center;cursor:pointer;user-select:none;touch-action:manipulation;transition:transform .08s,background .2s;text-shadow:0 1px 4px #000}
+.k.w15{flex-grow:1.5;max-width:110px}.k.w5{flex-grow:5;max-width:none}.k.fn{font-size:clamp(14px,2.8vw,17px);font-family:'Rubik',sans-serif;background:rgba(40,34,70,.6)}
+.k.hit{transform:scale(1.12) translateY(-3px);background:var(--acc);color:#1a0d00;text-shadow:none;box-shadow:0 0 22px var(--acc)}
+.k.on{background:var(--vio)}
+#warp{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:var(--acc);color:#1a0d00;font:700 14px 'Orbitron';padding:4px 14px;border-radius:20px;opacity:0;transition:opacity .3s;letter-spacing:.06em}
+.set{display:grid;gap:14px;margin-top:16px}
+.set h2{font:600 15px 'Rubik';color:var(--dim);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:9px 15px;min-height:44px;font:16px 'Rubik';cursor:pointer}
+.chip.on{border-color:var(--acc);background:#2b1a0c;color:#ffb877;box-shadow:inset 0 0 0 1px var(--acc)}
+.bgc{width:64px;height:44px;border-radius:12px;background:center/cover;padding:0}
+.fp{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px}
+.fp-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.fp input{flex:1 1 200px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0d0b16;color:var(--ink);font:16px 'Rubik';padding:0 14px}
+.fp-cur{color:var(--dim);font-size:14px;margin:0 0 8px}.fp-cur b{color:var(--acc);font-weight:600}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:360px;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.fi{border:1px solid var(--line);background:#1a1728;color:var(--ink);border-radius:12px;min-height:58px;padding:6px 10px;cursor:pointer;text-align:start;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
+.fi span{font-size:21px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi small{font:12px 'Rubik';color:var(--dim)}
+.fi.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:#2b1a0c}
+.fempty{color:var(--dim);padding:20px;text-align:center;grid-column:1/-1}
+.modal{position:fixed;inset:0;background:rgba(4,3,10,.82);display:none;place-items:center;z-index:8;padding:16px}
+.modal.open{display:grid}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;max-width:760px;width:100%;display:grid;gap:10px}
+.mbox img{width:100%;border-radius:12px;display:block;-webkit-touch-callout:default}
+.mbox p{margin:0;color:var(--dim);font-size:14px}
+.mrow{display:flex;gap:8px;flex-wrap:wrap}.mrow .b{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#1a0d00;font-weight:700;padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+@media(max-width:600px){.k{border-radius:9px}.row{gap:4px}.kb{padding:8px 3px 10px}.out{flex-direction:column}.btns{flex-direction:row;width:100%}.btns .b{flex:1}}
+@media(prefers-reduced-motion:reduce){.k{transition:none}#text .cur{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Keyboard <span>Lab</span></h1>
+  <div class="tabs" role="tablist"><button id="tType" class="on">Type</button><button id="tGame">Warp Typer game</button></div>
+</header>
+
+<section id="typeBox">
+  <div class="out">
+    <div id="text" aria-live="polite"></div>
+    <div class="btns"><button class="b main" id="copy">Copy text</button><button class="b" id="pic">Copy as picture</button><button class="b" id="clear">Clear</button></div>
+  </div>
+  <p class="note">Your keyboard font shows here as you type. To send it in that font, use Copy as picture. Text styles (𝐁𝐨𝐥𝐝, 𝓢𝓬𝓻𝓲𝓹𝓽…) use special letters instead: they stay when pasted as text, on English letters and numbers only.</p>
+</section>
+
+<section id="game">
+  <div class="grow"><span>Score <b id="score">0</b></span><span>Time <b id="time">45</b></span><span>Best <b id="best">0</b></span></div>
+  <div id="word">Press Start</div>
+  <div id="combo"></div>
+  <div id="bar"><i id="barI"></i></div>
+  <p style="text-align:center;margin:12px 0 0"><button class="b main" id="start">Start</button></p>
+</section>
+
+<div class="kb" id="kb">
+  <canvas id="fx"></canvas>
+  <div id="warp">WARP SPEED</div>
+  <div id="keys"></div>
+</div>
+
+<div class="set">
+  <div><h2>Keyboard font · 1,795 fonts</h2>
+   <div class="fp">
+    <div class="fp-top"><input id="fq" type="search" placeholder="Search fonts, e.g. pixel, script, rubik" aria-label="Search fonts"><button class="b" id="frand">Random</button></div>
+    <div class="chips" id="fcat" style="margin-bottom:10px"></div>
+    <p class="fp-cur">Now using <b id="fcur"></b> · <span id="fcount"></span></p>
+    <div class="fgrid" id="fgrid"></div>
+   </div></div>
+  <div id="styleSet"><h2>Text style (copies into other apps)</h2><div class="chips" id="styles"></div></div>
+  <div><h2>Tap effect</h2><div class="chips" id="effects"></div></div>
+  <div><h2>Background</h2><div class="chips" id="bgs"></div></div>
+  <div><h2>Extras</h2><div class="chips" id="extras"></div></div>
+</div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-label="Your text as a picture"><div class="mbox">
+ <img id="picImg" alt="Your text as a picture">
+ <p>Long-press the picture to save or share it, or tap Copy picture and paste it into WhatsApp.</p>
+ <div class="mrow"><button class="b main" id="picCopy">Copy picture</button><button class="b" id="picClose">Close</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const FONTS=`42dot Sans|s|400
+ABeeZee|s|400
+Abel|s|400
+Abhaya Libre|r|400
+Aboreto|d|400
+Abril Fatface|d|400
+Abyssinica SIL|r|400
+Aclonica|s|400
+Acme|s|400
+Actor|s|400
+Adamina|r|400
+ADLaM Display|d|400
+Advent Pro|s|400
+Afacad|s|400
+Afacad Flux|s|400
+Agbalumo|d|400
+Agdasima|s|400
+Agrave Pro|h|400
+Agu Display|d|400
+Aguafina Script|h|400
+Akatab|s|400
+Akaya Kanadaka|d|400
+Akaya Telivigala|d|400
+Akronim|d|400
+Akshar|s|400
+Akt|s|400
+Aladin|d|400
+Alan Sans|s|400
+Alata|s|400
+Alatsi|s|400
+Albert Sans|s|400
+Aldrich|s|400
+Alef|sH|400
+Alegreya|r|400
+Alegreya Sans|s|400
+Alegreya Sans SC|s|400
+Alegreya SC|r|400
+Aleo|r|400
+Alex Brush|h|400
+Alexandria|s|400
+Alfa Slab One|d|400
+Alice|r|400
+Alien Block|d|400
+Alike|r|400
+Alike Angular|r|400
+Alkalami|r|400
+Alkatra|d|400
+Allan|d|400
+Allerta|s|400
+Allerta Stencil|s|400
+Allison|h|400
+Allkin|d|400
+Allura|h|400
+Almarai|s|400
+Almendra|r|400
+Almendra Display|d|400
+Almendra SC|r|400
+Alumni Sans|s|400
+Alumni Sans Collegiate One|d|400
+Alumni Sans Collegiate One SC|d|400
+Alumni Sans Inline One|s|400
+Alumni Sans Pinstripe|d|400
+Alumni Sans SC|s|400
+Alyamama|r|400
+Amarante|d|400
+Amaranth|s|400
+Amarna|s|400
+Amatic SC|hH|400
+Amethysta|r|400
+Amiko|s|400
+Amiri|r|400
+Amiri Quran|r|400
+Amita|h|400
+Anaheim|s|400
+Ancizar Sans|s|400
+Ancizar Serif|r|400
+Andada Pro|r|400
+Andika|s|400
+Anek Bangla|s|400
+Anek Devanagari|s|400
+Anek Gujarati|s|400
+Anek Gurmukhi|s|400
+Anek Kannada|s|400
+Anek Latin|s|400
+Anek Malayalam|s|400
+Anek Odia|s|400
+Anek Tamil|s|400
+Anek Telugu|s|400
+Angkor|d|400
+Annapurna SIL|r|400
+Annie Use Your Telescope|h|400
+Anonymous Pro|m|400
+Anta|s|400
+Antic|s|400
+Antic Didone|r|400
+Antic Slab|r|400
+Anton|d|400
+Anton SC|d|400
+Antonio|d|400
+Anuphan|s|400
+Anybody|s|400
+Aoboshi One|r|400
+AR One Sans|s|400
+Arapey|r|400
+Arbutus|r|400
+Arbutus Slab|r|400
+Architects Daughter|h|400
+Archivo|s|400
+Archivo Black|s|400
+Archivo Narrow|s|400
+Are You Serious|h|400
+Aref Ruqaa|r|400
+Aref Ruqaa Ink|r|400
+Arima|d|400
+Arimo|sH|400
+Arizonia|h|400
+Armata|s|400
+Arsenal|s|400
+Arsenal SC|s|400
+Artifika|r|400
+Arvo|r|400
+Arya|s|400
+Asap|s|400
+Asap Condensed|s|400
+Asap Sharp|s|400
+Asar|r|400
+Asimovian|s|400
+Asset|d|400
+Assistant|sH|400
+Asta Sans|s|400
+Astloch|d|400
+Asul|r|400
+Athiti|s|400
+Atkinson Hyperlegible|s|400
+Atkinson Hyperlegible Mono|s|400
+Atkinson Hyperlegible Next|s|400
+Atma|d|400
+Atomic Age|d|400
+Aubrey|d|400
+Audiowide|d|400
+Autour One|d|400
+Average|r|400
+Average Sans|s|400
+Averia Gruesa Libre|d|400
+Averia Libre|d|400
+Averia Sans Libre|d|400
+Averia Serif Libre|d|400
+Azeret Mono|m|400
+B612|s|400
+B612 Mono|m|400
+Babylonica|h|400
+Bacasime Antique|r|400
+Bad Script|h|400
+Badeen Display|d|400
+Bagel Fat One|d|400
+Bahiana|d|400
+Bahianita|d|400
+Bai Jamjuree|s|400
+Bakbak One|d|400
+Ballet|h|400
+Baloo 2|d|400
+Baloo Bhai 2|d|400
+Baloo Bhaijaan 2|d|400
+Baloo Bhaina 2|d|400
+Baloo Chettan 2|d|400
+Baloo Da 2|d|400
+Baloo Paaji 2|d|400
+Baloo Tamma 2|d|400
+Baloo Tammudu 2|d|400
+Baloo Thambi 2|d|400
+Balsamiq Sans|d|400
+Balthazar|r|400
+Bangers|d|400
+Barlow|s|400
+Barlow Condensed|s|400
+Barlow Semi Condensed|s|400
+Barriecito|d|400
+Barrio|d|400
+Basic|s|400
+Baskervville|r|400
+Baskervville SC|r|400
+Batang|r|400
+BatangChe|r|400
+Battambang|d|400
+Baumans|d|400
+Bayon|s|400
+BBH Bartle|s|400
+BBH Bogle|s|400
+BBH Hegarty|s|400
+Be Vietnam Pro|s|400
+Beau Rivage|h|400
+Bebas Neue|d|400
+Beiruti|s|400
+Belanosima|d|400
+Belgrano|r|400
+Bellefair|rH|400
+Belleza|s|400
+Bellota|d|400
+Bellota Text|d|400
+BenchNine|s|400
+Benne|r|400
+Bentham|r|400
+Berkshire Swash|h|400
+Besley|r|400
+Betania Patmos|h|400
+Betania Patmos GDL|h|400
+Betania Patmos Guide Line|d|400
+Betania Patmos In|h|400
+Betania Patmos In GDL|h|400
+Beth Ellen|h|400
+Bevan|r|400
+Bhavuka|d|400
+BhuTuka Expanded One|r|400
+Big Shoulders|d|400
+Big Shoulders Display|d|400
+Big Shoulders Display SC|d|400
+Big Shoulders Inline|d|400
+Big Shoulders Inline Display|d|400
+Big Shoulders Inline Display SC|d|400
+Big Shoulders Inline Text|d|400
+Big Shoulders Inline Text SC|d|400
+Big Shoulders Stencil|d|400
+Big Shoulders Stencil Display|d|400
+Big Shoulders Stencil Display SC|d|400
+Big Shoulders Stencil Text|d|400
+Big Shoulders Stencil Text SC|d|400
+Big Shoulders Text|d|400
+Big Shoulders Text SC|d|400
+Bigelow Rules|d|400
+Bigshot One|d|400
+Bilbo|h|400
+Bilbo Swash Caps|h|400
+BioRhyme|r|400
+BioRhyme Expanded|r|400
+Birthstone|h|400
+Birthstone Bounce|h|400
+Biryani|s|400
+Bitcount|d|400
+Bitcount Grid Double|d|400
+Bitcount Grid Double Ink|d|400
+Bitcount Grid Single|d|400
+Bitcount Grid Single Ink|d|400
+Bitcount Ink|d|400
+Bitcount Prop Double|d|400
+Bitcount Prop Double Ink|d|400
+Bitcount Prop Single|d|400
+Bitcount Prop Single Ink|d|400
+Bitcount Single|d|400
+Bitcount Single Ink|d|400
+Bitter|r|400
+BIZ UDGothic|s|400
+BIZ UDMincho|r|400
+BIZ UDPGothic|s|400
+BIZ UDPMincho|r|400
+BJCree|r|400
+Black And White Picture|d|400
+Black Han Sans|s|400
+Black Ops One|d|400
+Blaka|d|400
+Blaka Hollow|d|400
+Blaka Ink|d|400
+Blinker|s|400
+Bodoni Moda|r|400
+Bodoni Moda SC|r|400
+Bokor|d|400
+Boldonse|d|400
+Bona Nova|rH|400
+Bona Nova SC|rH|400
+Bonbon|h|400
+Bonheur Royale|h|400
+Boogaloo|d|400
+Borel|h|400
+Bowlby One|d|400
+Bowlby One SC|d|400
+Bpmf Huninn|s|400
+Bpmf Iansui|h|400
+Bpmf Zihi Kai Std|s|400
+Braah One|s|400
+Brawler|r|400
+Bree Serif|r|400
+Bricolage Grotesque|s|400
+Briem Hand|h|400
+Bruno Ace|d|400
+Bruno Ace SC|d|400
+Brygada 1918|r|400
+Bubblegum Sans|d|400
+Bubbler One|s|400
+Buda|d|300
+Buenard|r|400
+Bungee|d|400
+Bungee Color|d|400
+Bungee Hairline|d|400
+Bungee Inline|d|400
+Bungee Outline|d|400
+Bungee Shade|d|400
+Butcherman|d|400
+Butterfly Kids|h|400
+Bytesized|s|400
+Caacupe One|d|400
+Cabin|s|400
+Cabin Condensed|s|400
+Cabin Sketch|d|400
+Cactus Classical Serif|r|400
+Caesar Dressing|d|400
+Cagliostro|s|400
+Cairo|d|400
+Cairo Play|d|400
+Cal Sans|s|400
+Cal Sans Text UI|s|400
+Caladea|r|400
+Calistoga|d|400
+Calligraffitti|h|400
+Cambay|s|400
+Cambo|r|400
+Candal|s|400
+Cantarell|s|400
+Cantata One|r|400
+Cantora One|s|400
+Caprasimo|d|400
+Capriola|s|400
+Caramel|h|400
+Carattere|h|400
+Cardo|rH|400
+Carlito|s|400
+Carme|s|400
+Carrois Gothic|s|400
+Carrois Gothic SC|s|400
+Carter One|d|400
+Cascadia Code|sH|400
+Cascadia Mono|sH|400
+Castoro|r|400
+Castoro Titling|r|400
+Catamaran|s|400
+Caudex|r|400
+Cause|h|400
+Caveat|h|400
+Caveat Brush|h|400
+Cedarville Cursive|h|400
+Ceviche One|d|400
+Chakra Petch|s|400
+Changa|s|400
+Changa One|d|400
+Chango|d|400
+Charis SIL|r|400
+Charm|h|400
+Charmonman|h|400
+Chathura|s|400
+Chau Philomene One|s|400
+Chela One|d|400
+Chelsea Market|d|400
+Chenla|d|400
+Cherish|h|400
+Cherry Bomb One|d|400
+Cherry Cream Soda|d|400
+Cherry Swash|d|400
+Chewy|d|400
+Chicle|d|400
+Chilanka|h|400
+Chiron GoRound TC|s|400
+Chiron Hei HK|s|400
+Chiron Sung HK|r|400
+Chivo|s|400
+Chivo Mono|s|400
+Chocolate Classical Sans|s|400
+Chokokutai|d|400
+Chonburi|d|400
+Cinzel|r|400
+Cinzel Decorative|d|400
+Clarity City|s|400
+Clicker Script|h|400
+Climate Crisis|d|400
+Coda|d|400
+Codystar|d|400
+Coiny|d|400
+Combo|d|400
+Comfortaa|d|400
+Comforter|h|400
+Comforter Brush|h|400
+Comic Neue|h|400
+Comic Relief|d|400
+Coming Soon|h|400
+Comme|s|400
+Commissioner|s|400
+Concert One|d|400
+Condiment|h|400
+Content|d|400
+Contrail One|d|400
+Convergence|s|400
+Cookie|h|400
+Copse|r|400
+Coral Pixels|d|400
+Corben|d|400
+Corinthia|h|400
+Cormorant|r|400
+Cormorant Garamond|r|400
+Cormorant Infant|r|400
+Cormorant SC|r|400
+Cormorant Unicase|r|400
+Cormorant Upright|r|400
+Cossette Texte|s|400
+Cossette Titre|s|400
+Courgette|h|400
+Courier Prime|m|400
+Cousine|mH|400
+Coustard|r|400
+Covered By Your Grace|h|400
+Crafty Girls|h|400
+Creepster|d|400
+Creepster Caps|d|400
+Crete Round|r|400
+Crimson Pro|r|400
+Crimson Text|r|400
+Croissant One|d|400
+Crushed|d|400
+Cuprum|s|400
+Cute Font|d|400
+Cutive|r|400
+Cutive Mono|m|400
+Dai Banna SIL|r|400
+Damion|h|400
+Dancing Script|h|400
+Danfo|r|400
+Dangrek|d|400
+Darker Grotesque|s|400
+Darumadrop One|d|400
+Datatype|m|400
+David Libre|rH|400
+Dawning of a New Day|h|400
+Days One|s|400
+Dekko|h|400
+Dela Gothic One|d|400
+Delicious Handrawn|h|400
+Delius|h|400
+Delius Swash Caps|h|400
+Delius Unicase|h|400
+Della Respira|r|400
+Denk One|s|400
+Devonshire|h|400
+Dhurjati|s|400
+Dhyana|s|400
+Didact Gothic|s|400
+Digital Numbers|m|400
+Diphylleia|r|400
+Diplomata|d|400
+Diplomata SC|d|400
+DM Mono|m|400
+DM Sans|s|400
+DM Serif Display|r|400
+DM Serif Text|r|400
+Do Hyeon|s|400
+Dokdo|d|400
+Domine|r|400
+Donegal One|r|400
+Dongle|s|400
+Doppio One|s|400
+Dorsa|s|400
+Dosis|s|400
+DotGothic16|s|400
+Doto|s|400
+Dotum|s|400
+DotumChe|s|400
+Dr Sugiyama|h|400
+Duru Sans|s|400
+Dynalight|d|400
+DynaPuff|d|400
+Eagle Lake|h|400
+East Sea Dokdo|h|400
+Eater|d|400
+EB Garamond|r|400
+Economica|s|400
+Eczar|r|400
+Edu AU VIC WA NT Arrows|h|400
+Edu AU VIC WA NT Dots|h|400
+Edu AU VIC WA NT Guides|h|400
+Edu AU VIC WA NT Hand|h|400
+Edu AU VIC WA NT Pre|h|400
+Edu NSW ACT Foundation|h|400
+Edu QLD Beginner|h|400
+Edu SA Beginner|h|400
+Edu TAS Beginner|h|400
+Edu VIC WA NT Beginner|h|400
+Ek Mukta|s|400
+El Messiri|s|400
+Electrolize|s|400
+Elms Sans|s|400
+Elsie|d|400
+Elsie Swash Caps|d|400
+Emblema One|d|400
+Emilys Candy|d|400
+Encode Sans|s|400
+Encode Sans Condensed|s|400
+Encode Sans Expanded|s|400
+Encode Sans SC|s|400
+Encode Sans Semi Condensed|s|400
+Encode Sans Semi Expanded|s|400
+Engagement|h|400
+Englebert|s|400
+Enriqueta|r|400
+Ephesis|h|400
+Epilogue|s|400
+Epunda Sans|s|400
+Epunda Slab|r|400
+Erica One|d|400
+Esteban|r|400
+Estedad|s|400
+Estonia|h|400
+Euphoria Script|h|400
+Ewert|d|400
+Exile|d|400
+Exo|s|400
+Exo 2|s|400
+Expletus Sans|d|400
+Explora|h|400
+Faculty Glyphic|s|400
+Fahkwang|s|400
+Familjen Grotesk|s|400
+Fanwood Text|r|400
+Farro|s|400
+Farsan|d|400
+Fascinate|d|400
+Fascinate Inline|d|400
+Faster One|d|400
+Fasthand|d|400
+Fauna One|r|400
+Faustina|r|400
+Federant|d|400
+Federo|s|400
+Felipa|h|400
+Fenix|r|400
+Festive|h|400
+Figtree|s|400
+Finger Paint|d|400
+Finlandica|s|400
+Finlandica Headline|s|400
+Finlandica Text|s|400
+Fira Code|m|400
+Fira Mono|m|400
+Fira Sans|s|400
+Fira Sans Condensed|s|400
+Fira Sans Extra Condensed|s|400
+Firjar|s|400
+Fjalla One|s|400
+Fjord One|r|400
+Flamenco|d|400
+Flavors|d|400
+Fleur De Leah|h|400
+Foldit|d|400
+Fondamento|h|400
+Fontdiner Swanky|d|400
+Forum|d|400
+Fragment Mono|s|400
+Fragment Mono SC|s|400
+Francois One|s|400
+Frank Ruhl Libre|rH|400
+Fraunces|r|400
+Freckle Face|d|400
+Fredericka the Great|d|400
+Fredoka|sH|400
+Freehand|d|400
+Freeman|d|400
+Fresca|s|400
+Frijole|d|400
+Fruktur|d|400
+Fugaz One|d|400
+Fuggles|h|400
+Funnel Display|d|400
+Funnel Sans|s|400
+Fustat|s|400
+Fuzzy Bubbles|h|400
+Ga Maamli|d|400
+Gabarito|d|400
+Gabriela|r|400
+Gaegu|h|400
+Gafata|s|400
+Gajraj One|d|400
+Galada|d|400
+Galdeano|s|400
+Galindo|d|400
+Gamja Flower|h|400
+Gantari|s|400
+Gasoek One|s|400
+Gayathri|s|400
+Geist|s|400
+Geist Mono|m|400
+Geist Pixel|d|400
+Geist Serif|r|400
+Gelasio|r|400
+Gemunu Libre|s|400
+Genos|s|400
+Gentium Book Plus|r|400
+Gentium Plus|r|400
+Geo|s|400
+Geologica|s|400
+Geom|s|400
+Geomini|s|400
+Georama|s|400
+Geostar|d|400
+Geostar Fill|d|400
+Germania One|d|400
+GFS Didot|r|400
+GFS Neohellenic|s|400
+Gideon Roman|d|400
+Gidole|s|400
+Gidugu|s|400
+Gilda Display|r|400
+Girassol|d|400
+Give You Glory|h|400
+Glass Antiqua|d|400
+Glegoo|r|400
+Gloock|d|400
+Gloria Hallelujah|h|400
+Glory|s|400
+Gluten|d|400
+Goblin One|d|400
+Gochi Hand|h|400
+Goldman|d|400
+Golos Text|s|400
+Google Sans|sH|400
+Google Sans Code|m|400
+Google Sans Flex|s|400
+Gorditas|d|400
+Gothic A1|s|400
+Gotu|s|400
+Goudy Bookletter 1911|r|400
+Gowun Batang|r|400
+Gowun Dodum|s|400
+Graduate|r|400
+Grand Hotel|h|400
+Grandiflora One|r|400
+Grandstander|d|400
+Grape Nuts|h|400
+Gravitas One|d|400
+Great Vibes|h|400
+Grechen Fuemen|h|400
+Grenze|r|400
+Grenze Gotisch|d|400
+Grey Qo|h|400
+Griffy|d|400
+Gruppo|d|400
+Gudea|s|400
+Gugi|d|400
+Gulim|s|400
+GulimChe|s|400
+Gulzar|r|400
+Gungsuh|r|400
+GungsuhChe|r|400
+Gupter|r|400
+Gurajada|s|400
+Gveret Levin|hH|400
+Gwendolyn|h|400
+Habibi|r|400
+Hachi Maru Pop|h|400
+Hahmlet|r|400
+Halant|r|400
+Hammersmith One|s|400
+Hanalei|d|400
+Hanalei Fill|d|400
+Handjet|dH|400
+Handlee|h|400
+Hanken Grotesk|s|400
+Hanuman|r|400
+Happy Monkey|d|400
+Harmattan|s|400
+Headland One|r|400
+Hedvig Letters Sans|s|400
+Hedvig Letters Serif|r|400
+Heebo|sH|400
+Henny Penny|d|400
+Hepta Slab|r|400
+Hermeneus One|s|400
+Herr Von Muellerhoff|h|400
+Hi Melody|h|400
+Hibur Mono|m|400
+Hina Mincho|r|400
+Hind|s|400
+Hind Colombo|s|400
+Hind Guntur|s|400
+Hind Jalandhar|s|400
+Hind Kochi|s|400
+Hind Madurai|s|400
+Hind Mysuru|s|400
+Hind Siliguri|s|400
+Hind Vadodara|s|400
+Holtwood One SC|r|400
+Homemade Apple|h|400
+Homenaje|s|400
+Honk|d|400
+Host Grotesk|s|400
+Hubballi|s|400
+Hubot Sans|s|400
+Huninn|s|400
+Hurricane|h|400
+Iansui|h|400
+Ibarra Real Nova|r|400
+IBM Plex Mono|m|400
+IBM Plex Sans|s|400
+IBM Plex Sans Arabic|s|400
+IBM Plex Sans Condensed|s|400
+IBM Plex Sans Devanagari|s|400
+IBM Plex Sans Hebrew|sH|400
+IBM Plex Sans JP|s|400
+IBM Plex Sans KR|s|400
+IBM Plex Sans Thai|s|400
+IBM Plex Sans Thai Looped|s|400
+IBM Plex Serif|r|400
+Iceberg|d|400
+Iceland|d|400
+Idiqlat|r|400
+IM Fell Double Pica|r|400
+IM Fell Double Pica SC|r|400
+IM Fell DW Pica|r|400
+IM Fell DW Pica SC|r|400
+IM Fell English|r|400
+IM Fell English SC|r|400
+IM Fell French Canon|r|400
+IM Fell French Canon SC|r|400
+IM Fell Great Primer|r|400
+IM Fell Great Primer SC|r|400
+Imbue|r|400
+Imperial Script|h|400
+Imprima|s|400
+Inclusive Sans|s|400
+Inconsolata|s|400
+Inder|s|400
+Indie Flower|h|400
+Ingrid Darling|h|400
+Inika|r|400
+Inknut Antiqua|r|400
+Inria Sans|s|400
+Inria Serif|r|400
+Inspiration|h|400
+Instrument Sans|s|400
+Instrument Serif|r|400
+Intel One Mono|m|400
+Inter|s|400
+Inter Tight|s|400
+Iosevka Charon|m|400
+Iosevka Charon Mono|m|400
+Irish Grover|d|400
+Island Moments|h|400
+Isometra|r|400
+Istok Web|s|400
+Italiana|s|400
+Italianno|h|400
+Itim|h|400
+Jacquard 12|d|400
+Jacquard 12 Charted|d|400
+Jacquard 24|d|400
+Jacquard 24 Charted|d|400
+Jacquarda Bastarda 9|d|400
+Jacquarda Bastarda 9 Charted|d|400
+Jacques Francois|r|400
+Jacques Francois Shadow|d|400
+Jaini|d|400
+Jaini Purva|d|400
+Jaldi|s|400
+Jaro|s|400
+Jersey 10|d|400
+Jersey 10 Charted|d|400
+Jersey 15|d|400
+Jersey 15 Charted|d|400
+Jersey 20|d|400
+Jersey 20 Charted|d|400
+Jersey 25|d|400
+Jersey 25 Charted|d|400
+JetBrains Mono|m|400
+Jim Nightshade|h|400
+Joan|r|400
+Jockey One|s|400
+Jolly Lodger|d|400
+Jomhuria|d|400
+Jomolhari|r|400
+Josefin Sans|s|400
+Josefin Slab|r|400
+Jost|s|400
+Joti One|d|400
+jsMath cmbx10|r|400
+jsMath cmex10|r|400
+jsMath cmmi10|r|400
+jsMath cmr10|r|400
+jsMath cmsy10|r|400
+jsMath cmti10|r|400
+Jua|s|400
+Judson|r|400
+Julee|h|400
+Julius Sans One|s|400
+Junge|r|400
+Jura|s|400
+Just Another Hand|h|400
+Just Me Again Down Here|h|400
+K2D|s|400
+Kablammo|d|400
+Kadwa|r|400
+Kaisei Decol|r|400
+Kaisei HarunoUmi|r|400
+Kaisei Opti|r|400
+Kaisei Tokumin|r|400
+Kalam|h|400
+Kalnia|r|400
+Kameron|r|400
+Kanchenjunga|s|400
+Kanit|s|400
+Kantumruy Pro|s|400
+Kapakana|h|400
+Karantina|dH|400
+Karla|s|400
+Karla Tamil Inclined|s|400
+Karla Tamil Upright|s|400
+Karma|r|400
+Katibeh|d|400
+Kaushan Script|h|400
+Kavivanar|h|400
+Kavoon|d|400
+Kay Pho Du|r|400
+Kdam Thmor Pro|s|400
+Keania One|d|400
+Kedebideri|s|400
+Kelly Slab|d|400
+Kenia|d|400
+Khand|s|400
+Khmer|s|400
+Khula|s|400
+Kings|h|400
+Kirang Haerang|d|400
+Kite One|s|400
+Kiwi Maru|r|400
+Klee One|h|400
+Knewave|d|400
+Kodchasan|s|400
+Kode Mono|s|400
+Koh Santepheap|r|400
+KoHo|s|400
+Kolker Brush|h|400
+Konkhmer Sleokchher|d|400
+Kosugi|s|400
+Kosugi Maru|s|400
+Kotta One|r|400
+Koulen|d|400
+Kranky|d|400
+Kreon|r|400
+Kripa|s|400
+Kristi|h|400
+Krona One|s|400
+Krub|s|400
+Kufam|s|400
+Kulim Park|s|400
+Kumar One|d|400
+Kumar One Outline|d|400
+Kumbh Sans|s|400
+Kurale|r|400
+La Belle Aurore|h|400
+Labrada|r|400
+Lacquer|d|400
+Laila|r|400
+Lakki Reddy|h|400
+Lalezar|s|400
+Lancelot|d|400
+Langar|d|400
+Lateef|r|400
+Lato|s|400
+Lavishly Yours|h|400
+League Gothic|s|400
+League Script|h|400
+League Spartan|s|400
+Leckerli One|h|400
+Ledger|r|400
+Lekton|m|400
+Lemon|d|400
+Lemonada|d|400
+Lexend|s|400
+Lexend Deca|s|400
+Lexend Exa|s|400
+Lexend Giga|s|400
+Lexend Mega|s|400
+Lexend Peta|s|400
+Lexend Tera|s|400
+Lexend Zetta|s|400
+Libertinus Keyboard|d|400
+Libertinus Math|d|400
+Libertinus Mono|m|400
+Libertinus Sans|s|400
+Libertinus Serif|rH|400
+Libertinus Serif Display|d|400
+Libre Baskerville|r|400
+Libre Bodoni|r|400
+Libre Caslon Condensed|r|400
+Libre Caslon Display|r|400
+Libre Caslon Text|r|400
+Libre Franklin|s|400
+Licorice|h|400
+Life Savers|d|400
+Lilex|m|400
+Lilita One|d|400
+Lily Script One|d|400
+Limelight|d|400
+Linden Hill|r|400
+LINE Seed JP|s|400
+Lisu Bosa|r|400
+Liter|s|400
+Literata|r|400
+Liu Jian Mao Cao|h|400
+Livvic|s|400
+Lobster|d|400
+Lobster Two|d|400
+Lohit Bengali|s|400
+Lohit Tamil|s|400
+Londrina Outline|d|400
+Londrina Shadow|d|400
+Londrina Sketch|d|400
+Londrina Solid|d|400
+Long Cang|h|400
+Lora|r|400
+Love Light|h|400
+Love Ya Like A Sister|d|400
+Loved by the King|h|400
+Lovers Quarrel|h|400
+Luckiest Guy|d|400
+Lugrasimo|h|400
+Lumanosimo|h|400
+Lunasima|sH|400
+Lusitana|r|400
+Lustria|r|400
+Luxurious Roman|d|400
+Luxurious Script|h|400
+LXGW Marker Gothic|s|400
+LXGW WenKai Mono TC|m|400
+LXGW WenKai TC|h|400
+M PLUS 1|s|400
+M PLUS 1 Code|m|400
+M PLUS 1p|sH|400
+M PLUS 2|s|400
+M PLUS Code Latin|s|400
+M PLUS Rounded 1c|sH|400
+M PLUS U|s|400
+Ma Shan Zheng|h|400
+Macondo|d|400
+Macondo Swash Caps|d|400
+Mada|s|400
+Madhuban|s|400
+Madimi One|s|400
+Magra|s|400
+Maiden Orange|r|400
+Maitree|r|400
+Major Mono Display|m|400
+Mako|s|400
+Mali|h|400
+Mallanna|s|400
+Maname|r|400
+Mandali|s|400
+Manjari|s|400
+Manrope|s|400
+Mansalva|h|400
+Manuale|r|400
+Manufacturing Consent|d|400
+Marcellus|r|400
+Marcellus SC|r|400
+Marck Script|h|400
+Margarine|d|400
+Marhey|d|400
+Markazi Text|r|400
+Marko One|r|400
+Marmelad|s|400
+Martel|r|400
+Martel Sans|s|400
+Martian Mono|s|400
+Marvel|s|400
+Matangi|s|400
+Mate|r|400
+Mate SC|r|400
+Matemasie|s|400
+Maven Pro|s|400
+McLaren|d|400
+Mea Culpa|h|400
+Meddon|h|400
+MedievalSharp|d|400
+Medula One|d|400
+Meera Inimai|s|400
+Megrim|d|400
+Meie Script|h|400
+Menbere|s|400
+Meow Script|h|400
+Merge One|s|400
+Merienda|h|400
+Merriweather|r|400
+Merriweather Sans|s|400
+Mervale Script|h|400
+Metal|d|400
+Metal Mania|d|400
+Metamorphous|d|400
+Metrophobic|s|400
+Michroma|s|400
+Micro 5|d|400
+Micro 5 Charted|d|400
+Milonga|d|400
+Miltonian|d|400
+Miltonian Tattoo|d|400
+Mina|s|400
+Mingzat|s|400
+Miniver|d|400
+Miranda Sans|s|400
+Miriam Libre|sH|400
+Mirza|r|400
+Miss Fajardose|h|400
+Mitr|s|400
+Mochiy Pop One|s|400
+Mochiy Pop P One|s|400
+Modak|d|400
+Modern Antiqua|d|400
+Moderustic|s|400
+Mogra|d|400
+Mohave|s|400
+Moirai One|d|400
+Molengo|s|400
+Momo Signature|s|400
+Momo Trust Display|s|400
+Momo Trust Sans|s|400
+Mona Sans|s|400
+Monda|s|400
+Monofett|m|400
+Monomakh|d|400
+Monomaniac One|s|400
+Monoton|d|400
+Monsieur La Doulaise|h|400
+Montaga|r|400
+Montagu Slab|r|400
+MonteCarlo|h|400
+Montenegrin Gothic One|r|400
+Montez|h|400
+Montserrat|s|400
+Montserrat Alternates|s|400
+Montserrat Subrayada|s|400
+Montserrat Underline|s|400
+Moo Lah Lah|d|400
+Mooli|s|400
+Moon Dance|h|400
+Moul|d|400
+Moulpali|s|400
+Mountains of Christmas|d|400
+Mouse Memoirs|s|400
+Mozilla Headline|s|400
+Mozilla Text|s|400
+Mr Bedfort|h|400
+Mr Dafoe|h|400
+Mr De Haviland|h|400
+Mrs Saint Delafield|h|400
+Mrs Sheppards|h|400
+Ms Madi|h|400
+Mukta|s|400
+Mukta Mahee|s|400
+Mukta Malar|s|400
+Mukta Vaani|s|400
+Mulish|s|400
+Murecho|s|400
+MuseoModerno|d|400
+My Soul|h|400
+Mynerve|h|400
+Mystery Quest|d|400
+Namdhinggo|r|400
+Nanum Brush Script|h|400
+Nanum Gothic|s|400
+Nanum Gothic Coding|h|400
+Nanum Myeongjo|r|400
+Nanum Pen Script|h|400
+Narnoor|s|400
+Nata Sans|s|400
+National Park|s|400
+NATS|s|400
+Neonderthaw|h|400
+Nerko One|h|400
+Neucha|h|400
+Neuton|r|400
+Nevermind|s|400
+New Amsterdam|s|400
+New Rocker|d|400
+New Tegomin|r|400
+News Cycle|s|400
+Newsreader|r|400
+Niconne|h|400
+Niramit|s|400
+Nixie One|d|400
+Nobile|s|400
+Nokora|s|400
+Norican|h|400
+Nosifer|d|400
+Nosifer Caps|d|400
+Notable|s|400
+Nothing You Could Do|h|400
+Noticia Text|r|400
+Noto Color Emoji|s|400
+Noto Emoji|s|400
+Noto Music|s|400
+Noto Sans|s|400
+Noto Serif|r|400
+Nova Cut|d|400
+Nova Flat|d|400
+Nova Mono|m|400
+Nova Oval|d|400
+Nova Round|d|400
+Nova Script|d|400
+Nova Slim|d|400
+Nova Square|d|400
+NTR|s|400
+Numans|s|400
+Nunito|s|400
+Nunito Sans|s|400
+Nuosu SIL|s|400
+Odibee Sans|d|400
+Odor Mean Chey|r|400
+Offside|d|400
+OFL Sorts Mill Goudy TT|r|400
+Oi|d|400
+Ojuju|s|400
+Old Standard TT|r|400
+Oldenburg|d|400
+Ole|h|400
+Oleo Script|d|400
+Oleo Script Swash Caps|d|400
+Onest|s|400
+Oooh Baby|h|400
+Open Sans|sH|400
+Oranienbaum|r|400
+Orbit|s|400
+Orbitron|s|400
+Oregano|d|400
+Orelega One|d|400
+Orienta|s|400
+Original Surfer|d|400
+Oswald|s|400
+Otomanopee One|s|400
+Outfit|s|400
+Over the Rainbow|h|400
+Overlock|d|400
+Overlock SC|d|400
+Overpass|s|400
+Overpass Mono|m|400
+Ovo|r|400
+Oxanium|d|400
+Oxygen|s|400
+Oxygen Mono|m|400
+Pacifico|h|400
+Padauk|s|400
+Padyakke Expanded One|r|400
+Palanquin|s|400
+Palanquin Dark|s|400
+Palette Mosaic|d|400
+Pangolin|h|400
+Paprika|d|400
+Parastoo|r|400
+Parisienne|h|400
+Parkinsans|s|400
+Passero One|d|400
+Passion One|d|400
+Passions Conflict|h|400
+Pathway Extreme|d|400
+Pathway Gothic One|s|400
+Patrick Hand|h|400
+Patrick Hand SC|h|400
+Pattaya|s|400
+Patua One|d|400
+Pavanam|s|400
+Paytone One|s|400
+Peddana|r|400
+Peralta|r|400
+Permanent Marker|h|400
+Petemoss|h|400
+Petit Formal Script|h|400
+Petrona|r|400
+Phetsarath|s|400
+Philosopher|s|400
+Phudu|d|400
+Piazzolla|r|400
+Piedra|d|400
+Pinyon Script|h|400
+Pirata One|d|400
+Pixelify Sans|d|400
+Plaster|d|400
+Platypi|r|400
+Play|s|400
+Playball|d|400
+Playfair|d|400
+Playfair Display|r|400
+Playfair Display SC|r|400
+Playpen Sans|h|400
+Playpen Sans Arabic|h|400
+Playpen Sans Deva|h|400
+Playpen Sans Hebrew|hH|400
+Playpen Sans Thai|h|400
+Playwrite AR|h|400
+Playwrite AR Guides|h|400
+Playwrite AT|h|400
+Playwrite AT Guides|h|400
+Playwrite AU NSW|h|400
+Playwrite AU NSW Guides|h|400
+Playwrite AU QLD|h|400
+Playwrite AU QLD Guides|h|400
+Playwrite AU SA|h|400
+Playwrite AU SA Guides|h|400
+Playwrite AU TAS|h|400
+Playwrite AU TAS Guides|h|400
+Playwrite AU VIC|h|400
+Playwrite AU VIC Guides|h|400
+Playwrite BE VLG|h|400
+Playwrite BE VLG Guides|h|400
+Playwrite BE WAL|h|400
+Playwrite BE WAL Guides|h|400
+Playwrite BR|h|400
+Playwrite BR Guides|h|400
+Playwrite CA|h|400
+Playwrite CA Guides|h|400
+Playwrite CL|h|400
+Playwrite CL Guides|h|400
+Playwrite CO|h|400
+Playwrite CO Guides|h|400
+Playwrite CU|h|400
+Playwrite CU Guides|h|400
+Playwrite CZ|h|400
+Playwrite CZ Guides|h|400
+Playwrite DE Grund|h|400
+Playwrite DE Grund Guides|h|400
+Playwrite DE LA|h|400
+Playwrite DE LA Guides|h|400
+Playwrite DE SAS|h|400
+Playwrite DE SAS Guides|h|400
+Playwrite DE VA|h|400
+Playwrite DE VA Guides|h|400
+Playwrite DK Loopet|h|400
+Playwrite DK Loopet Guides|h|400
+Playwrite DK Uloopet|h|400
+Playwrite DK Uloopet Guides|h|400
+Playwrite ES|h|400
+Playwrite ES Deco|h|400
+Playwrite ES Deco Guides|h|400
+Playwrite ES Guides|h|400
+Playwrite FR Moderne|h|400
+Playwrite FR Moderne Guides|h|400
+Playwrite FR Trad|h|400
+Playwrite FR Trad Guides|h|400
+Playwrite GB J|h|400
+Playwrite GB J Guides|h|400
+Playwrite GB S|h|400
+Playwrite GB S Guides|h|400
+Playwrite HR|h|400
+Playwrite HR Guides|h|400
+Playwrite HR Lijeva|h|400
+Playwrite HR Lijeva Guides|h|400
+Playwrite HU|h|400
+Playwrite HU Guides|h|400
+Playwrite ID|h|400
+Playwrite ID Guides|h|400
+Playwrite IE|h|400
+Playwrite IE Guides|h|400
+Playwrite IN|h|400
+Playwrite IN Guides|h|400
+Playwrite IS|h|400
+Playwrite IS Guides|h|400
+Playwrite IT Moderna|h|400
+Playwrite IT Moderna Guides|h|400
+Playwrite IT Trad|h|400
+Playwrite IT Trad Guides|h|400
+Playwrite MX|h|400
+Playwrite MX Guides|h|400
+Playwrite NG Modern|h|400
+Playwrite NG Modern Guides|h|400
+Playwrite NL|h|400
+Playwrite NL Guides|h|400
+Playwrite NO|h|400
+Playwrite NO Guides|h|400
+Playwrite NZ|h|400
+Playwrite NZ Basic|h|400
+Playwrite NZ Basic Guides|h|400
+Playwrite NZ Guides|h|400
+Playwrite PE|h|400
+Playwrite PE Guides|h|400
+Playwrite PL|h|400
+Playwrite PL Guides|h|400
+Playwrite PT|h|400
+Playwrite PT Guides|h|400
+Playwrite RO|h|400
+Playwrite RO Guides|h|400
+Playwrite SK|h|400
+Playwrite SK Guides|h|400
+Playwrite TZ|h|400
+Playwrite TZ Guides|h|400
+Playwrite US Modern|h|400
+Playwrite US Modern Guides|h|400
+Playwrite US Trad|h|400
+Playwrite US Trad Guides|h|400
+Playwrite VN|h|400
+Playwrite VN Guides|h|400
+Playwrite ZA|h|400
+Playwrite ZA Guides|h|400
+Pliant|s|400
+Plus Jakarta Sans|s|400
+Pochaevsk|d|400
+Podkova|r|400
+Poetsen One|d|400
+Poiret One|d|400
+Poller One|d|400
+Poltawski Nowy|r|400
+Poly|r|400
+Pompiere|d|400
+Ponnala|d|400
+Ponomar|d|400
+Pontano Sans|s|400
+Poor Story|d|400
+Poppins|s|400
+Port Lligat Sans|s|400
+Port Lligat Slab|r|400
+Porter Sans Block|d|400
+Potta One|d|400
+Pragati Narrow|s|400
+Praise|h|400
+Prata|r|400
+Preahvihear|s|400
+Press Start 2P|d|400
+Pridi|r|400
+Princess Sofia|h|400
+Prociono|r|400
+Prompt|s|400
+Prosto One|d|400
+Protest Guerrilla|d|400
+Protest Revolution|d|400
+Protest Riot|d|400
+Protest Strike|d|400
+Proza Libre|s|400
+PT Mono|m|400
+PT Sans|s|400
+PT Sans Caption|s|400
+PT Sans Narrow|s|400
+PT Serif|r|400
+PT Serif Caption|r|400
+Public Sans|s|400
+Puppies Play|h|400
+Puritan|s|400
+Purple Purse|d|400
+Pushster|d|400
+Qahiri|s|400
+Quando|r|400
+Quantico|s|400
+Quattrocento|r|400
+Quattrocento Sans|s|400
+Questrial|s|400
+Quicksand|s|400
+Quintessential|h|400
+Qwigley|h|400
+Qwitcher Grypen|h|400
+Racing Sans One|d|400
+Radio Canada|s|400
+Radio Canada Big|s|400
+Radley|r|400
+Rajdhani|s|400
+Rakkas|d|400
+Raleway|s|400
+Raleway Dots|d|400
+Ramabhadra|s|400
+Ramaraja|r|400
+Rambla|s|400
+Rammetto One|d|400
+Rampart One|d|400
+Ramsina|r|400
+Ranchers|d|400
+Rancho|h|400
+Ranga|d|400
+Rasa|r|400
+Rationale|s|400
+Ravi Prakash|d|400
+Readex Pro|s|400
+Recursive|s|400
+Red Hat Display|s|400
+Red Hat Mono|s|400
+Red Hat Text|s|400
+Red Rose|d|400
+Redaction|r|400
+Redaction 10|r|400
+Redaction 100|d|400
+Redaction 20|r|400
+Redaction 35|d|400
+Redaction 50|d|400
+Redaction 70|d|400
+Reddit Mono|m|400
+Reddit Sans|s|400
+Reddit Sans Condensed|s|400
+Redressed|h|400
+Reem Kufi|s|400
+Reem Kufi Fun|s|400
+Reem Kufi Ink|s|400
+Reenie Beanie|h|400
+Reggae One|d|400
+REM|s|400
+Rethink Sans|s|400
+Revalia|d|400
+Rhodium Libre|r|400
+Ribeye|d|400
+Ribeye Marrow|d|400
+Righteous|d|400
+Risque|d|400
+Road Rage|d|400
+Roboto|s|400
+Roboto Condensed|s|400
+Roboto Flex|s|400
+Roboto Mono|m|400
+Roboto Serif|r|400
+Roboto Slab|r|400
+Rochester|h|400
+Rock 3D|d|400
+Rock Salt|h|400
+RocknRoll One|s|400
+Rokkitt|r|400
+Romanesco|h|400
+Ropa Sans|s|400
+Rosario|s|400
+Rosarivo|r|400
+Rouge Script|h|400
+Rowdies|d|400
+Rozha One|r|400
+Rubik|sH|400
+Rubik 80s Fade|dH|400
+Rubik Beastly|dH|400
+Rubik Broken Fax|dH|400
+Rubik Bubbles|dH|400
+Rubik Burned|dH|400
+Rubik Dirt|dH|400
+Rubik Distressed|dH|400
+Rubik Doodle Shadow|dH|400
+Rubik Doodle Triangles|dH|400
+Rubik Gemstones|dH|400
+Rubik Glitch|dH|400
+Rubik Glitch Pop|dH|400
+Rubik Iso|dH|400
+Rubik Lines|dH|400
+Rubik Maps|dH|400
+Rubik Marker Hatch|dH|400
+Rubik Maze|dH|400
+Rubik Microbe|dH|400
+Rubik Mono One|sH|400
+Rubik Moonrocks|dH|400
+Rubik One|s|400
+Rubik Pixels|dH|400
+Rubik Puddles|dH|400
+Rubik Scribble|dH|400
+Rubik Spray Paint|dH|400
+Rubik Storm|dH|400
+Rubik Vinyl|dH|400
+Rubik Wet Paint|dH|400
+Ruda|s|400
+Rufina|r|400
+Ruge Boogie|h|400
+Ruluko|s|400
+Rum Raisin|s|400
+Ruslan Display|d|400
+Russo One|s|400
+Ruthie|h|400
+Ruwudu|r|400
+Rye|d|400
+Sacramento|h|400
+Sahitya|r|400
+Sail|d|400
+Saira|s|400
+Saira Condensed|s|400
+Saira Extra Condensed|s|400
+Saira Semi Condensed|s|400
+Saira Stencil|d|400
+Saira Stencil One|d|400
+Salsa|d|400
+Sanchez|r|400
+Sancreek|d|400
+Sankofa Display|s|400
+Sansation|s|400
+Sansita|s|400
+Sansita One|d|400
+Sansita Swashed|d|400
+Sarabun|s|400
+Sarala|s|400
+Sarina|d|400
+Sarpanch|s|400
+Sassy Frass|h|400
+Satisfy|h|400
+Savate|s|400
+Sawarabi Gothic|s|400
+Sawarabi Mincho|r|400
+Scada|s|400
+Scheherazade New|r|400
+Schibsted Grotesk|s|400
+Schoolbell|h|400
+Science Gothic|s|400
+Scope One|r|400
+Scoutie Sans|s|400
+Seaweed Script|d|400
+Secular One|sH|400
+Sedan|r|400
+Sedan SC|r|400
+Sedgwick Ave|h|400
+Sedgwick Ave Display|h|400
+Sekuya|d|400
+Sen|s|400
+Send Flowers|h|400
+Sevillana|d|400
+Seymour One|s|400
+Shadows Into Light|h|400
+Shadows Into Light Two|h|400
+Shafarik|d|400
+Shalimar|h|400
+Shantell Sans|d|400
+Shanti|s|400
+Share|s|400
+Share Tech|s|400
+Share Tech Mono|m|400
+Shippori Antique|s|400
+Shippori Antique B1|s|400
+Shippori Mincho|r|400
+Shippori Mincho B1|r|400
+Shizuru|d|400
+Shojumaru|d|400
+Short Stack|h|400
+Shrikhand|d|400
+Siemreap|s|400
+Sigmar|d|400
+Sigmar One|d|400
+Signika|s|400
+Signika Negative|s|400
+Signika Negative SC|s|400
+Signika SC|s|400
+Silkscreen|d|400
+Simonetta|d|400
+Single Day|d|400
+Sintony|s|400
+Sirin Stencil|d|400
+Sirivennela|s|400
+Sitara|r|400
+Six Caps|s|400
+Sixtyfour|m|400
+Sixtyfour Convergence|m|400
+Skranji|d|400
+Slabo 13px|r|400
+Slabo 27px|r|400
+Slackey|d|400
+Slackside One|h|400
+Smokum|d|400
+Smooch|h|400
+Smooch Sans|s|400
+Smythe|d|400
+SN Pro|s|400
+Sniglet|d|400
+Snippet|s|400
+Snowburst One|d|400
+Sofadi One|d|400
+Sofia|h|400
+Sofia Sans|s|400
+Sofia Sans Condensed|s|400
+Sofia Sans Extra Condensed|s|400
+Sofia Sans Semi Condensed|s|400
+Solitreo|hH|400
+Solway|r|400
+Sometype Mono|m|400
+Song Myung|r|400
+Sono|m|400
+Sonsie One|d|400
+Sora|s|400
+Sorts Mill Goudy|r|400
+Sour Gummy|s|400
+Source Code Pro|m|400
+Source Sans 3|s|400
+Source Serif 4|r|400
+Space Grotesk|s|400
+Space Mono|m|400
+Special Elite|d|400
+Special Gothic|s|400
+Special Gothic Condensed One|s|400
+Special Gothic Expanded One|s|400
+Spectral|r|400
+Spectral SC|r|400
+Spicy Rice|d|400
+Spinnaker|s|400
+Spirax|d|400
+Splash|h|400
+Spline Sans|s|400
+Spline Sans Mono|s|400
+Squada One|d|400
+Square Peg|h|400
+Sree Krushnadevaraya|r|400
+Sriracha|h|400
+Srisakdi|d|400
+Staatliches|d|400
+Stack Sans Headline|s|400
+Stack Sans Notch|s|400
+Stack Sans Text|s|400
+Stalemate|h|400
+Stalinist One|d|400
+Stardos Stencil|d|400
+Stick|s|400
+Stick No Bills|s|400
+Stint Ultra Condensed|r|400
+Stint Ultra Expanded|r|400
+STIX Two Math|r|400
+STIX Two Text|r|400
+Stoke|r|400
+Story Script|s|400
+Strait|s|400
+Strichpunkt Sans|s|400
+Strong|s|400
+Style Script|h|400
+Stylish|s|400
+Sue Ellen Francisco|h|400
+Suez One|rH|400
+Sulphur Point|s|400
+Sumana|r|400
+Sunflower|s|300
+Sunshiney|h|400
+Supermercado One|d|400
+Sura|r|400
+Suranna|r|400
+Suravaram|r|400
+SUSE|s|400
+SUSE Mono|s|400
+Suwannaphum|r|400
+Swanky and Moo Moo|h|400
+Syncopate|s|400
+Syne|d|400
+Syne Mono|m|400
+Syne Tactile|d|400
+Tac One|s|400
+Tagesschrift|d|400
+Tai Heritage Pro|r|400
+Tajawal|s|400
+Tangerine|h|400
+Tapestry|h|400
+Taprom|d|400
+TASA Explorer|s|400
+TASA Orbiter|s|400
+Tauri|s|400
+Taviraj|r|400
+Teachers|s|400
+Teko|s|400
+Tektur|s|400
+Telex|s|400
+Tenali Ramakrishna|s|400
+Tenor Sans|s|400
+Text Me One|s|400
+Texturina|r|400
+Thabit|r|400
+Thasadith|s|400
+The Girl Next Door|h|400
+The Nautigal|h|400
+Tienne|r|400
+TikTok Sans|s|400
+Tillana|d|400
+Tilt Neon|d|400
+Tilt Prism|d|400
+Tilt Warp|d|400
+Timmana|s|400
+Tinos|rH|400
+Tiny5|d|400
+Tiny5 Duo|d|400
+Tiro Bangla|r|400
+Tiro Devanagari Hindi|r|400
+Tiro Devanagari Marathi|r|400
+Tiro Devanagari Sanskrit|r|400
+Tiro Gurmukhi|r|400
+Tiro Kannada|r|400
+Tiro Tamil|r|400
+Tiro Telugu|r|400
+Tirra|s|400
+Titan One|d|400
+Titillium Web|s|400
+Tomorrow|s|400
+Tourney|d|400
+Trade Winds|d|400
+Train One|d|400
+Triodion|d|400
+Trirong|r|400
+Trispace|s|400
+Trocchi|r|400
+Trochut|d|400
+Truculenta|s|400
+Trykker|r|400
+Tsukimi Rounded|s|400
+Tuffy|s|400
+Tulpen One|d|400
+Turret Road|d|400
+Twinkle Star|h|400
+Ubuntu|s|400
+Ubuntu Condensed|s|400
+Ubuntu Mono|m|400
+Ubuntu Sans|s|400
+Ubuntu Sans Mono|m|400
+Uchen|r|400
+Ultra|r|400
+Unbounded|s|400
+Uncial Antiqua|d|400
+Underdog|d|400
+Unica One|d|400
+UnifrakturCook|d|700
+UnifrakturMaguntia|d|400
+Unkempt|d|400
+Unlock|d|400
+Unna|r|400
+UoqMunThenKhung|r|400
+Updock|h|400
+Urbanist|s|400
+Valley Sans|s|400
+Vampiro One|d|400
+Varela|s|400
+Varela Round|sH|400
+Varta|s|400
+Vast Shadow|r|400
+Vazirmatn|s|400
+Vend Sans|s|400
+Vesper Libre|r|400
+Viaoda Libre|d|400
+Vibes|d|400
+Vibur|h|400
+Victor Mono|s|400
+Vidaloka|r|400
+Viga|s|400
+Vina Sans|d|400
+Voces|s|400
+Volkhov|r|400
+Vollkorn|r|400
+Vollkorn SC|r|400
+Voltaire|s|400
+VT323|m|400
+Vujahday Script|h|400
+Waiting for the Sunrise|h|400
+Wallpoet|d|400
+Walter Turncoat|h|400
+Warnes|d|400
+Water Brush|h|400
+Waterfall|h|400
+WDXL Lubrifont JP N|s|400
+WDXL Lubrifont SC|s|400
+WDXL Lubrifont TC|s|400
+Wellfleet|r|400
+Wendy One|s|400
+Whisper|h|400
+WindSong|h|400
+Winky Rough|s|400
+Winky Sans|s|400
+Wire One|s|400
+Wittgenstein|r|400
+Wix Madefor Display|s|400
+Wix Madefor Text|s|400
+Work Sans|s|400
+Workbench|m|400
+Xanh Mono|m|400
+Xmind|s|400
+Yaldevi|s|400
+Yaldevi Colombo|s|400
+Yanone Kaffeesatz|s|400
+Yantramanav|s|400
+Yarndings 12|d|400
+Yarndings 12 Charted|d|400
+Yarndings 20|d|400
+Yarndings 20 Charted|d|400
+Yatra One|d|400
+Yellowtail|h|400
+Yeon Sung|d|400
+Yeseva One|d|400
+Yesteryear|h|400
+Yinmar|d|400
+Yomogi|h|400
+Young Serif|r|400
+Yrsa|r|400
+Ysabeau|s|400
+Ysabeau Infant|s|400
+Ysabeau Office|s|400
+Ysabeau SC|s|400
+Yuji Boku|r|400
+Yuji Hentaigana Akari|h|400
+Yuji Hentaigana Akebono|h|400
+Yuji Mai|r|400
+Yuji Syuku|r|400
+Yusei Magic|s|400
+Yuyu|h|400
+Yuyu Short|h|400
+Zain|s|400
+Zalando Sans|s|400
+Zalando Sans Expanded|s|400
+Zalando Sans SemiExpanded|s|400
+ZCOOL KuaiLe|s|400
+ZCOOL QingKe HuangYou|s|400
+ZCOOL XiaoWei|s|400
+Zen Antique|r|400
+Zen Antique Soft|r|400
+Zen Dots|d|400
+Zen Kaku Gothic Antique|s|400
+Zen Kaku Gothic New|s|400
+Zen Kurenaido|s|400
+Zen Loop|d|400
+Zen Maru Gothic|s|400
+Zen Old Mincho|r|400
+Zen Tokyo Zoo|d|400
+Zeyada|h|400
+Zhi Mang Xing|h|400
+Zilla Slab|r|400
+Zilla Slab Highlight|r|400`.split('\n').map(l=>{const [n,c,w]=l.split('|');return{n,c:c[0],he:c.includes('H'),w:+w}});
+const CATS=[['all','All'],['he','Hebrew'],['d','Display'],['h','Handwriting'],['s','Sans'],['r','Serif'],['m','Mono']];
+const cp=(base,c)=>String.fromCodePoint(base+c);
+function mk(A,a,d,ex={}){return ch=>{if(ex[ch])return ex[ch];const c=ch.charCodeAt(0);if(c>=65&&c<=90&&A!=null)return cp(A,c-65);if(c>=97&&c<=122&&a!=null)return cp(a,c-97);if(c>=48&&c<=57&&d!=null)return cp(d,c-48);return ch}}
+const SMALL='ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ';
+const STYLES=[
+ ['Normal',ch=>ch],
+ ['𝐁𝐨𝐥𝐝',mk(0x1D400,0x1D41A,0x1D7CE)],
+ ['𝘐𝘵𝘢𝘭𝘪𝘤',mk(0x1D608,0x1D622,null)],
+ ['𝓢𝓬𝓻𝓲𝓹𝓽',mk(0x1D4D0,0x1D4EA,null)],
+ ['𝕯𝖗𝖆𝖌𝖔𝖓',mk(0x1D56C,0x1D586,null)],
+ ['𝔻𝕠𝕦𝕓𝕝𝕖',mk(0x1D538,0x1D552,0x1D7D8,{C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'})],
+ ['𝚃𝚢𝚙𝚎𝚛',mk(0x1D670,0x1D68A,0x1D7F6)],
+ ['Ⓑⓤⓑⓑⓛⓔ',mk(0x24B6,0x24D0,null,{0:'⓪',1:'①',2:'②',3:'③',4:'④',5:'⑤',6:'⑥',7:'⑦',8:'⑧',9:'⑨'})],
+ ['ꜱᴍᴀʟʟ',ch=>{const c=ch.toLowerCase().charCodeAt(0);return c>=97&&c<=122?SMALL[c-97]:ch}],
+ ['Ｗｉｄｅ',ch=>{const c=ch.charCodeAt(0);return ch===' '?'　':(c>32&&c<127?String.fromCharCode(c+0xFEE0):ch)}]
+];
+const EFFECTS=['Sparkles','Fireworks','Ripple','Fire','Stars','None'];
+const BGS=[['Black hole','bh.jpg'],['Lava','lava.jpg'],['Synthwave','synth.jpg'],['Aurora','aurora.jpg'],['Plain','']];
+const LAY={
+ en:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['123','עב',' ','.','⏎']],
+ he:[['/',"'",'ק','ר','א','ט','ו','ן','ם','פ'],['ש','ד','ג','כ','ע','י','ח','ל','ך','ף'],['ז','ס','ב','ה','נ','מ','צ','ת','ץ','⌫'],['123','EN',' ',',','.','⏎']],
+ num:[['1','2','3','4','5','6','7','8','9','0'],['@','#','$','_','&','-','+','(',')','/'],['*','"',"'",':',';','!','?','%','⌫'],['ABC',' ',',','.','⏎']]
+};
+const WORDS={en:'star planet comet galaxy rocket orbit nebula meteor gravity light speed laser cosmic photon quasar moon solar eclipse astro warp pulse black hole cluster shuttle'.split(' '),he:'כוכב שמש ירח חללית גלקסיה מטאור אור מהירות שביט חלל רקטה כוכבים לילה מסלול כדור ענן חור שחור'.split(' ')};
+let S={font:'Rubik',fcat:'all',style:0,eff:0,bg:0,sound:true,warp:true,lay:'en'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('kblab')||'{}'))}catch(e){}
+if(typeof S.font!=='string'||!FONTS.some(f=>f.n===S.font))S.font='Rubik';
+const save=()=>{try{localStorage.setItem('kblab',JSON.stringify(S))}catch(e){}};
+let raw='',shift=false,mode='type',lastLay=S.lay==='num'?'en':S.lay;
+const styled=t=>[...t].map(STYLES[S.style][1]).join('');
+function renderText(){const t=$('text');t.textContent='';if(!raw){const p=document.createElement('span');p.className='ph';p.textContent='Start typing on the keyboard below…';t.append(p)}else t.append(document.createTextNode(styled(raw)));const c=document.createElement('span');c.className='cur';t.append(c);t.scrollTop=t.scrollHeight}
+function chips(id,list,key,label,after){const box=$(id);box.innerHTML='';list.forEach((it,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=label(it);if(S[key]===i)b.classList.add('on');b.onclick=()=>{S[key]=i;save();chips(id,list,key,label,after);after&&after()};box.append(b)})}
+function bgChips(){const box=$('bgs');box.innerHTML='';BGS.forEach(([n,f],i)=>{const b=document.createElement('button');b.className='chip bgc'+(S.bg===i?' on':'');b.title=n;b.setAttribute('aria-label',n);b.style.backgroundImage=f?`url(${f})`:'linear-gradient(#1b1830,#0b0a14)';b.onclick=()=>{S.bg=i;save();bgChips();applyBg()};box.append(b)})}
+function extras(){const box=$('extras');box.innerHTML='';[['sound','Click sound'],['warp','Warp speed when fast']].forEach(([k,n])=>{const b=document.createElement('button');b.className='chip'+(S[k]?' on':'');b.textContent=(S[k]?'On · ':'Off · ')+n;b.onclick=()=>{S[k]=!S[k];save();extras()};box.append(b)})}
+function applyBg(){const f=BGS[S.bg][1];$('kb').style.backgroundImage=f?`url(${f})`:'linear-gradient(#1b1830,#0b0a14)'}
+const loaded=new Set();
+function cssUrl(f,txt){return 'https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.n).replace(/%20/g,'+')+':wght@'+f.w+(txt?'&text='+encodeURIComponent(txt):'')+'&display=swap'}
+function loadCss(href){if(loaded.has(href))return;loaded.add(href);const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.append(l)}
+const fam=n=>"'"+n.replace(/'/g,"\\'")+"'";
+function applyFont(){const f=FONTS.find(x=>x.n===S.font)||FONTS[0];loadCss(cssUrl(f));document.documentElement.style.setProperty('--kfont',fam(f.n)+",'Rubik',system-ui,sans-serif");$('fcur').textContent=f.n;$('fcur').style.fontFamily=fam(f.n)+",'Rubik'"}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const f=FONTS[+e.target.dataset.i];loadCss(cssUrl(f,f.n+'Aa'));io.unobserve(e.target)}}),{root:null,rootMargin:'200px'});
+function fontList(){const q=$('fq').value.trim().toLowerCase();const grid=$('fgrid');io.disconnect();grid.innerHTML='';
+ const list=FONTS.map((f,i)=>[f,i]).filter(([f])=>(S.fcat==='all'||(S.fcat==='he'?f.he:f.c===S.fcat))&&(!q||f.n.toLowerCase().includes(q)));
+ $('fcount').textContent=list.length+(list.length===1?' font':' fonts')+' shown';
+ if(!list.length){grid.innerHTML='<div class="fempty">No fonts match. Try another word.</div>';return}
+ const frag=document.createDocumentFragment();
+ list.forEach(([f,i])=>{const b=document.createElement('button');b.className='fi'+(f.n===S.font?' on':'');b.dataset.i=i;
+  const s=document.createElement('span');s.textContent=f.n;s.style.fontFamily=fam(f.n)+",'Rubik'";const sm=document.createElement('small');sm.textContent=(f.he?'Hebrew · ':'')+({d:'Display',h:'Handwriting',s:'Sans',r:'Serif',m:'Mono'}[f.c]);
+  b.append(s,sm);b.onclick=()=>{S.font=f.n;fontNormal();save();applyFont();grid.querySelectorAll('.fi.on').forEach(x=>x.classList.remove('on'));b.classList.add('on')};frag.append(b)});
+ grid.append(frag);grid.querySelectorAll('.fi').forEach(b=>io.observe(b))}
+function fontCats(){const box=$('fcat');box.innerHTML='';CATS.forEach(([k,n])=>{const b=document.createElement('button');b.className='chip'+(S.fcat===k?' on':'');b.textContent=n;b.onclick=()=>{S.fcat=k;save();fontCats();fontList()};box.append(b)})}
+$('fq').addEventListener('input',fontList);
+$('frand').onclick=()=>{const pool=FONTS.filter(f=>S.fcat==='all'||(S.fcat==='he'?f.he:f.c===S.fcat));S.font=pick(pool).n;fontNormal();save();applyFont();fontList();const on=$('fgrid').querySelector('.fi.on');on&&on.scrollIntoView({block:'nearest'})};
+const keyEls={};
+function buildKeys(){const box=$('keys');box.innerHTML='';for(const k in keyEls)delete keyEls[k];
+ LAY[S.lay].forEach(r=>{const row=document.createElement('div');row.className='row';r.forEach(k=>{const b=document.createElement('div');b.className='k';b.setAttribute('role','button');
+  const fn=['⇧','⌫','123','ABC','עב','EN','⏎'].includes(k);if(fn)b.classList.add('fn','w15');if(k===' ')b.classList.add('w5');
+  b.textContent=k===' '?(S.lay==='he'?'רווח':'space'):(shift&&k.length===1&&!fn?k.toUpperCase():k);
+  if(k==='⇧'&&shift)b.classList.add('on');
+  b.addEventListener('pointerdown',e=>{e.preventDefault();press(k,b)});keyEls[k.toLowerCase()]=b;row.append(b)});box.append(row)})}
+let actx=null;
+function click(){if(!S.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=520+Math.random()*120;g.gain.setValueAtTime(.08,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.07);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.08)}catch(e){}}
+const taps=[];
+function press(k,el){
+ click();
+ if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130);const r=el.getBoundingClientRect(),c=$('kb').getBoundingClientRect();burst(r.left-c.left+r.width/2,r.top-c.top+r.height/2)}
+ taps.push(performance.now());
+ if(k==='⇧'){shift=!shift;buildKeys();return}
+ if(k==='123'){lastLay=S.lay;S.lay='num';buildKeys();return}
+ if(k==='ABC'){S.lay=lastLay;buildKeys();return}
+ if(k==='עב'){S.lay='he';save();buildKeys();return}
+ if(k==='EN'){S.lay='en';save();buildKeys();return}
+ let ch=k==='⏎'?'\n':k;
+ if(k==='⌫'){if(mode==='game')typed=[...typed].slice(0,-1).join('');else raw=[...raw].slice(0,-1).join('')}
+ else{if(shift&&ch.length===1){ch=ch.toUpperCase();shift=false;buildKeys()}
+  if(mode==='game'){if(ch==='\n'||ch===' ')return checkWord();typed+=ch}else raw+=ch}
+ mode==='game'?renderWord():renderText()}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key;
+ if(k==='Backspace')k='⌫';else if(k==='Enter')k='⏎';else if(k.length!==1)return;e.preventDefault();
+ const el=keyEls[k.toLowerCase()]||keyEls[k]||null;if(k!=='⌫'&&k!=='⏎'&&k!==' '){if(mode==='game'){typed+=k;renderWord();taps.push(performance.now());click();if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130);const r=el.getBoundingClientRect(),c=$('kb').getBoundingClientRect();burst(r.left-c.left+r.width/2,r.top-c.top+r.height/2)}return}raw+=k;renderText();taps.push(performance.now());click();if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),130);const r=el.getBoundingClientRect(),c=$('kb').getBoundingClientRect();burst(r.left-c.left+r.width/2,r.top-c.top+r.height/2)}return}
+ press(k,el)});
+/* ---- effects canvas ---- */
+const cv=$('fx'),cx=cv.getContext('2d');let W=0,H=0,P=[],lines=[],warpLv=0;
+const ro=new ResizeObserver(()=>{const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)});ro.observe(cv);
+const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+function burst(x,y){const e=EFFECTS[S.eff];
+ if(e==='Sparkles')for(let i=0;i<18;i++){const a=R(0,6.28),s=R(1.5,5);P.push({t:'star',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,g:.06,l:R(28,42),m:42,c:pick(['#ffb347','#ffd27a','#a99bff','#ffffff']),r:R(3,6)})}
+ if(e==='Fireworks'){const h=R(0,360);for(let i=0;i<38;i++){const a=i/38*6.28,s=R(2.5,5.5);P.push({t:'dot',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.09,l:R(35,50),m:50,c:`hsl(${h+R(-20,20)},100%,${R(55,75)}%)`,r:2.4})}}
+ if(e==='Ripple')for(let i=0;i<2;i++)P.push({t:'ring',x,y,l:30+i*10,m:30+i*10,c:i?'#a99bff':'#ff8a2b',r:6})
+ if(e==='Fire')for(let i=0;i<22;i++)P.push({t:'fire',x:x+R(-14,14),y:y+R(-6,6),vx:R(-.6,.6),vy:R(-3.5,-1.5),g:0,l:R(22,36),m:36,r:R(6,11)})
+ if(e==='Stars')for(let i=0;i<6;i++)P.push({t:'star',x:x+R(-10,10),y,vx:R(-1,1),vy:R(-4,-2),g:-.02,l:R(40,60),m:60,c:pick(['#fff3c4','#ffd27a','#c9c1ff']),r:R(5,9)})}
+function star(x,y,r){cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.3:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath();cx.fill()}
+function loop(){requestAnimationFrame(loop);if(!W)return;cx.clearRect(0,0,W,H);
+ const now=performance.now();while(taps.length&&now-taps[0]>1200)taps.shift();
+ const fast=S.warp&&taps.length>=6;warpLv+=((fast?1:0)-warpLv)*(fast?.12:.05);$('warp').style.opacity=warpLv>.4?1:0;
+ if(warpLv>.05){const n=Math.floor(warpLv*9);for(let i=0;i<n;i++)lines.push({a:R(0,6.28),r:R(10,60),v:R(6,14),c:pick(['#ffb347','#a99bff','#ffffff','#7fb2ff'])})}
+ cx.lineCap='round';lines=lines.filter(l=>{const x1=W/2+Math.cos(l.a)*l.r,y1=H/2+Math.sin(l.a)*l.r*.7,len=l.v*3*(.5+warpLv),x2=W/2+Math.cos(l.a)*(l.r+len),y2=H/2+Math.sin(l.a)*(l.r+len)*.7;cx.strokeStyle=l.c;cx.globalAlpha=Math.min(1,l.r/120)*Math.max(warpLv,.2);cx.lineWidth=2;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();l.r+=l.v;l.v*=1.05;return l.r<Math.max(W,H)});
+ cx.globalCompositeOperation='lighter';
+ P=P.filter(p=>{const k=p.l/p.m;cx.globalAlpha=Math.max(0,k);
+  if(p.t==='ring'){cx.strokeStyle=p.c;cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.28);cx.stroke();p.r+=3.2}
+  else if(p.t==='fire'){cx.fillStyle=`hsl(${20+k*35},100%,${45+k*20}%)`;cx.beginPath();cx.arc(p.x,p.y,p.r*k,0,6.28);cx.fill()}
+  else{cx.fillStyle=p.c;cx.shadowColor=p.c;cx.shadowBlur=10;p.t==='star'?star(p.x,p.y,p.r):(cx.beginPath(),cx.arc(p.x,p.y,p.r,0,6.28),cx.fill());cx.shadowBlur=0}
+  if(p.vx!=null){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.97}p.l--;return p.l>0});
+ cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
+loop();
+/* ---- game ---- */
+let typed='',target='',score=0,combo=0,timeLeft=45,timer=null,best=0;
+try{best=+localStorage.getItem('kblabBest')||0}catch(e){}
+$('best').textContent=best;
+function newWord(){const list=WORDS[S.lay==='he'?'he':'en'];let w;do{w=pick(list)}while(w===target);target=w;typed='';renderWord()}
+function renderWord(){const el=$('word');el.textContent='';if(!timer){el.textContent=timeLeft<=0?'Time!':'Press Start';return}
+ [...target].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c;if(i<typed.length)s.className=typed[i]===c?'ok':'bad';el.append(s)});
+ if(typed===target)checkWord()}
+function checkWord(){if(!timer)return;if(typed===target){combo++;score+=10*target.length*(combo>=5?2:1);$('combo').textContent=combo>=5?'Combo x'+combo+' · double points!':combo>1?'Combo x'+combo:'';
+  if(combo>=5)for(let i=0;i<6;i++)taps.push(performance.now());const c=$('kb').getBoundingClientRect();for(let i=0;i<5;i++)burst(R(40,c.width-40),R(30,c.height-30));newWord()}
+ else{combo=0;$('combo').textContent='Missed! Combo reset';typed='';renderWord()}
+ $('score').textContent=score}
+function startGame(){if(timer)clearInterval(timer);score=0;combo=0;timeLeft=45;$('score').textContent=0;$('time').textContent=45;$('combo').textContent='Type the word. Five in a row = double points';$('barI').style.width='100%';
+ if(S.lay==='num')S.lay=lastLay,buildKeys();timer=setInterval(()=>{timeLeft--;$('time').textContent=timeLeft;$('barI').style.width=(timeLeft/45*100)+'%';if(timeLeft<=0)endGame()},1000);newWord();$('start').textContent='Restart'}
+function endGame(){clearInterval(timer);timer=null;if(score>best){best=score;try{localStorage.setItem('kblabBest',best)}catch(e){}$('best').textContent=best;$('combo').textContent='New best score: '+score+'!'}else $('combo').textContent='Final score: '+score;renderWord();$('start').textContent='Play again'}
+$('start').onclick=startGame;
+function setMode(m){mode=m;$('tType').classList.toggle('on',m==='type');$('tGame').classList.toggle('on',m==='game');$('typeBox').style.display=m==='type'?'':'none';$('game').style.display=m==='game'?'block':'none';$('styleSet').style.display=m==='type'?'':'none';if(m==='type'){if(timer)endGame();renderText()}else renderWord()}
+$('tType').onclick=()=>setMode('type');$('tGame').onclick=()=>setMode('game');
+function fontNormal(){if(S.style!==0){S.style=0;chips('styles',STYLES,'style',s=>s[0],renderText);renderText();toast('Text style set to Normal so your font shows')}}
+/* ---- copy ---- */
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,1600)}
+$('copy').onclick=async()=>{const t=styled(raw);if(!t){toast('Type something first');return}try{await navigator.clipboard.writeText(t);toast('Copied! Paste it anywhere')}catch(e){const r=document.createRange();r.selectNodeContents($('text'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected: long-press and Copy')}};
+let picBlob=null;
+$('pic').onclick=async()=>{const t=styled(raw).trim();if(!t){toast('Type something first');return}
+ const f=FONTS.find(x=>x.n===S.font)||FONTS[0];const ff=fam(f.n)+",'Rubik',sans-serif";
+ try{await document.fonts.load('64px '+fam(f.n),t)}catch(e){}
+ const c=document.createElement('canvas'),x=c.getContext('2d'),Wd=1200;let size=72;x.font=size+'px '+ff;
+ const wrap=s=>{const out=[];s.split('\n').forEach(par=>{let line='';par.split(' ').forEach(w=>{const tr=line?line+' '+w:w;if(x.measureText(tr).width>Wd-140&&line){out.push(line);line=w}else line=tr});out.push(line)});return out};
+ let lines=wrap(t);while(lines.length*size*1.3>900&&size>28){size-=6;x.font=size+'px '+ff;lines=wrap(t)}
+ const Hd=Math.max(420,lines.length*size*1.3+160);c.width=Wd;c.height=Hd;
+ const bgf=BGS[S.bg][1];
+ const draw=img=>{if(img){const s=Math.max(Wd/img.width,Hd/img.height);x.drawImage(img,(Wd-img.width*s)/2,(Hd-img.height*s)/2,img.width*s,img.height*s);x.fillStyle='rgba(5,4,12,.45)';x.fillRect(0,0,Wd,Hd)}else{const g=x.createLinearGradient(0,0,0,Hd);g.addColorStop(0,'#1b1830');g.addColorStop(1,'#0b0a14');x.fillStyle=g;x.fillRect(0,0,Wd,Hd)}
+  x.font=size+'px '+ff;x.textBaseline='middle';x.fillStyle='#fff';x.shadowColor='rgba(255,138,43,.9)';x.shadowBlur=24;
+  const rtl=/[\u0590-\u05FF]/.test(t);x.direction=rtl?'rtl':'ltr';x.textAlign='center';
+  lines.forEach((l,i)=>x.fillText(l,Wd/2,Hd/2+(i-(lines.length-1)/2)*size*1.3));
+  c.toBlob(b=>{picBlob=b;$('picImg').src=c.toDataURL('image/png');$('modal').classList.add('open')},'image/png')};
+ if(bgf){const img=new Image();img.onload=()=>draw(img);img.onerror=()=>draw(null);img.src=bgf}else draw(null)};
+$('picCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':picBlob})]);toast('Picture copied! Paste it in a chat')}catch(e){toast('Long-press the picture to save or share it')}};
+$('picClose').onclick=()=>$('modal').classList.remove('open');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('open')};
+$('clear').onclick=()=>{raw='';renderText()};
+/* ---- init ---- */
+fontCats();fontList();
+chips('styles',STYLES,'style',s=>s[0],renderText);
+chips('effects',EFFECTS,'eff',e=>e);
+bgChips();extras();applyBg();applyFont();buildKeys();renderText();
+}
+</script>
+<script src="../../play.js" data-game="keyboard-lab" data-pos="tr" data-top="16px" defer></script>
+</body>
+</html>

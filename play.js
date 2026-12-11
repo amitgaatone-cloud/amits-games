@@ -6,10 +6,11 @@
   var me = document.currentScript;
   var GAME = (me && me.dataset.game) || '';
   var HOME = (me && me.dataset.home) || '../../';
-  /* where the button sits: bl = bottom left (default), tl = top left, tc = top centre; data-top moves it down */
+  /* where the button sits: bl = bottom left (default), tl = top left, tc = top centre, tr = top right; data-top moves it down */
   var POS = (me && me.dataset.pos) || 'bl', TOP = (me && me.dataset.top) || '10px';
   var place = POS === 'tl' ? 'left:max(10px,env(safe-area-inset-left));top:calc(' + TOP + ' + env(safe-area-inset-top))'
     : POS === 'tc' ? 'left:50%;transform:translateX(-50%);top:calc(' + TOP + ' + env(safe-area-inset-top))'
+    : POS === 'tr' ? 'right:max(10px,env(safe-area-inset-right));top:calc(' + TOP + ' + env(safe-area-inset-top))'
     : 'left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))';
   var he = false;
   try { he = localStorage.getItem('amits-games:lang') === 'he'; } catch (e) {}
