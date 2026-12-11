@@ -86,6 +86,12 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .search{display:block;width:100%;max-width:520px;min-height:46px;margin:0 0 20px;padding:10px 14px;font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:12px}
 .search:focus{outline:2px solid var(--acc);outline-offset:1px}
 .plist-q{margin:8px 0 4px;max-width:360px}
+.fold{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fold .arr{display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;font-size:16px}
+.fold .arr i{font-style:normal;display:inline-block;transition:transform .2s}
+.fold[aria-expanded=false] .arr i{transform:rotate(-90deg)}
+html[dir=rtl] .fold[aria-expanded=false] .arr i{transform:rotate(90deg)}
+.fold:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 .note{font-size:13px;color:var(--dim);margin:18px 0 0}
 .about{background:var(--bg2);border-block:1px solid var(--line)}
 .ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 64px;align-items:start}
@@ -213,7 +219,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='21';
+window.SITE_VER='22';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -279,7 +285,7 @@ window.SITE_VER='21';
         <div class="btns" id="lvFx"><button class="btn" type="button" data-fx="confetti">🎉 Confetti</button><button class="btn" type="button" data-fx="snow">❄️ Snow</button><button class="btn" type="button" data-fx="emoji">Emoji rain</button><button class="btn" type="button" data-fx="disco">🪩 Disco</button><button class="btn" type="button" data-fx="flip">🙃 Flip</button><button class="btn" type="button" data-fx="shake">🫨 Earthquake</button></div>
         <label for="lvEmoji">Emoji for emoji rain<input id="lvEmoji" value="😂" maxlength="8" autocomplete="off"></label>
         <p class="msg" id="lvOut" aria-live="polite"></p></div>
-      <div id="inboxWrap"><h3 style="font-size:22px;margin-top:28px">Feedback inbox</h3><p class="msg">Only you can see this.</p><div class="inbox" id="inbox"></div><h3 style="font-size:22px;margin-top:28px">Players</h3><p class="msg">Everyone who entered a name. Banned players can't use the website.</p><input class="search plist-q" id="qP" type="search" placeholder="Search players" aria-label="Search players" autocomplete="off"><div class="plist" id="plist"></div></div>
+      <div id="inboxWrap"><h3 style="font-size:22px;margin-top:28px">Feedback inbox</h3><p class="msg">Only you can see this.</p><div class="inbox" id="inbox"></div><h3 style="font-size:22px;margin-top:28px"><button type="button" class="fold" id="pFold" aria-expanded="true" aria-controls="pBody"><span class="arr" aria-hidden="true"><i>▾</i></span> Players</button></h3><div id="pBody"><p class="msg">Everyone who entered a name. Banned players can't use the website.</p><input class="search plist-q" id="qP" type="search" placeholder="Search players" aria-label="Search players" autocomplete="off"><div class="plist" id="plist"></div></div></div>
     </div>
   </section>
 </main>
@@ -743,6 +749,10 @@ const drawPlayers=()=>{const el=document.getElementById('plist');if(!el)return;
   if(!pl.length){el.innerHTML='<p class="msg">No players match your search.</p>';return}
   el.innerHTML=pl.map(p=>`<div class="pl${bans[p.id]?' isb':''}"><b>${esc(p.n||'No name')}</b><small>${esc(when(p.at))}</small><button class="btn" type="button" data-ban="${esc(p.id)}">${bans[p.id]?'Unban':'Ban'}</button></div>`).join('')};
 document.getElementById('qP').addEventListener('input',()=>drawPlayers());
+{const f=document.getElementById('pFold'),bd=document.getElementById('pBody');
+ const set=o=>{f.setAttribute('aria-expanded',String(o));bd.hidden=!o;try{localStorage.setItem('ag:playersOpen',o?'1':'0')}catch(e){}};
+ let o=true;try{o=localStorage.getItem('ag:playersOpen')!=='0'}catch(e){}set(o);
+ f.addEventListener('click',()=>set(f.getAttribute('aria-expanded')!=='true'))}
 document.getElementById('plist').addEventListener('click',e=>{const b=e.target.closest('[data-ban]');if(!b)return;const p=players.find(x=>x.id===b.dataset.ban);setBan(b.dataset.ban,!bans[b.dataset.ban],p&&p.n)});
 const drawInbox=()=>{
   const el=document.getElementById('inbox');
