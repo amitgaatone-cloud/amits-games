@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A dark black personal website showing free games made by Amit Frantzus Gaatone: Ghost Motel, Frenzy Squares, Deep Dig, Stardust Factory and Lava Leap. Visitors browse a shelf of game cartridges, open each game to play, read how each one plays, like or dislike each game, and send feedback; the owner can delete feedback or reply in private. It looks like a retro game library or arcade shelf, with bold lettering and colourful cartridge art on a black background.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Frank+Ruhl+Libre:wght@700;900&family=Rubik:wght@400;500;700&family=Cinzel:wght@600;700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Frank+Ruhl+Libre:wght@700;900&family=Rubik:wght@400;500;700&family=Cinzel:wght@400;500;600;700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a maker's own game library, playful but confident
    IDEA a shelf of game cartridges in a dark game room; each cartridge is one game
@@ -18,7 +18,7 @@
 :root{color-scheme:dark;--bg:#0a0a0b;--bg2:#131315;--bg3:#1c1c1f;--line:#2a2a2e;--ink:#f4f1ea;--dim:#a9a6a0;--acc:#ff5a36;--free:#3ddc97}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Cinzel,'Times New Roman',serif;overflow-x:clip}
 a{color:inherit}
 h1,h2,h3{font-family:Cinzel,'Times New Roman',serif;font-weight:900;line-height:1.08;letter-spacing:.01em;text-wrap:balance;margin:0}
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
@@ -36,7 +36,7 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .hero h1 span{display:block;font-size:.42em;color:var(--dim);margin-top:10px}
 .lead{font-size:19px;max-width:34ch;margin:0 0 18px}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:500 16px "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:500 16px Cinzel,'Times New Roman',serif;text-decoration:none;cursor:pointer}
 .btn:hover{border-color:#4a4a50}
 .btn.main{background:var(--acc);border-color:var(--acc);color:#140806;font-weight:700}
 .btn.main:hover{background:#ff7352}
@@ -58,7 +58,7 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:24px}
 .head h2{font-size:clamp(32px,4.5vw,48px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim);font:500 15px "DM Sans",system-ui,sans-serif;cursor:pointer}
+.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim);font:500 15px Cinzel,'Times New Roman',serif;cursor:pointer}
 .chip:hover{color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:20px}
@@ -90,7 +90,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .dl ul{margin:0;padding-left:20px;color:#d7d3cb}
 .dl .x{justify-self:end}
 .vote{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.vb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--dim);font:700 15px "DM Sans",system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+.vb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--dim);font:700 15px Cinzel,'Times New Roman',serif;cursor:pointer;font-variant-numeric:tabular-nums}
 .vb svg{width:18px;height:18px}
 .vb:hover{color:var(--ink);border-color:#4a4a50}
 .vb[data-v="1"][aria-pressed=true]{color:#0a0a0b;background:var(--free);border-color:var(--free)}
@@ -101,7 +101,7 @@ body.ro .vb{opacity:.65}
 form.fb{display:grid;gap:12px}
 form.fb[hidden]{display:none}
 form.fb label{font-weight:700;font-size:15px;display:grid;gap:6px}
-form.fb select,form.fb textarea{font:16px "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+form.fb select,form.fb textarea{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 form.fb textarea{min-height:120px;resize:vertical}
 .msg{font-size:15px;margin:0;color:var(--dim)}
 .msg.ok{color:var(--free)}.msg.err{color:#ff8a70}
@@ -121,7 +121,7 @@ form.fb textarea{min-height:120px;resize:vertical}
 .rep{margin-top:10px;padding:10px 12px;border-left:3px solid var(--acc);background:var(--bg2);border-radius:0 10px 10px 0}
 .rep small{color:var(--acc)}
 .rform{margin-top:10px;display:grid;gap:8px}
-.rform textarea{font:16px "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:80px;resize:vertical;width:100%}
+.rform textarea{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:80px;resize:vertical;width:100%}
 .rform .row2,.ask{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ask{margin-top:10px;color:#ff8a70;font-size:15px}
 .ask .btn:first-of-type{background:#5a1e14;border-color:#7a2a1c;color:#ffd0c4}
@@ -153,10 +153,10 @@ html[data-theme=light] dialog::backdrop{background:rgba(0,0,0,.45)}
 .setpanel b{font-family:Cinzel,'Times New Roman',serif;font-size:17px}
 .setlbl{font-size:13px;color:var(--dim)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px}
-.seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--dim);font:600 15px "DM Sans",system-ui,sans-serif;cursor:pointer}
+.seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--dim);font:600 15px Cinzel,'Times New Roman',serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--acc);color:#140806}
 .seg button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-html[lang=he] body{font-family:"Rubik","DM Sans",system-ui,sans-serif}
+html[lang=he] body{font-family:"Rubik",Cinzel,'Times New Roman',serif}
 html[lang=he] h1 span,html[lang=he] h2,html[lang=he] h3,html[lang=he] .setpanel b,html[lang=he] .fact strong{font-family:Cinzel,"Frank Ruhl Libre",serif}
 html[dir=rtl] .setpanel{right:auto;left:max(5vw,16px)}
 html[dir=rtl] .fi{padding:12px 14px 12px 52px}
@@ -173,13 +173,13 @@ html[dir=rtl] svg{direction:ltr}
 .gbox h2{font-size:clamp(26px,5vw,34px)}
 .gbox p{margin:0;color:var(--dim)}
 .gbox form{display:flex;gap:8px;flex-wrap:wrap}
-.gbox input{flex:1 1 180px;min-height:48px;font:16px "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.gbox input{flex:1 1 180px;min-height:48px;font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px}
 .gbox input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .gerr{color:#ff8a70;font-size:14px;min-height:1em}
 #banned .gbox{text-align:center;border-color:var(--acc)}
 .setname{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
 .setname b{font-family:inherit;font-size:15px;unicode-bidi:plaintext;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.setname button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:600 14px "DM Sans",system-ui,sans-serif;cursor:pointer}
+.setname button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:600 14px Cinzel,'Times New Roman',serif;cursor:pointer}
 .plist{display:grid;gap:8px;margin-top:8px}
 .pl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px}
 .pl b{unicode-bidi:plaintext}
