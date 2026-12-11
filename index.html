@@ -101,7 +101,7 @@ body.ro .vb{opacity:.65}
 form.fb{display:grid;gap:12px}
 form.fb[hidden]{display:none}
 form.fb label{font-weight:700;font-size:15px;display:grid;gap:6px}
-form.fb select,form.fb textarea{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+form.fb select,form.fb textarea,form.fb input{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 form.fb textarea{min-height:120px;resize:vertical}
 .msg{font-size:15px;margin:0;color:var(--dim)}
 .msg.ok{color:var(--free)}.msg.err{color:#ff8a70}
@@ -198,7 +198,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='14';
+window.SITE_VER='15';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -283,6 +283,26 @@ window.SITE_VER='14';
   </div>
 </dialog>
 
+<dialog id="odlg" aria-labelledby="ot">
+  <div class="dl">
+    <button class="btn x" id="ox" type="button">Close</button>
+    <h3 id="ot">Owner sign-in</h3>
+    <form class="fb" id="oform">
+      <label for="oem">Email<input id="oem" type="email" autocomplete="username" required></label>
+      <label for="opw" id="opwL">Password<input id="opw" type="password" autocomplete="current-password" minlength="6"></label>
+      <button class="btn main" type="submit" id="ogo" style="justify-self:start">Sign in</button>
+      <button class="btn" type="button" id="olink" style="justify-self:start">No password yet? Email me a link</button>
+      <p class="msg" id="omsg" aria-live="polite"></p>
+    </form>
+    <div class="fb" id="oin" hidden style="display:grid;gap:12px">
+      <p class="msg">You are signed in as the owner.</p>
+      <label for="onp" style="font-weight:700;font-size:15px;display:grid;gap:6px">New password (at least 6 letters or numbers)<input id="onp" type="password" autocomplete="new-password" minlength="6" style="font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%"></label>
+      <button class="btn main" type="button" id="osetpw" style="justify-self:start">Save password</button>
+      <button class="btn" type="button" id="oout" style="justify-self:start">Sign out</button>
+      <p class="msg" id="omsg2" aria-live="polite"></p>
+    </div>
+  </div>
+</dialog>
 <dialog id="fdlg" aria-labelledby="ft">
   <div class="dl">
     <button class="btn x" id="fx" type="button">Close</button>
@@ -353,6 +373,17 @@ window.claude={use:(()=>{
         try{localStorage.setItem('ag:ownerEmail',em)}catch(_){}
         return 'sent';
       },
+      signInPassword:async(em,pw)=>{
+        await U.signInWithEmailAndPassword(auth,em,pw);
+        try{localStorage.setItem('ag:ownerEmail',em)}catch(_){}
+        return 'ok';
+      },
+      sendLink:async em=>{
+        await U.sendSignInLinkToEmail(auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});
+        try{localStorage.setItem('ag:ownerEmail',em)}catch(_){}
+        return 'sent';
+      },
+      setPassword:async pw=>{await U.updatePassword(auth.currentUser,pw);return 'ok'},
       signOut:()=>U.signOut(auth)
     };
     window.__agUser=user;window.__agOwner=!!gmail(u);
@@ -720,19 +751,48 @@ document.getElementById('facts').innerHTML=facts.map(([n,l])=>`<div class="fact"
 {
 const b=document.getElementById('ownerBtn');
 const say=(m,ms)=>{const t=document.getElementById('toast');if(t){t.textContent=m;t.style.display='block';setTimeout(()=>{t.style.display='none'},ms||6000)}};
-(async()=>{const u=await window.claude.use('user');if(u&&await u.isOwner())b.textContent='Owner: sign out';
+(async()=>{const u=await window.claude.use('user');if(u&&await u.isOwner())b.textContent='Owner settings';
   let f=null;try{f=sessionStorage.getItem('ag:signin');sessionStorage.removeItem('ag:signin')}catch(_){}
   let er=null;try{er=sessionStorage.getItem('ag:signinErr');sessionStorage.removeItem('ag:signinErr')}catch(_){}
-  if(er){say('Sign-in did not finish: '+er,15000)}else if(f&&u&&u.info){const i=u.info();say((await u.isOwner()?'Signed in as owner. ':'Sign-in finished, but not as owner. ')+'Email: '+i.email+' · Google: '+(i.google?'yes':'no')+' · ID: '+i.uid,15000)}})();
+  if(er){say('Sign-in did not finish: '+er,15000)}else if(f&&u&&u.info){const i=u.info();say((await u.isOwner()?'Signed in as owner! To skip the email next time, tap "Owner settings" (bottom of the page) → Save password. ':'Sign-in finished, but not as owner. ')+'Email: '+i.email,15000)}})();
+const od=document.getElementById('odlg'),$o=i=>document.getElementById(i);
+const em=$o('oem'),pw=$o('opw'),om=$o('omsg'),om2=$o('omsg2');
+const err=e=>{const c=(e&&(e.code||e.message))||'error';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return 'Wrong email or password. If you never made a password, use the email link first.';
+  if(/too-many-requests/.test(c))return 'Too many tries. Wait a few minutes and try again.';
+  if(/requires-recent-login/.test(c))return 'For safety, sign out, sign in again with the email link, then save the password.';
+  if(/weak-password/.test(c))return 'That password is too short. Use at least 6 letters or numbers.';
+  if(/network/.test(c))return 'No internet connection. Try again.';
+  return 'Sign-in did not finish: '+c};
+const msg=(el,t,bad)=>{el.textContent=t;el.className='msg'+(bad?' err':'')};
 b.addEventListener('click',async()=>{
   const u=window.__agUser||await window.claude.use('user');if(!u){say('Could not connect. Check your internet.');return}
-  try{
-    if(await u.isOwner()){await u.signOut();location.reload();return}
-    const res=await u.signInOwner();
-    if(res==='sent'){b.textContent='Owner sign-in';say('Sign-in link sent! Open Gmail and tap the link in the email from Firebase (check Spam too).',20000)}
-  }catch(e){b.textContent='Owner sign-in';const c=e.code||e.message||'try again';
-    say(/operation-not-allowed/.test(c)?'Email sign-in is not turned on in Firebase yet.':'Sign-in did not finish: '+c,10000)}
+  const own=await u.isOwner();
+  $o('oform').hidden=own;$o('oin').hidden=!own;$o('oin').style.display=own?'grid':'none';
+  msg(om,'');msg(om2,'');pw.value='';$o('onp').value='';
+  try{em.value=localStorage.getItem('ag:ownerEmail')||''}catch(_){}
+  od.showModal?od.showModal():od.setAttribute('open','');
+  setTimeout(()=>{(own?$o('onp'):(em.value?pw:em)).focus()},50);
 });
+$o('ox').addEventListener('click',()=>od.close());
+od.addEventListener('click',e=>{if(e.target===od)od.close()});
+$o('oform').addEventListener('submit',async e=>{e.preventDefault();
+  const u=window.__agUser;if(!u)return;const e1=em.value.trim();
+  if(!pw.value){msg(om,'Type your password, or tap "Email me a link".',1);pw.focus();return}
+  msg(om,'Signing in…');$o('ogo').disabled=true;
+  try{await u.signInPassword(e1,pw.value);msg(om,'Signed in!');location.reload()}
+  catch(x){msg(om,err(x),1)}finally{$o('ogo').disabled=false}});
+$o('olink').addEventListener('click',async()=>{
+  const u=window.__agUser;if(!u)return;const e1=em.value.trim();
+  if(!em.checkValidity()||!e1){msg(om,'Type your email first.',1);em.focus();return}
+  try{await u.sendLink(e1);msg(om,'Link sent! Open Gmail, long-press the link in the email from Firebase, copy it and paste it into Chrome (check Spam too).')}
+  catch(x){msg(om,err(x),1)}});
+$o('osetpw').addEventListener('click',async()=>{
+  const u=window.__agUser;if(!u)return;const v=$o('onp').value;
+  if(v.length<6){msg(om2,'Use at least 6 letters or numbers.',1);return}
+  try{await u.setPassword(v);$o('onp').value='';msg(om2,'Password saved! Next time, sign in with your email and this password.')}
+  catch(x){msg(om2,err(x),1)}});
+$o('oout').addEventListener('click',async()=>{const u=window.__agUser;if(!u)return;await u.signOut();location.reload()});
 }
 </script>
 <script>
