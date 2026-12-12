@@ -217,7 +217,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='24';
+window.SITE_VER='25';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -986,6 +986,6 @@ $l('gfGo').addEventListener('click',()=>{const n=Math.floor(+$l('gfN').value);if
   go({gifts:list.slice(-15)},'🎁 Sent! Everyone in '+GIFTS[g][0]+' gets +'+Math.min(n,1e9).toLocaleString('en-US')+' '+gK.selectedOptions[0].textContent.toLowerCase()+'.')});
 }
 </script>
-<script src="fx.js?v=24"></script>
+<script src="fx.js?v=25"></script>
 </body>
 </html>

@@ -52,9 +52,11 @@
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
       /* live announcements and gifts from the website owner */
       var fxP = null;
-      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js?v=24'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
+      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js?v=25'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
       var NAMES = { score: ['score', 'ניקוד'], coins: ['coins', 'מטבעות'], points: ['points', 'נקודות'], dust: ['stardust', 'אבק כוכבים'], gems: ['gems', 'יהלומים'], blocks: ['blocks', 'בלוקים'] };
-      var done = function () { try { return JSON.parse(localStorage.getItem('ag:giftsDone') || '[]'); } catch (e) { return []; } };
+      /* remembered per player name, so two people sharing one phone each get the gift */
+      var DK = function () { var n = ''; try { n = (localStorage.getItem('amits-games:name') || '').trim().toLowerCase(); } catch (e) {} return 'ag:giftsDone:' + n; };
+      var done = function () { try { return JSON.parse(localStorage.getItem(DK()) || '[]'); } catch (e) { return []; } };
       var gifts = [], tries = 0;
       var give = function () {
         clearTimeout(tries);
@@ -63,7 +65,7 @@
           if (!g || g.g !== GAME || have.indexOf(g.id) >= 0 || Date.now() - g.at > 600000 || !(g.n > 0)) return;
           if (typeof window.agGift !== 'function' || window.agGift(g.k, g.n) === false) { wait = true; return; }
           have.push(g.id);
-          try { localStorage.setItem('ag:giftsDone', JSON.stringify(have.slice(-60))); } catch (e) {}
+          try { localStorage.setItem(DK(), JSON.stringify(have.slice(-60))); } catch (e) {}
           var nm = NAMES[g.k] || [g.k, g.k], amt = Number(g.n).toLocaleString('en-US');
           loadFx().then(function () { if (!window.agLive) return; window.agLive.fx('confetti'); window.agLive.toast(he ? '🎁 הבעלים נתן לכולם +' + amt + ' ' + nm[1] + '!' : '🎁 The owner gave everyone +' + amt + ' ' + nm[0] + '!'); });
         });
