@@ -52,7 +52,7 @@
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
       /* live announcements and gifts from the website owner */
       var fxP = null;
-      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
+      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js?v=24'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
       var NAMES = { score: ['score', 'ניקוד'], coins: ['coins', 'מטבעות'], points: ['points', 'נקודות'], dust: ['stardust', 'אבק כוכבים'], gems: ['gems', 'יהלומים'], blocks: ['blocks', 'בלוקים'] };
       var done = function () { try { return JSON.parse(localStorage.getItem('ag:giftsDone') || '[]'); } catch (e) { return []; } };
       var gifts = [], tries = 0;
