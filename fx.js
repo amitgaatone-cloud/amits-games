@@ -70,7 +70,7 @@
       if (cls === 'agFlip') { html.classList.add('agFlipBack'); setTimeout(function () { html.classList.remove('agFlipBack'); }, 900); }
     }, cls === 'agShake' ? 3000 : DUR);
   }
-  var popAt = '';
+  var popAt = '', liveD = {}, schedT = 0;
   function pop() {
     var el = document.getElementById('agPop');
     if (el) return el;
@@ -107,6 +107,17 @@
       el.textContent = el._live ? el.textContent + '\n' + text : text; el._live = true; clearTimeout(el._t);
       requestAnimationFrame(function () { el.classList.add('on'); });
       el._t = setTimeout(function () { el._live = false; el.classList.remove('on'); }, 6000);
+    },
+    /* the live doc: the posted announcement, or a scheduled one whose time has come (whichever is newest) */
+    live: function (d) {
+      d = d || {}; liveD = d; clearTimeout(schedT);
+      var now = Date.now(), msg = d.msg, at = d.msgAt || 0, next = Infinity;
+      (Array.isArray(d.sched) ? d.sched : []).forEach(function (x) {
+        if (!x || !x.msg || !x.t) return;
+        if (x.t <= now) { if (x.t > at) { msg = x.msg; at = x.t; } } else next = Math.min(next, x.t);
+      });
+      this.announce(msg, at);
+      if (next < Infinity) schedT = setTimeout(function () { window.agLive.live(liveD); }, Math.min(next - now + 50, 2000000000));
     },
     /* the owner's announcement: stays at the top of the screen until the player closes it (closing works for that message everywhere) */
     announce: function (text, at) {
