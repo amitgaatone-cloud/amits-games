@@ -65,7 +65,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .sk b{font-size:15px}.sk span{font-size:13px;color:var(--dim)}
 .sk.on{border-color:var(--hot);box-shadow:0 0 12px rgba(255,176,46,.4)}
 .sk[disabled]{opacity:.5;cursor:not-allowed}
-@keyframes rb{to{filter:hue-rotate(360deg) saturate(1.6)}}
+@keyframes rb{to{filter:hue-rotate(360deg)}}
 .sk img.rainbow{animation:rb 2s linear infinite}
 </style>
 </head>
@@ -137,7 +137,16 @@ const board=el=>{
 };
 
 /* gem bank and skins, saved per player on this device */
-const SKINS=[{id:'ember',n:'Ember',c:0,f:''},{id:'ice',n:'Ice Flame',c:30,f:'hue-rotate(185deg) saturate(1.3)'},{id:'gold',n:'Golden',c:60,f:'sepia(1) saturate(3) brightness(1.15)'},{id:'toxic',n:'Toxic',c:100,f:'hue-rotate(80deg) saturate(1.5)'},{id:'shadow',n:'Shadow',c:150,f:'hue-rotate(235deg) brightness(.75) saturate(1.4)'},{id:'rainbow',n:'Rainbow',c:250,f:'rainbow'}];
+const SKINS=[{id:'ember',n:'Ember',c:0,m:null},{id:'ice',n:'Ice Flame',c:30,m:['#08245e','#2f8cff','#c8f4ff']},{id:'gold',n:'Golden',c:60,m:['#5e3a00','#ffc21a','#fff7c8']},{id:'toxic',n:'Toxic',c:100,m:['#073d10','#35e03a','#e0ffb8']},{id:'shadow',n:'Shadow',c:150,m:['#12042a','#7a2fd6','#e6d0ff']},{id:'rainbow',n:'Rainbow',c:250,m:['#5a0012','#ff2a3a','#ffd6d6'],rb:1}];
+/* full-colour skins: repaint the ember picture with each skin's colours (dark, middle, light) */
+const SKC={};
+const skinCanvas=sk=>{if(!sk.m||!ok(IMG.ember))return IMG.ember;if(SKC[sk.id])return SKC[sk.id];
+  const im=IMG.ember,c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height),a=d.data,hx=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),M=sk.m.map(hx);
+  let lo=1,hi=0;for(let k=0;k<a.length;k+=4)if(a[k+3]>40){const l=(a[k]*.3+a[k+1]*.59+a[k+2]*.11)/255;if(l<lo)lo=l;if(l>hi)hi=l}
+  for(let k=0;k<a.length;k+=4){if(!a[k+3])continue;let t=((a[k]*.3+a[k+1]*.59+a[k+2]*.11)/255-lo)/Math.max(.01,hi-lo);t=Math.max(0,Math.min(1,t));
+    const [A,B,u]=t<.5?[M[0],M[1],t*2]:[M[1],M[2],(t-.5)*2];for(let q=0;q<3;q++)a[k+q]=A[q]+(B[q]-A[q])*u}
+  g.putImageData(d,0,0);return SKC[sk.id]=c};
 const jget=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}};
 const jset=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
 const bankOf=()=>jget('lava-leap:bank')[who]||0;
@@ -263,7 +272,7 @@ const draw=()=>{
   if(!G.dead){
     const p=G.p,w=28/p.sq**.5,hh=28*p.sq,x=p.x+14,y=p.y+28;
     cx.fillStyle='rgba(255,120,40,.25)';cx.beginPath();cx.arc(x,y-hh/2,24,0,7);cx.fill();
-    if(ok(IMG.ember)){const dw=38/p.sq**.5,dh=40*p.sq;cx.save();cx.translate(x,y);cx.scale(p.face<0?-1:1,1);const fl=SK.f==='rainbow'?`hue-rotate(${(G.t*200)%360}deg) saturate(1.6)`:SK.f;if(fl)cx.filter=fl;cx.drawImage(IMG.ember,-dw/2,-dh+2,dw,dh);cx.filter='none';cx.restore()}
+    if(ok(IMG.ember)){const dw=38/p.sq**.5,dh=40*p.sq;cx.save();cx.translate(x,y);cx.scale(p.face<0?-1:1,1);if(SK.rb)cx.filter=`hue-rotate(${(G.t*200)%360}deg)`;cx.drawImage(skinCanvas(SK),-dw/2,-dh+2,dw,dh);cx.filter='none';cx.restore()}
     if(G.shield){cx.strokeStyle=`rgba(127,232,255,${.6+.3*Math.sin(G.t*6)})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y-hh/2-4,26,0,7);cx.stroke();cx.fillStyle='rgba(127,232,255,.12)';cx.fill()}
     if(G.mag>0){cx.strokeStyle='rgba(255,90,150,.35)';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y-hh/2,40+Math.sin(G.t*8)*4,0,7);cx.stroke()}else{
     cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(x,y-hh/2,w/2+2,hh/2,0,0,7);cx.fill();
@@ -314,7 +323,7 @@ $('again').addEventListener('click',play);
 let shopBack='name';
 const renderShop=()=>{const bk=bankOf(),k=skinsOf();$('bank').textContent='💎 '+bk+' gems';const box=$('skins');box.textContent='';
   for(const sk of SKINS){const own=k.own.includes(sk.id),b=document.createElement('button');b.type='button';b.className='sk'+(k.on===sk.id?' on':'');
-    const im=document.createElement('img');im.src='ember.png';im.alt='';if(sk.f==='rainbow')im.className='rainbow';else if(sk.f)im.style.filter=sk.f;
+    const im=document.createElement('img');const sc=skinCanvas(sk);im.src=sc.toDataURL?sc.toDataURL():'ember.png';im.alt='';if(sk.rb)im.className='rainbow';
     const nm=document.createElement('b');nm.textContent=sk.n;const st=document.createElement('span');st.textContent=k.on===sk.id?'Wearing':own?'Tap to wear':'💎 '+sk.c;
     if(!own&&bk<sk.c)b.disabled=true;b.append(im,nm,st);
     b.addEventListener('click',()=>{const k2=skinsOf();if(!k2.own.includes(sk.id)){if(bankOf()<sk.c)return;addBank(-sk.c);k2.own.push(sk.id);SFX.power()}k2.on=sk.id;setSkins(k2);renderShop()});box.append(b)}};
