@@ -40,6 +40,8 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .lv textarea{min-height:80px;resize:vertical;display:block;margin:8px 0}
 .lv .btns{margin:8px 0}
 .lv label{display:grid;gap:6px;font-weight:700;font-size:15px;max-width:240px;margin-top:6px}
+#spWrap{margin-top:28px;padding:16px 16px 18px;border:2px solid var(--acc);border-radius:18px;background:color-mix(in srgb,var(--acc) 6%,transparent);max-width:560px}
+#spWrap.watching{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent)}
 .sphead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:14px 0 6px}.sphead small{color:var(--dim, #9a958c)}
 .spbox{display:grid;place-items:center;min-height:180px;max-width:380px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
 .spbox{position:relative}.spbox img,.spbox video{display:block;width:100%;height:auto}.spbox.vid img{display:none}.spbox img:not([src]){display:none}
@@ -221,7 +223,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='28';
+window.SITE_VER='29';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -286,7 +288,7 @@ window.SITE_VER='28';
         <div class="gift"><label for="gfG">Game<select id="gfG"></select></label><label for="gfK">Gift<select id="gfK"></select></label><label for="gfN">How much<input id="gfN" type="number" inputmode="numeric" min="1" max="1000000000" value="300"></label></div>
         <div class="btns"><button class="btn main" type="button" id="gfGo">🎁 Give to everyone</button></div>
         <p class="msg" id="lvOut" aria-live="polite"></p></div>
-      <div class="lv" id="spWrap"><h3 style="font-size:22px;margin-top:28px">👁 Spectate a player</h3><p class="msg">Search a name and tap Watch to see their screen live. While you watch, they see a small "👁 The owner is watching" sign.</p>
+      <div class="lv" id="spWrap"><h3 style="font-size:22px;margin-top:0">👁 Spectate a player</h3><p class="msg">Search a name and tap Watch to see their screen live. While you watch, they see a small "👁 The owner is watching" sign.</p>
         <input class="search plist-q" id="spQ" type="search" placeholder="Search a player's name" aria-label="Search a player to spectate" autocomplete="off">
         <div class="plist" id="spList"></div>
         <div id="spView" hidden><p class="sphead"><b id="spName"></b><small id="spSt" aria-live="polite"></small></p><div class="spbox"><video id="spVid" muted playsinline autoplay hidden></video><img id="spImg" alt="The player's screen"></div><p class="msg" id="spVNote" hidden>🎥 Smooth video. The score and buttons refresh about every 1.5 seconds.</p><div class="btns"><button class="btn main" type="button" id="spStop">Stop watching</button></div></div></div>
@@ -1013,8 +1015,8 @@ const answer=async(id,of)=>{closePc();answered=of.sid;const p=pc=new RTCPeerConn
     await new Promise(r=>{if(p.iceGatheringState==='complete')return r();const t=setTimeout(r,4000);p.addEventListener('icegatheringstatechange',()=>{if(p.iceGatheringState==='complete'){clearTimeout(t);r()}})});
     if(p===pc&&cur===id)await window.__spyDoc(id).set({rtcAnswer:{sid:of.sid,sdp:p.localDescription.sdp}},{merge:true})}catch(e){if(p===pc)closePc()}};
 const want=v=>window.__spyDoc(cur).set(v?{want:Date.now()}:{want:0,img:''},{merge:true});
-const stop=()=>{if(!cur)return;const id=cur;clearInterval(beat);clearInterval(tick);if(unsub)try{unsub()}catch(e){}unsub=null;closePc();window.__spyDoc(id).set({want:0,img:'',rtcWant:'',rtcOffer:null,rtcAnswer:null},{merge:true}).catch(()=>{});cur=null;$s('spView').hidden=true;$s('spImg').removeAttribute('src');window.__spDraw()};
-const watch=async id=>{stop();cur=id;lastGot=0;lastD={};nonce=Math.random().toString(36).slice(2,10);answered='';$s('spView').hidden=false;show();window.__spDraw();
+const stop=()=>{if(!cur)return;const id=cur;clearInterval(beat);clearInterval(tick);if(unsub)try{unsub()}catch(e){}unsub=null;closePc();window.__spyDoc(id).set({want:0,img:'',rtcWant:'',rtcOffer:null,rtcAnswer:null},{merge:true}).catch(()=>{});cur=null;$s('spView').hidden=true;$s('spWrap').classList.remove('watching');$s('spImg').removeAttribute('src');window.__spDraw()};
+const watch=async id=>{stop();cur=id;lastGot=0;lastD={};nonce=Math.random().toString(36).slice(2,10);answered='';$s('spView').hidden=false;$s('spWrap').classList.add('watching');show();window.__spDraw();
   try{await window.__spyDoc(id).set({want:Date.now(),rtcWant:window.RTCPeerConnection?nonce:'',rtcAnswer:null},{merge:true})}catch(e){$s('spSt').textContent=/permission/i.test(e.code||e.message||'')?'Firebase blocked it: the rules need the new "spy" part (ask Claude).':'Did not work: '+(e.code||e.message);cur=null;return}
   beat=setInterval(()=>{if(cur)want(1).catch(()=>{})},15000);tick=setInterval(show,1000);
   unsub=window.__spyDoc(id).onSnapshot(sn=>{const d=sn.exists?(sn.data()||{}):{};if(d.img&&d.at!==lastD.at){$s('spImg').src=d.img;lastGot=Date.now()}lastD=d;const of=d.rtcOffer;if(of&&of.for===nonce&&of.sid&&of.sid!==answered&&window.RTCPeerConnection)answer(id,of);show()},()=>{});
