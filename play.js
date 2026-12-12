@@ -51,7 +51,7 @@
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') beat(); else put(''); });
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
       /* owner spectate (spy.js): only sends pictures while the owner is watching this player */
-      var sp = document.createElement('script'); sp.src = HOME + 'spy.js?v=27';
+      var sp = document.createElement('script'); sp.src = HOME + 'spy.js?v=28';
       sp.onload = function () {
         if (!window.agSpy) return;
         var sref = F.doc(store, 'spy', user.uid);

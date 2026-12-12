@@ -42,7 +42,7 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .lv label{display:grid;gap:6px;font-weight:700;font-size:15px;max-width:240px;margin-top:6px}
 .sphead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:14px 0 6px}.sphead small{color:var(--dim, #9a958c)}
 .spbox{display:grid;place-items:center;min-height:180px;max-width:380px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
-.spbox{position:relative}.spbox img,.spbox video{display:block;width:100%;height:auto}.spbox.vid img{position:absolute;right:6px;bottom:6px;width:34%;border:2px solid #fff;border-radius:8px}.spbox img:not([src]){display:none}
+.spbox{position:relative}.spbox img,.spbox video{display:block;width:100%;height:auto}.spbox.vid img{display:none}.spbox img:not([src]){display:none}
 .pl .on{color:#3ddc97}
 .lv .gift{display:flex;flex-wrap:wrap;gap:4px 14px}.lv .gift label{flex:1 1 150px}
 .lv select{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
@@ -221,7 +221,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='27';
+window.SITE_VER='28';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -289,7 +289,7 @@ window.SITE_VER='27';
       <div class="lv" id="spWrap"><h3 style="font-size:22px;margin-top:28px">👁 Spectate a player</h3><p class="msg">Search a name and tap Watch to see their screen live. While you watch, they see a small "👁 The owner is watching" sign.</p>
         <input class="search plist-q" id="spQ" type="search" placeholder="Search a player's name" aria-label="Search a player to spectate" autocomplete="off">
         <div class="plist" id="spList"></div>
-        <div id="spView" hidden><p class="sphead"><b id="spName"></b><small id="spSt" aria-live="polite"></small></p><div class="spbox"><video id="spVid" muted playsinline autoplay hidden></video><img id="spImg" alt="The player's screen"></div><p class="msg" id="spVNote" hidden>🎥 Smooth video of the game. Menus and buttons show in the small picture below it (every few seconds).</p><div class="btns"><button class="btn main" type="button" id="spStop">Stop watching</button></div></div></div>
+        <div id="spView" hidden><p class="sphead"><b id="spName"></b><small id="spSt" aria-live="polite"></small></p><div class="spbox"><video id="spVid" muted playsinline autoplay hidden></video><img id="spImg" alt="The player's screen"></div><p class="msg" id="spVNote" hidden>🎥 Smooth video. The score and buttons refresh about every 1.5 seconds.</p><div class="btns"><button class="btn main" type="button" id="spStop">Stop watching</button></div></div></div>
       <div id="inboxWrap"><h3 style="font-size:22px;margin-top:28px">Feedback inbox</h3><p class="msg">Only you can see this.</p><div class="inbox" id="inbox"></div><h3 style="font-size:22px;margin-top:28px"><button type="button" class="fold" id="pFold" aria-expanded="true" aria-controls="pBody"><span class="arr" aria-hidden="true"><i>▾</i></span> Players</button></h3><div id="pBody"><p class="msg">Everyone who entered a name. Banned players can't use the website.</p><input class="search plist-q" id="qP" type="search" placeholder="Search players" aria-label="Search players" autocomplete="off"><div class="plist" id="plist"></div></div></div>
     </div>
   </section>
@@ -704,7 +704,7 @@ let ready=false,bans={},players=[],ownerMe=false;
       ownerMe=!!(user&&await user.isOwner());reg();window.addEventListener('sitename',reg);
       if(me&&!ownerMe)db.doc('bans/'+me).onSnapshot(sn=>{const b=sn.exists&&(sn.data()||{}).b===true;document.getElementById('banned').hidden=!b;document.body.style.overflow=b?'hidden':''},()=>{});
       /* owner spectate: send pictures of this screen only while the owner watches (spy.js) */
-      if(me&&!ownerMe){const sp=document.createElement('script');sp.src='spy.js?v=27';sp.onload=()=>{window.agSpy&&window.agSpy.start({home:'',game:'',he:document.documentElement.lang==='he',
+      if(me&&!ownerMe){const sp=document.createElement('script');sp.src='spy.js?v=28';sp.onload=()=>{window.agSpy&&window.agSpy.start({home:'',game:'',he:document.documentElement.lang==='he',
         listen:cb=>db.doc('spy/'+me).onSnapshot(sn=>cb(sn.exists?(sn.data()||{}):{}),()=>{}),write:o=>db.doc('spy/'+me).set(o,{merge:true})})};document.head.appendChild(sp)}
       const WIN=10*60*1000,WIN_HERE=3*60*1000;let pres=[];
       const winFor=id=>/^https?:/.test((games.find(x=>x.id===id)||{}).u||'')?WIN:WIN_HERE;

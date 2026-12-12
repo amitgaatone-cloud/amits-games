@@ -57,6 +57,29 @@
       }
     }
   }
+  /* the menus, buttons and score on top of the game, with see-through gaps where the game is */
+  function overlayShot(game, W) {
+    return loadH2c().then(function () {
+      return window.html2canvas(document.body, {
+        scale: W / innerWidth, x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight,
+        backgroundColor: null, useCORS: true, logging: false, imageTimeout: 3000,
+        ignoreElements: function (el) { return el.id === 'agSpyBadge' || el === game || el.id === 'agFx'; },
+        onclone: function (doc) {
+          fixColors(doc);
+          var st = doc.createElement('style'); st.textContent = 'html,body{background:transparent!important;background-image:none!important}';
+          doc.head.appendChild(st);
+          /* boxes the game sits inside would hide it: make the ones that hold the game see-through */
+          var k = game.parentElement, path = [];
+          while (k && k !== document.body) { path.push(k); k = k.parentElement; }
+          path.forEach(function (el) {
+            var i = Array.prototype.indexOf.call(document.querySelectorAll(el.tagName), el);
+            var cl = doc.querySelectorAll(el.tagName)[i];
+            if (cl) { cl.style.setProperty('background', 'transparent', 'important'); cl.style.setProperty('background-image', 'none', 'important'); }
+          });
+        }
+      });
+    });
+  }
   function shot() {
     var w = innerWidth, h = innerHeight, sc = Math.min(1, 360 / w);
     return Promise.all([loadH2c(), grab3d()]).then(function (r) {
@@ -87,7 +110,7 @@
     });
   }
   /* real video for games drawn on one big canvas (Lava Leap, Ghost Motel, Deep Dig): WebRTC straight to the owner, set up through the spy doc */
-  var pc = null, rtcFor = '', mySid = '', rtcTries = 0, rtcLive = false;
+  var pc = null, compOf = null, rtcFor = '', mySid = '', rtcTries = 0, rtcLive = false;
   var ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
   function mainCanvas() {
     var best = null, area = 0;
@@ -105,11 +128,26 @@
       p.addEventListener('icegatheringstatechange', function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
     });
   }
-  function stopRtc() { if (pc) { try { pc.close(); } catch (e) {} } pc = null; mySid = ''; rtcLive = false; }
+  function stopRtc() { if (pc) { try { pc.close(); } catch (e) {} } pc = null; mySid = ''; rtcLive = false; compOf = null; }
   function startRtc(forId) {
     stopRtc(); rtcFor = forId;
     var c = mainCanvas(); if (!c || !window.RTCPeerConnection) return;
-    var stream; try { stream = c.captureStream(30); } catch (e) { return; }
+    /* one picture: the game drawn every frame, with the menus layer (refreshed every ~1.5s) on top */
+    var comp = document.createElement('canvas'), W = 480;
+    comp.width = W; comp.height = Math.round(W * innerHeight / innerWidth);
+    var cx = comp.getContext('2d'), stream;
+    try { stream = comp.captureStream(30); } catch (e) { return; }
+    var mine = {};
+    compOf = { game: c, W: W, overlay: null, run: mine };
+    var paint = function () {
+      if (!compOf || compOf.run !== mine) return;
+      var sx = comp.width / innerWidth, r = c.getBoundingClientRect();
+      cx.fillStyle = '#000'; cx.fillRect(0, 0, comp.width, comp.height);
+      try { cx.drawImage(c, r.left * sx, r.top * sx, r.width * sx, r.height * sx); } catch (e) {}
+      if (compOf.overlay) cx.drawImage(compOf.overlay, 0, 0, comp.width, comp.height);
+      requestAnimationFrame(paint);
+    };
+    requestAnimationFrame(paint);
     var p = pc = new RTCPeerConnection(ICE), sid = mySid = Math.random().toString(36).slice(2, 10);
     stream.getTracks().forEach(function (t) { p.addTrack(t, stream); });
     p.addEventListener('connectionstatechange', function () {
@@ -140,11 +178,17 @@
     if (busy || document.visibilityState !== 'visible') { timer = setTimeout(loop, EVERY); return; }
     busy = true;
     var t0 = Date.now();
+    if (compOf && rtcLive) {
+      var cur = compOf;
+      overlayShot(cur.game, cur.W).then(function (cv) { if (compOf === cur) cur.overlay = cv; }).catch(function () {})
+        .then(function () { busy = false; timer = setTimeout(loop, Math.max(300, 1500 - (Date.now() - t0))); });
+      return;
+    }
     shot().then(function (s) {
       if (!active()) return;
       return o.write({ err: '', img: s.img, w: s.w, h: s.h, at: Date.now(), g: o.game || '', page: location.pathname.split('/').slice(-2, -1)[0] || '' });
     }).catch(function (e) { try { o.write({ err: String(e && e.message || e).slice(0, 120), errAt: Date.now() }); } catch (_) {} })
-      .then(function () { busy = false; timer = setTimeout(loop, Math.max(500, (rtcLive ? 6000 : EVERY) - (Date.now() - t0))); });
+      .then(function () { busy = false; timer = setTimeout(loop, Math.max(500, (rtcLive ? 300 : EVERY) - (Date.now() - t0))); });
   }
   window.agSpy = {
     start: function (opts) {
