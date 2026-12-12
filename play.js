@@ -63,7 +63,7 @@
       /* live announcements and gifts from the website owner */
       var fxP = null;
       var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js?v=30'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
-      var NAMES = { score: ['score', 'ניקוד'], coins: ['coins', 'מטבעות'], points: ['points', 'נקודות'], dust: ['stardust', 'אבק כוכבים'], gems: ['gems', 'יהלומים'], blocks: ['blocks', 'בלוקים'] };
+      var NAMES = { score: ['score', 'ניקוד'], coins: ['coins', 'מטבעות'], points: ['points', 'נקודות'], dust: ['stardust', 'אבק כוכבים'], gems: ['gems', 'יהלומים'], blocks: ['blocks', 'בלוקים'], cash: ['cash', 'כסף'] };
       /* remembered per player name, so two people sharing one phone each get the gift */
       var DK = function () { var n = ''; try { n = (localStorage.getItem('amits-games:name') || '').trim().toLowerCase(); } catch (e) {} return 'ag:giftsDone:' + n; };
       var done = function () { try { return JSON.parse(localStorage.getItem(DK()) || '[]'); } catch (e) { return []; } };

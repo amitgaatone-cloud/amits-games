@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mystery Detective</title>
+<meta name="claude:search" content="Mystery Detective is a detective game with five short cases. Search places for clues, read what the suspects say, then point at who did it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE a cozy detective's desk at night: curious, a little spooky, never scary
+   PICTURE case files on a dark wooden desk under a warm lamp, paper notes with tape
+   COLOUR night navy, lamp gold, old-paper cream, red string for the culprit
+   TYPE Special Elite (typewriter) for titles and notes, Nunito for reading
+   LAYOUT one column of paper cards; phone first; tabs for Search, Suspects, Notebook */
+:root{color-scheme:dark;--bg:#0f1424;--desk:#1a2036;--paper:#f3e8cf;--ink:#2a2118;--lamp:#ffcf6b;--txt:#f4ecdc;--dim:#a9a6b8;--red:#d6453d;--ok:#5fcf8a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 60% at 50% 0%,rgba(255,207,107,.22),transparent 70%),var(--bg);color:var(--txt);font:17px/1.5 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font:400 clamp(38px,11vw,56px)/1 "Special Elite",monospace;color:var(--lamp);margin:0 0 6px;text-shadow:0 0 30px rgba(255,207,107,.35)}
+h2{font:400 28px/1.15 "Special Elite",monospace;margin:0 0 8px;color:var(--lamp)}
+h3{font:400 20px "Special Elite",monospace;margin:0 0 6px}
+.sub{color:var(--dim);margin:0 0 20px}
+.files{display:grid;gap:14px}
+.file{position:relative;display:flex;gap:14px;align-items:center;text-align:start;width:100%;padding:16px;border:0;border-radius:6px 16px 16px 16px;background:linear-gradient(#d9b77a,#c9a464);color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.file::before{content:"";position:absolute;left:0;top:-10px;width:110px;height:14px;border-radius:8px 8px 0 0;background:#d9b77a}
+.file .em{font-size:40px;line-height:1}
+.file b{display:block;font:400 20px "Special Elite",monospace}
+.file small{font-weight:800;opacity:.7}
+.file .st{margin-inline-start:auto;font-size:20px;letter-spacing:1px;white-space:nowrap}
+.file:disabled{filter:grayscale(1) brightness(.55);cursor:not-allowed}
+.paper{position:relative;background:var(--paper);color:var(--ink);border-radius:4px;padding:18px 18px 16px;box-shadow:0 10px 24px rgba(0,0,0,.4);margin:0 0 18px}
+.paper::before{content:"";position:absolute;top:-9px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-2deg);background:rgba(255,240,200,.6);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.paper p{margin:0}
+.tabs{display:flex;gap:6px;margin:0 0 14px;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:3;background:var(--bg);padding:6px 0;border-radius:12px}
+.tabs button{flex:1;min-height:46px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:var(--desk);font-weight:900;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--lamp);color:#241a08;border-color:var(--lamp)}
+.tabs .n{display:inline-block;min-width:22px;padding:0 6px;margin-inline-start:4px;border-radius:99px;background:rgba(0,0,0,.25);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.place{min-height:92px;padding:12px;border-radius:14px;border:2px dashed rgba(255,207,107,.45);background:var(--desk);display:grid;place-items:center;gap:4px;text-align:center;font-weight:800}
+.place .em{font-size:30px;line-height:1}
+.place.done{border-style:solid;border-color:var(--ok);opacity:.8}
+.place.done::after{content:"✓ searched";font-size:12px;color:var(--ok)}
+.clue{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:0 0 10px;border-radius:4px;background:#fffaf0;color:var(--ink);box-shadow:0 4px 10px rgba(0,0,0,.3);font-family:"Special Elite",monospace;font-size:16px;line-height:1.45;transform:rotate(var(--r,0deg))}
+.clue .em{font-size:22px;font-family:Nunito,sans-serif}
+.clue.new{animation:drop .45s cubic-bezier(.2,1.5,.4,1)}@keyframes drop{from{transform:translateY(-14px) scale(.95);opacity:0}}
+.sus{display:grid;gap:12px}
+.s{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start;padding:14px;border-radius:16px;background:var(--desk);border:1px solid rgba(255,255,255,.1)}
+.s .face{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:#2b3354;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2)}
+.s b{font-size:18px}.s small{display:block;color:var(--dim);font-weight:800}
+.s q{display:block;margin-top:6px;font-style:italic;quotes:"“" "”"}
+.accuse{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:20px}
+.btn{min-height:54px;padding:0 24px;border:0;border-radius:14px;background:var(--red);color:#fff;font:400 20px "Special Elite",monospace;box-shadow:0 5px 0 #8a2420}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a2420}
+.btn:disabled{background:#4a4a5a;box-shadow:0 5px 0 #2a2a36;cursor:not-allowed}
+.btn.gold{background:var(--lamp);color:#241a08;box-shadow:0 5px 0 #9a7428}
+.alt{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:transparent;font-weight:800}
+.hint{color:var(--dim);font-size:14px;text-align:center}
+.pick{display:grid;gap:10px}
+.pick button{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.15);background:var(--desk);font-weight:900;text-align:start}
+.pick button .face{font-size:30px}
+.result{text-align:center}
+.result .big{font-size:64px;line-height:1}
+.stars{font-size:34px;letter-spacing:4px;color:var(--lamp)}
+.stars i{font-style:normal;color:rgba(255,255,255,.2)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;padding:12px 18px;border-radius:14px;background:#2b3354;font-weight:900;transition:.3s;z-index:9;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0);opacity:1}
+.top{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.top .alt{min-height:40px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap" id="app" aria-live="polite"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const CASES=[
+{id:'cake',em:'🎂',t:'The Vanished Birthday Cake',
+ story:'At Lily\'s birthday party, the big chocolate cake was on the kitchen table at 3:00. At 3:15 it was gone! Only three people were near the kitchen.',
+ places:[
+  {em:'🍽️',n:'Kitchen table',c:'Chocolate crumbs, and a big muddy shoe print. Size 44, much bigger than a kid\'s shoe.'},
+  {em:'🪟',n:'Kitchen window',c:'The window is wide open. Someone\'s ladder is leaning right under it, outside.'},
+  {em:'⚽',n:'Back yard',c:'Grass stains everywhere and a football still rolling. Someone really was playing here.'},
+  {em:'🎁',n:'Living room',c:'Presents half-wrapped, scissors and tape everywhere. Aunt Dana was busy.'},
+  {em:'🏚️',n:'Neighbor\'s garage',c:'An empty cake plate with chocolate smudges, and muddy boots, size 44.'}],
+ sus:[
+  {em:'👦',n:'Tom',r:'Cousin, 10 years old',s:'I was playing football in the yard the whole time! I saw a ladder by the window.'},
+  {em:'👩',n:'Aunt Dana',r:'Lily\'s aunt',s:'I was wrapping presents in the living room. I didn\'t hear a thing.'},
+  {em:'👴',n:'Mr. Green',r:'The neighbor',s:'I only came to bring back a ladder. I never went inside, honest.'}],
+ who:2,why:'Mr. Green climbed in through the window with his ladder. His muddy size 44 boots matched the print on the table, and the empty cake plate was in his garage. He said he loves chocolate cake a bit too much!'},
+{id:'vase',em:'🏺',t:'The Broken Museum Vase',
+ story:'At 9:00 at night, a 500-year-old vase crashed to the floor in Hall A of the city museum. The cameras show nothing. Three people were in the building.',
+ places:[
+  {em:'🏛️',n:'Hall A',c:'Sneaker prints with zig-zag stripes in the dust around the broken vase.'},
+  {em:'📹',n:'Camera room',c:'All the cameras turned off at 8:55. A note on the screen: "Power cut — whole building".'},
+  {em:'🔌',n:'Basement',c:'The power log says the whole museum lost power from 8:55 to 9:10. Nobody turned the cameras off on purpose.'},
+  {em:'🚪',n:'Back door',c:'Staff badge scans: "Ron, 9:05, OUT". But Ron said he left at 8:00.'},
+  {em:'🧹',n:'Second floor',c:'The floor is wet and shiny, freshly mopped. A mop bucket is still warm.'},
+  {em:'🖼️',n:'Staff photo wall',c:'A team photo: Ron, the tour guide, is wearing sneakers with zig-zag stripes.'}],
+ sus:[
+  {em:'💂',n:'Omar',r:'Night guard',s:'I was watching the cameras, then suddenly they all went black.'},
+  {em:'🧽',n:'Maya',r:'Cleaner',s:'I was mopping the second floor all evening.'},
+  {em:'🧑‍🏫',n:'Ron',r:'Tour guide',s:'I went home at 8:00. I wasn\'t even here!'}],
+ who:2,why:'Ron lied. His badge shows he left at 9:05, right after the crash, and his zig-zag sneakers match the prints in Hall A. He was practicing his tour in the dark and bumped the vase. The cameras were off only because of the power cut.'},
+{id:'trophy',em:'🏆',t:'The Missing Soccer Trophy',
+ story:'The school\'s golden soccer trophy disappeared from its glass case after school. The glass isn\'t broken. Who took it?',
+ places:[
+  {em:'🗄️',n:'Trophy case',c:'Not broken. Opened with a key. It smells like lemon polish.'},
+  {em:'🗝️',n:'Coach\'s office',c:'The case key is on its hook. The office door was unlocked all afternoon.'},
+  {em:'📋',n:'Practice sign-out sheet',c:'Gal signed out of practice at 4:20, not at 6:00 like she said.'},
+  {em:'💡',n:'Gym',c:'Brand new light bulbs are shining, and Sam\'s ladder is still here. He really was fixing lights.'},
+  {em:'🧴',n:'Janitor closet',c:'The lemon polish bottle has a dusty cap. Nobody has used it in weeks.'},
+  {em:'🎒',n:'Gal\'s locker',c:'A cloth that smells like lemon polish, and a note: "Team party tonight. Bring the trophy surprise!"'}],
+ sus:[
+  {em:'🧢',n:'Coach Levi',r:'Soccer coach',s:'I locked the case at 4:00 and went home. The key stays in my office.'},
+  {em:'⚽',n:'Gal',r:'Team captain',s:'I was at practice until 6:00, on the field the whole time.'},
+  {em:'🔧',n:'Sam',r:'Janitor',s:'I was fixing the gym lights all evening.'}],
+ who:1,why:'Gal left practice early, took the key from the unlocked office, and polished the trophy for a surprise at the team party (that\'s the lemon cloth in her locker). She meant well, but you can\'t just take it! She brought it back the next morning.'},
+{id:'piano',em:'🎹',t:'The Ghost Piano',
+ story:'Every night at midnight, spooky piano music plays in empty Classroom 12. The night guard is scared. Is the school haunted?',
+ places:[
+  {em:'🎹',n:'Classroom 12',c:'Inside the piano: a small hidden speaker with a sticker, "Property of the Music Room".'},
+  {em:'🎼',n:'Music room',c:'One speaker is missing from the shelf. The borrow list says: "Speaker: Itai, Tuesday".'},
+  {em:'🎟️',n:'Teacher\'s desk',c:'A concert ticket for last night at 11:30 pm, far across town. Mr. Dov was there.'},
+  {em:'🚗',n:'Parking lot camera',c:'The principal\'s car left at 6:00 pm and didn\'t come back.'},
+  {em:'🎒',n:'Itai\'s backpack',c:'A phone note: "Prank playlist: spooky piano 🎃. Timer: 12:00 am."'}],
+ sus:[
+  {em:'👩‍💼',n:'Principal Ruth',r:'School principal',s:'I was at home. Ghosts? Ridiculous!'},
+  {em:'🧑‍🎤',n:'Itai',r:'7th grade student',s:'A ghost? Wow, that\'s so scary. I know nothing about it.'},
+  {em:'🎻',n:'Mr. Dov',r:'Music teacher',s:'I was at a concert all night. My piano is not haunted!'}],
+ who:1,why:'There\'s no ghost! Itai borrowed a speaker from the music room, hid it inside the piano and set a timer to play spooky music at midnight. Mr. Dov was at a concert and the principal went home at 6:00.'},
+{id:'necklace',em:'💎',t:'The Hotel Diamond Mystery',
+ story:'Mrs. Rose\'s diamond necklace vanished from her hotel room while she was at lunch, between 1:00 and 2:00. The door was locked. Who could it be?',
+ places:[
+  {em:'💍',n:'Jewelry box',c:'Open and empty. There are tiny green feathers around it.'},
+  {em:'🪟',n:'Window',c:'Open a crack. On the windowsill: more green feathers and little claw scratches.'},
+  {em:'🧳',n:'Bellboy\'s log',c:'Nick carried bags for 6 guests from 1:00 to 2:00, all on the first floor.'},
+  {em:'🛒',n:'Cleaning cart',c:'Lina\'s schedule: Room 30 from 12:45 to 2:10. The guest there says she never left.'},
+  {em:'🦜',n:'Hotel parrot cage',c:'Captain the parrot sits on a pile of shiny things: a spoon, a key, a coin… and something sparkly!'}],
+ sus:[
+  {em:'🛎️',n:'Nick',r:'Bellboy',s:'I was carrying bags all afternoon. My arms still hurt!'},
+  {em:'🧹',n:'Lina',r:'Housekeeper',s:'I was cleaning Room 30 the whole time.'},
+  {em:'🦜',n:'Captain',r:'The hotel parrot',s:'SQUAWK! Shiny! Shiny!'}],
+ who:2,why:'The thief was Captain the parrot! He flew in through the open window (feathers and claw scratches) and took the shiny necklace to his cage. Nick and Lina both have solid alibis. Mrs. Rose got her necklace back, and Captain got a new shiny toy instead.'}
+];
+const NEED=3;
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const nm=(()=>{try{return (localStorage.getItem('amits-games:name')||'').trim().slice(0,20)}catch(e){return''}})();
+const KEY='mystery-detective:'+(nm||'player').toLowerCase();
+let S={stars:{}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let AC=null;const tone=(f,d,t,v)=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t||'triangle';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}};
+let tt=0;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)};
+const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+
+let C=null,found=[],tab='search',tries=0,justFound=-1;
+function home(){C=null;
+  const total=CASES.reduce((t,c)=>t+(S.stars[c.id]||0),0);
+  app.innerHTML=`<h1>🔍 Mystery Detective</h1><p class="sub">${nm?esc(nm)+', five':'Five'} cases are waiting on your desk. Search for clues, read what everyone says, then point at who did it. <b style="color:var(--lamp)">${total} / 15 ★</b></p>
+  <div class="files">${CASES.map((c,i)=>{const st=S.stars[c.id]||0,open=i===0||S.stars[CASES[i-1].id];
+    return `<button class="file" type="button" data-case="${i}" ${open?'':'disabled'}><span class="em">${open?c.em:'🔒'}</span><span><small>CASE #${i+1}</small><b>${esc(c.t)}</b>${open?'':'<small>Solve the case before it to open</small>'}</span>${st?`<span class="st stars" style="font-size:20px">${starStr(st)}</span>`:''}</button>`}).join('')}</div>`;
+  scrollTo(0,0)}
+function open(i){C=CASES[i];found=[];tab='search';tries=0;justFound=-1;draw();scrollTo(0,0)}
+function draw(){
+  const nf=found.length;
+  let body='';
+  if(tab==='search')body=`<div class="grid">${C.places.map((p,i)=>`<button class="place${found.includes(i)?' done':''}" type="button" data-place="${i}"><span class="em">${p.em}</span>${esc(p.n)}</button>`).join('')}</div>
+    ${justFound>=0?`<h3 style="margin-top:18px">You found:</h3>${clue(justFound,true)}`:'<p class="hint" style="margin-top:14px">Tap a place to search it.</p>'}`;
+  else if(tab==='sus')body=`<div class="sus">${C.sus.map(s=>`<div class="s"><div class="face" aria-hidden="true">${s.em}</div><div><b>${esc(s.n)}</b><small>${esc(s.r)}</small><q>${esc(s.s)}</q></div></div>`).join('')}</div>`;
+  else body=nf?found.map(i=>clue(i,false)).join(''):'<p class="hint">No clues yet. Go search some places!</p>';
+  app.innerHTML=`<div class="top"><button class="alt" type="button" id="back">← Cases</button><span class="hint" style="margin:0">Case #${CASES.indexOf(C)+1}</span></div>
+  <h2>${C.em} ${esc(C.t)}</h2><div class="paper"><p>${esc(C.story)}</p></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="search" aria-selected="${tab==='search'}">🔎 Search</button><button type="button" role="tab" data-tab="sus" aria-selected="${tab==='sus'}">🕵️ Suspects</button><button type="button" role="tab" data-tab="notes" aria-selected="${tab==='notes'}">📓 Clues<span class="n">${nf}</span></button></div>
+  ${body}
+  <div class="accuse"><button class="btn" type="button" id="acc" ${nf<NEED?'disabled':''}>👉 Who did it?</button><span class="hint">${nf<NEED?`Find at least ${NEED} clues first (${nf}/${NEED})`:'Ready when you are, detective.'}</span></div>`;
+}
+function clue(i,isNew){const p=C.places[i],r=((i*37)%5-2)*.4;return `<div class="clue${isNew?' new':''}" style="--r:${r}deg"><span class="em">${p.em}</span><span>${esc(p.c)}</span></div>`}
+function accuse(){app.innerHTML=`<div class="top"><button class="alt" type="button" id="cancel">← Back to the case</button></div>
+  <h2>Who did it?</h2><p class="sub">Think about your clues: who lied, and whose story doesn't fit?</p>
+  <div class="pick">${C.sus.map((s,i)=>`<button type="button" data-who="${i}"><span class="face">${s.em}</span><span>${esc(s.n)}<br><small style="color:var(--dim)">${esc(s.r)}</small></span></button>`).join('')}</div>`;scrollTo(0,0)}
+function verdict(i){
+  if(i===C.who){const st=Math.max(1,3-tries);S.stars[C.id]=Math.max(S.stars[C.id]||0,st);saveS();
+    tone(523,.15);setTimeout(()=>tone(659,.15),120);setTimeout(()=>tone(784,.3),240);
+    const last=CASES.indexOf(C)===CASES.length-1;
+    app.innerHTML=`<div class="result"><div class="big">🎉</div><h2>Case closed!</h2><div class="stars">${starStr(st)}</div>
+    <div class="paper" style="text-align:start;margin-top:14px"><p><b>${esc(C.sus[C.who].n)}</b> did it.</p><p style="margin-top:8px">${esc(C.why)}</p></div>
+    <button class="btn gold" type="button" id="${last?'home':'next'}">${last?'All cases':'Next case →'}</button></div>`;scrollTo(0,0)}
+  else{tries++;tone(180,.35,'sawtooth',.05);toast(`Not ${C.sus[i].n}! Look at the clues again.`);tab='notes';justFound=-1;draw();scrollTo(0,0)}
+}
+app.addEventListener('click',e=>{const t=e.target;
+  const f=t.closest('[data-case]');if(f){open(+f.dataset.case);return}
+  if(t.closest('#back')||t.closest('#home')){home();return}
+  const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;justFound=-1;draw();return}
+  const pl=t.closest('[data-place]');if(pl){const i=+pl.dataset.place;
+    if(!found.includes(i)){found.push(i);tone(880,.12);setTimeout(()=>tone(1175,.15),90)}justFound=i;draw();
+    const h=app.querySelector('.clue.new');if(h)h.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  if(t.closest('#acc')){accuse();return}
+  if(t.closest('#cancel')){draw();return}
+  const w=t.closest('[data-who]');if(w){verdict(+w.dataset.who);return}
+  if(t.closest('#next')){open(CASES.indexOf(C)+1);return}
+});
+home();
+}
+</script>
+<script src="../../play.js?v=31" data-game="mystery-detective" data-pos="tr" data-top="10px" defer></script>
+</body>
+</html>
