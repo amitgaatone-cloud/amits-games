@@ -100,7 +100,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
         <p>Gems you collect are saved here. Buy a new look for your ember!</p>
         <div class="skins" id="skins"></div>
         <button class="go" id="shopX" type="button">Back</button>
-        <p class="keys" style="margin:0;opacity:.6">Skins version 5</p>
+        <p class="keys" style="margin:0;opacity:.6">Skins version 6</p>
       </div>
     </div>
 
@@ -278,15 +278,15 @@ const draw=()=>{
   /* player: an ember creature */
   if(!G.dead){
     const p=G.p,w=28/p.sq**.5,hh=28*p.sq,x=p.x+14,y=p.y+28;
-    cx.fillStyle='rgba(255,120,40,.25)';cx.beginPath();cx.arc(x,y-hh/2,24,0,7);cx.fill();
-    if(ok(IMG.ember)){const dw=38/p.sq**.5,dh=40*p.sq;cx.save();cx.translate(x,y);cx.scale(p.face<0?-1:1,1);cx.drawImage(skinCanvas(SK),-dw/2,-dh+2,dw,dh);cx.filter='none';cx.restore()}
-    if(G.shield){cx.strokeStyle=`rgba(127,232,255,${.6+.3*Math.sin(G.t*6)})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y-hh/2-4,26,0,7);cx.stroke();cx.fillStyle='rgba(127,232,255,.12)';cx.fill()}
-    if(G.mag>0){cx.strokeStyle='rgba(255,90,150,.35)';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y-hh/2,40+Math.sin(G.t*8)*4,0,7);cx.stroke()}else{
+    cx.globalAlpha=.25;cx.fillStyle=SK.m?SK.m[1]:SK.rb?'#ffffff':'#ff7828';cx.beginPath();cx.arc(x,y-hh/2,24,0,7);cx.fill();cx.globalAlpha=1;
+    if(ok(IMG.ember)){const dw=38/p.sq**.5,dh=40*p.sq;cx.save();cx.translate(x,y);cx.scale(p.face<0?-1:1,1);cx.drawImage(skinCanvas(SK),-dw/2,-dh+2,dw,dh);cx.filter='none';cx.restore()}else{
     cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(x,y-hh/2,w/2+2,hh/2,0,0,7);cx.fill();
     cx.fillStyle='#ffc23a';cx.beginPath();cx.ellipse(x-3,y-hh*.62,w/3,hh/4,0,0,7);cx.fill();
     cx.fillStyle='#ff5a1a';cx.beginPath();cx.moveTo(x-6,y-hh+2);cx.quadraticCurveTo(x-2,y-hh-12,x+3,y-hh+1);cx.quadraticCurveTo(x+6,y-hh-8,x+9,y-hh+4);cx.fill();
     cx.fillStyle='#2a0e06';const ex=x+p.face*3;cx.beginPath();cx.arc(ex-5,y-hh*.55,2.6,0,7);cx.arc(ex+5,y-hh*.55,2.6,0,7);cx.fill();
     cx.fillStyle='#fff';cx.beginPath();cx.arc(ex-4.2,y-hh*.58,.9,0,7);cx.arc(ex+5.8,y-hh*.58,.9,0,7);cx.fill();}
+    if(G.shield){cx.strokeStyle=`rgba(127,232,255,${.6+.3*Math.sin(G.t*6)})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y-hh/2-4,26,0,7);cx.stroke();cx.fillStyle='rgba(127,232,255,.12)';cx.fill()}
+    if(G.mag>0){cx.strokeStyle='rgba(255,90,150,.35)';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y-hh/2,40+Math.sin(G.t*8)*4,0,7);cx.stroke()}
   }
   for(const q of G.parts){cx.globalAlpha=Math.max(0,q.l*1.4);cx.fillStyle=q.col;cx.fillRect(q.x-2,q.y-2,4,4)}cx.globalAlpha=1;
   /* lava */
