@@ -86,10 +86,56 @@
       return { img: url, w: cv.width, h: cv.height };
     });
   }
+  /* real video for games drawn on one big canvas (Lava Leap, Ghost Motel, Deep Dig): WebRTC straight to the owner, set up through the spy doc */
+  var pc = null, rtcFor = '', mySid = '', rtcTries = 0, rtcLive = false;
+  var ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+  function mainCanvas() {
+    var best = null, area = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      if (c.id === 'agFx' || !c.captureStream) return;
+      var r = c.getBoundingClientRect(), a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (a > area) { area = a; best = c; }
+    });
+    return area > innerWidth * innerHeight * 0.4 ? best : null;
+  }
+  function gathered(p) {
+    return new Promise(function (res) {
+      if (p.iceGatheringState === 'complete') return res();
+      var t = setTimeout(res, 4000);
+      p.addEventListener('icegatheringstatechange', function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+  function stopRtc() { if (pc) { try { pc.close(); } catch (e) {} } pc = null; mySid = ''; rtcLive = false; }
+  function startRtc(forId) {
+    stopRtc(); rtcFor = forId;
+    var c = mainCanvas(); if (!c || !window.RTCPeerConnection) return;
+    var stream; try { stream = c.captureStream(30); } catch (e) { return; }
+    var p = pc = new RTCPeerConnection(ICE), sid = mySid = Math.random().toString(36).slice(2, 10);
+    stream.getTracks().forEach(function (t) { p.addTrack(t, stream); });
+    p.addEventListener('connectionstatechange', function () {
+      if (p !== pc) return;
+      rtcLive = p.connectionState === 'connected';
+      if (p.connectionState === 'failed' || p.connectionState === 'disconnected') {
+        stopRtc();
+        if (rtcTries++ < 3) setTimeout(function () { if (active() && rtcFor === forId && !pc) startRtc(forId); }, 4000);
+      }
+    });
+    p.createOffer().then(function (of) { return p.setLocalDescription(of); }).then(function () { return gathered(p); }).then(function () {
+      if (p !== pc) return;
+      return o.write({ rtcOffer: { sid: sid, for: forId, sdp: p.localDescription.sdp, page: location.pathname } });
+    }).catch(function () { if (p === pc) stopRtc(); });
+  }
+  function rtcSnap(d) {
+    if (!active()) { if (pc) stopRtc(); return; }
+    if (d.rtcWant && d.rtcWant !== rtcFor) { rtcTries = 0; startRtc(d.rtcWant); return; }
+    var a = d.rtcAnswer;
+    if (pc && a && a.sid === mySid && pc.signalingState === 'have-local-offer') pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }).catch(function () {});
+  }
+  addEventListener('pagehide', stopRtc);
   function active() { return want && Date.now() - seenAt < KEEP; }
   function loop() {
     clearTimeout(timer);
-    if (!active()) { on = false; badge(false); return; }
+    if (!active()) { on = false; badge(false); stopRtc(); rtcFor = ''; return; }
     on = true; badge(true);
     if (busy || document.visibilityState !== 'visible') { timer = setTimeout(loop, EVERY); return; }
     busy = true;
@@ -98,7 +144,7 @@
       if (!active()) return;
       return o.write({ err: '', img: s.img, w: s.w, h: s.h, at: Date.now(), g: o.game || '', page: location.pathname.split('/').slice(-2, -1)[0] || '' });
     }).catch(function (e) { try { o.write({ err: String(e && e.message || e).slice(0, 120), errAt: Date.now() }); } catch (_) {} })
-      .then(function () { busy = false; timer = setTimeout(loop, Math.max(500, EVERY - (Date.now() - t0))); });
+      .then(function () { busy = false; timer = setTimeout(loop, Math.max(500, (rtcLive ? 6000 : EVERY) - (Date.now() - t0))); });
   }
   window.agSpy = {
     start: function (opts) {
@@ -109,8 +155,9 @@
         /* a change while this page is open means the owner is there now; an old value found on opening only counts if it is fresh */
         if (w !== want) { if (first ? Math.abs(Date.now() - w) < 60000 : true) seenAt = Date.now(); want = w; }
         first = false;
-        if (!want) { on = false; badge(false); clearTimeout(timer); return; }
+        if (!want) { on = false; badge(false); clearTimeout(timer); stopRtc(); rtcFor = ''; return; }
         if (!on) loop();
+        rtcSnap(d);
       });
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && active() && !busy) loop(); });
     }
