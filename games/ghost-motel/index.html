@@ -4966,8 +4966,10 @@ requestAnimationFrame(loop);
 
 </script>
 <script>/* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agAdmin=function(){var g=function(n){return window.agGift('points',n)===false?'Start playing first.':undefined};return[
+  {t:'+100 points',f:function(){return g(100)}},{t:'+1,000 points',f:function(){return g(1000)}}]};
 window.agGift=function(k,n){if(typeof mode==='undefined'||mode!=='play')return false;if(k==='points'){score+=n;hud();save()}return true};
 </script>
-<script src="../../play.js?v=31" data-game="ghost-motel" data-pos="tl" data-top="64px" defer></script>
+<script src="../../play.js?v=32" data-game="ghost-motel" data-pos="tl" data-top="64px" defer></script>
 </body>
 </html>

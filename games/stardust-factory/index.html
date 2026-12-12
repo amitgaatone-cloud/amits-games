@@ -347,9 +347,13 @@ const start=data=>{
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 /* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agAdmin=()=>{const g=n=>{if(!who)return 'Pick a player first.';gain(n);$('amt').textContent=fmt(S.dust);update();save()};return[
+  {t:'+1,000 stardust',f:()=>g(1e3)},{t:'+1 million stardust',f:()=>g(1e6)},{t:'+1 billion stardust',f:()=>g(1e9)},
+  {t:'+10 of every machine',f:()=>{if(!who)return 'Pick a player first.';S.own=S.own.map(v=>v+10);update();save()}},
+  {t:'+5 Power Tap levels',f:()=>{if(!who)return 'Pick a player first.';S.tap+=5;update();save()}}]};
 window.agGift=(k,n)=>{if(!who)return false;if(k==='dust'){gain(n);$('amt').textContent=fmt(S.dust);update();save()}return true};
 }
 </script>
-<script src="../../play.js?v=31" data-game="stardust-factory" data-pos="tl" defer></script>
+<script src="../../play.js?v=32" data-game="stardust-factory" data-pos="tl" defer></script>
 </body>
 </html>

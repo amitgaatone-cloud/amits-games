@@ -571,8 +571,10 @@ function draw(animate,sc){const old=goal;goal=depth();jpScore=sc||0;
 const ro=new ResizeObserver(resize);ro.observe(cv);
 home();
 /* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agAdmin=()=>{const g=n=>window.agGift('blocks',n)===false?'Finish today\'s 7 prompts first.':undefined;return[
+  {t:'+10 blocks deeper',f:()=>g(10)},{t:'+100 blocks deeper',f:()=>g(100)}]};
 window.agGift=(k,n)=>{if(!G||G.over||G.ids.length!==7||!G.res.length)return false;if(k==='blocks'){const r=G.res[G.res.length-1];r.gift=(r.gift||0)+n;draw(true)}return true};
 }
 </script>
-<script src="../../play.js?v=31" data-game="deep-dig" defer></script>
+<script src="../../play.js?v=32" data-game="deep-dig" defer></script>
 </body></html>

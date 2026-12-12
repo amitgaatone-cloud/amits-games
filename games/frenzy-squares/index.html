@@ -11961,11 +11961,14 @@ document.getElementById('miniGamesBtn').addEventListener('click',mgOpen);
 })();
 </script>
 <script>/* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agAdmin=function(){var g=function(k,n){return window.agGift(k,n)===false?'Start playing first.':undefined};return[
+  {t:'+1 million score',f:function(){return g('score',1e6)}},{t:'+1 billion score',f:function(){return g('score',1e9)}},
+  {t:'+10,000 coins',f:function(){return g('coins',1e4)}},{t:'+1 million coins',f:function(){return g('coins',1e6)}}]};
 window.agGift=function(k,n){if(!running||typeof state!=='object')return false;
 if(k==='score'){state.score=bnAdd(state.score,BN(n));try{clampGiantScore()}catch(e){}if(bnGt(state.score,state.bestScore))state.bestScore=BN(state.score)}
 else if(k==='coins')state.coins=bnAdd(state.coins,BN(n));else return true;
 try{normalizeProgression()}catch(e){}updateUI();try{saveGameNow()}catch(e){}return true};
 </script>
-<script src="../../play.js?v=31" data-game="frenzy-squares" data-pos="tc" data-top="6px" defer></script>
+<script src="../../play.js?v=32" data-game="frenzy-squares" data-pos="tc" data-top="6px" defer></script>
 </body>
 </html>

@@ -50,6 +50,35 @@
       var timer = setInterval(beat, 60000);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') beat(); else put(''); });
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
+      /* admin panel: only for the owner (signed in with the owner email on the website) */
+      var mail = user.email || ((user.providerData || []).filter(function (y) { return y.providerId === 'google.com'; })[0] || {}).email || '';
+      if (!user.isAnonymous && mail) {
+        var acss = document.createElement('style');
+        acss.textContent = '#agAdm{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(112px,calc(env(safe-area-inset-bottom) + 112px));z-index:2147483001;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,215,90,.6);background:rgba(20,16,4,.85);color:#ffd75a;font:700 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}'
+          + '#agAdmP{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(160px,calc(env(safe-area-inset-bottom) + 160px));z-index:2147483002;width:min(290px,calc(100vw - 20px));max-height:60vh;overflow:auto;background:#15130c;color:#f6f0dc;border:1px solid rgba(255,215,90,.5);border-radius:16px;padding:12px;font:14px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);display:grid;gap:6px}'
+          + '#agAdmP[hidden]{display:none}#agAdmP h3{margin:0 0 4px;font-size:16px;color:#ffd75a}#agAdmP button{min-height:40px;border-radius:10px;border:1px solid #4a4128;background:#2a2516;color:inherit;font:600 14px system-ui,sans-serif;text-align:left;padding:0 12px;cursor:pointer}'
+          + '#agAdmP button.on{background:#5a4a10;border-color:#ffd75a}#agAdmP small{color:#b5ab8c}#agAdmP a{color:#ffd75a}';
+        document.head.appendChild(acss);
+        var ab = document.createElement('button'), ap = document.createElement('div');
+        ab.id = 'agAdm'; ab.type = 'button'; ab.textContent = '🛠️ Admin'; ap.id = 'agAdmP'; ap.hidden = true;
+        var stop = function (e) { e.stopPropagation(); };
+        [ab, ap].forEach(function (el) { ['pointerdown', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { el.addEventListener(ev, stop, { capture: false, passive: ev === 'touchstart' }); }); });
+        var draw = function () {
+          ap.textContent = '';
+          var h = document.createElement('h3'); h.textContent = '🛠️ Owner admin'; ap.appendChild(h);
+          var list = []; try { list = typeof window.agAdmin === 'function' ? (window.agAdmin() || []) : []; } catch (e) { list = []; }
+          if (!list.length) { var sm = document.createElement('small'); sm.textContent = 'No admin tools for this game.'; ap.appendChild(sm); }
+          list.forEach(function (a) {
+            var b = document.createElement('button'); b.type = 'button';
+            b.textContent = (a.on === undefined ? '' : (a.on ? '✅ ' : '⬜ ')) + a.t; if (a.on) b.className = 'on';
+            b.addEventListener('click', function () { var r; try { r = a.f(); } catch (e) { r = 'Could not do that now.'; } draw(); if (typeof r === 'string') { var n = document.createElement('small'); n.textContent = r; ap.appendChild(n); } });
+            ap.appendChild(b);
+          });
+          var ln = document.createElement('small'); var la = document.createElement('a'); la.href = HOME; la.textContent = 'Announcements, gifts and spectating are on the website.'; ln.appendChild(la); ap.appendChild(ln);
+        };
+        ab.addEventListener('click', function () { ap.hidden = !ap.hidden; if (!ap.hidden) draw(); });
+        document.body.appendChild(ap); document.body.appendChild(ab);
+      }
       /* owner spectate (spy.js): only sends pictures while the owner is watching this player */
       var sp = document.createElement('script'); sp.src = HOME + 'spy.js?v=28';
       sp.onload = function () {
