@@ -327,6 +327,7 @@ const renderShop=()=>{const bk=bankOf(),k=skinsOf();$('bank').textContent='💎 
     const nm=document.createElement('b');nm.textContent=sk.n;const st=document.createElement('span');st.textContent=k.on===sk.id?'Wearing':own?'Tap to wear':'💎 '+sk.c;
     if(!own&&bk<sk.c)b.disabled=true;b.append(im,nm,st);
     b.addEventListener('click',()=>{const k2=skinsOf();if(!k2.own.includes(sk.id)){if(bankOf()<sk.c)return;addBank(-sk.c);k2.own.push(sk.id);SFX.power()}k2.on=sk.id;setSkins(k2);renderShop()});box.append(b)}};
+IMG.ember.addEventListener('load',()=>{if(!$('sShop').hidden)renderShop()});
 const openShop=from=>{if(!who){$('ne').textContent='Type your name first, so your gems are saved.';return}shopBack=from;$('sName').hidden=true;$('sOver').hidden=true;$('sShop').hidden=false;renderShop()};
 $('shop1').addEventListener('click',()=>{const n=$('ni').value.trim().replace(/\s+/g,' ');if(n&&!HN){const m=Object.keys(getBest()).find(x=>x.toLowerCase()===n.toLowerCase());who=m||n}openShop('name')});
 $('shop2').addEventListener('click',()=>openShop('over'));
