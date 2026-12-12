@@ -100,7 +100,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
         <p>Gems you collect are saved here. Buy a new look for your ember!</p>
         <div class="skins" id="skins"></div>
         <button class="go" id="shopX" type="button">Back</button>
-        <p class="keys" style="margin:0;opacity:.6">Skins version 4</p>
+        <p class="keys" style="margin:0;opacity:.6">Skins version 5</p>
       </div>
     </div>
 
@@ -142,11 +142,15 @@ const SKINS=[{id:'ember',n:'Ember',c:0,m:null},{id:'ice',n:'Ice Flame',c:30,m:['
 /* full-colour skins: repaint the ember picture with each skin's colours (dark, middle, light) */
 const SKC={};
 const hsl=(h,S,L)=>{S/=100;L/=100;const f=n=>{const k=(n+h/30)%12,a=S*Math.min(L,1-L);return Math.round(255*(L-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
-const RBN=12,rbSkin=i=>{const h=i*360/RBN;return{id:'rb'+i,m:[hsl(h,90,16),hsl(h,95,52),hsl(h,100,88)]}};
-const skinCanvas=sk=>{if(sk.rb&&ok(IMG.ember))return skinCanvas(rbSkin(Math.floor((performance.now()/120)%RBN)));if(!sk.m||!ok(IMG.ember))return IMG.ember;if(SKC[sk.id])return SKC[sk.id];
+const RBN=12,rbSkin=i=>({id:'rb'+i,band:i*360/RBN});
+const skinCanvas=sk=>{if(sk.rb&&ok(IMG.ember))return skinCanvas(rbSkin(Math.floor((performance.now()/120)%RBN)));if((!sk.m&&sk.band===undefined)||!ok(IMG.ember))return IMG.ember;if(SKC[sk.id])return SKC[sk.id];
   const im=IMG.ember,c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
-  const d=g.getImageData(0,0,c.width,c.height),a=d.data,hx=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),M=sk.m.map(hx);
+  const d=g.getImageData(0,0,c.width,c.height),a=d.data,hx=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),M=(sk.m||[]).map(hx);
   let lo=1,hi=0;for(let k=0;k<a.length;k+=4)if(a[k+3]>40){const l=(a[k]*.3+a[k+1]*.59+a[k+2]*.11)/255;if(l<lo)lo=l;if(l>hi)hi=l}
+  const W=c.width,Hh=c.height;
+  if(sk.band!==undefined){for(let k=0;k<a.length;k+=4){if(!a[k+3])continue;let t=((a[k]*.3+a[k+1]*.59+a[k+2]*.11)/255-lo)/Math.max(.01,hi-lo);t=Math.max(0,Math.min(1,t));
+    const y=(k/4/W|0)/Hh,col=hsl(((1-y)*300+sk.band)%360,95,14+74*t);for(let q=0;q<3;q++)a[k+q]=parseInt(col.slice(1+q*2,3+q*2),16)}
+    g.putImageData(d,0,0);return SKC[sk.id]=c}
   for(let k=0;k<a.length;k+=4){if(!a[k+3])continue;let t=((a[k]*.3+a[k+1]*.59+a[k+2]*.11)/255-lo)/Math.max(.01,hi-lo);t=Math.max(0,Math.min(1,t));
     const [A,B,u]=t<.5?[M[0],M[1],t*2]:[M[1],M[2],(t-.5)*2];for(let q=0;q<3;q++)a[k+q]=A[q]+(B[q]-A[q])*u}
   g.putImageData(d,0,0);return SKC[sk.id]=c};
