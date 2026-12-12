@@ -60,6 +60,12 @@ h2{font:400 28px/1.15 "Special Elite",monospace;margin:0 0 8px;color:var(--lamp)
 .center{text-align:center}
 .big{font-size:64px;line-height:1}
 .toggles{display:flex;gap:8px;justify-content:center;margin-top:22px}
+#joy{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(15,20,36,.45);border:2px solid rgba(255,255,255,.25);z-index:3;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:rgba(255,207,107,.9);box-shadow:0 4px 12px rgba(0,0,0,.4);pointer-events:none}
+#eBtn{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));min-height:70px;max-width:min(54vw,300px);padding:6px 16px 6px 8px;border:0;border-radius:20px;background:var(--lamp);color:#241a08;font-weight:900;font-size:16px;line-height:1.2;z-index:3;display:flex;gap:10px;align-items:center;text-align:start;box-shadow:0 6px 0 #9a7428}
+#eBtn.acc{background:var(--red);color:#fff;box-shadow:0 6px 0 #8a2420}
+#eBtn kbd{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#241a08;color:var(--lamp);font:900 24px Nunito,sans-serif}
+#eBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #9a7428}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font:400 22px "Special Elite",monospace;color:var(--lamp);text-align:center;padding:20px}
 </style>
 </head>
@@ -73,6 +79,8 @@ h2{font:400 28px/1.15 "Special Elite",monospace;margin:0 0 8px;color:var(--lamp)
   <button class="chip red" id="bAcc" type="button">👉 Who?</button>
 </div>
 <div class="mode" id="mode" hidden></div>
+<div id="joy" hidden aria-hidden="true"><i id="joyK"></i></div>
+<button id="eBtn" type="button" hidden><kbd>E</kbd><span id="eTxt"></span></button>
 <div class="talk" id="talk" hidden role="dialog" aria-live="polite"><div class="face" id="tFace"></div><div><b id="tName"></b> <small id="tRole"></small><p id="tText"></p><span class="more" id="tMore"></span></div></div>
 <div class="screen" id="sHome"><div class="wrap" id="home"></div></div>
 <div class="screen" id="sNotes" hidden><div class="wrap" id="notes"></div></div>
@@ -242,9 +250,11 @@ function person(L){
     const wl=part(b,SPH,'#e04a3a',.12,.28,.08,-.28,.35,-.02),wr=part(b,SPH,'#3d7bff',.12,.28,.08,.28,.35,-.02);
     const tail=part(b,BOX,'#e04a3a',.12,.45,.05,0,.05,-.25);tail.rotation.x=.5;
     Object.assign(g.userData,{head:b,mouth:beak,bird:1,wings:[wl,wr]});return g}
-  for(const x of [-.14,.14]){part(inner,BOX,L.pants,.22,.8,.24,x,.4,0);part(inner,BOX,'#2a2018',.24,.1,.32,x,.05,.04)}
+  const legs=[];for(const x of [-.14,.14]){const lg=new THREE.Group();lg.position.set(x,.8,0);inner.add(lg);legs.push(lg);
+    part(lg,BOX,L.pants,.22,.8,.24,0,-.4,0);part(lg,BOX,'#2a2018',.24,.1,.32,0,-.75,.04);
+    if(L.stripes)for(let i=0;i<3;i++)part(lg,BOX,'#ffffff',.25,.025,.33,0,-.74+i*.035,.04)}
   part(inner,BOX,L.shirt,.62,.72,.34,0,1.15,0);
-  if(L.stripes)for(const x of [-.14,.14])for(let i=0;i<3;i++)part(inner,BOX,'#ffffff',.25,.025,.33,x,.06+i*.035,.04);
+  if(L.coat){part(inner,BOX,L.shirt,.66,.5,.38,0,.68,0);part(inner,BOX,'#f3e8cf',.14,.4,.02,0,1.3,.18);part(inner,BOX,'#3a2a1a',.64,.07,.37,0,.95,0)}
   if(L.apron)part(inner,BOX,'#ffffff',.48,.62,.02,0,1.05,.18);
   if(L.bow)part(inner,BOX,'#c02a2a',.16,.08,.04,0,1.47,.18);
   const arms=[];for(const x of [-.4,.4]){const a=new THREE.Group();a.position.set(x,1.45,0);inner.add(a);part(a,BOX,L.shirt,.18,.62,.2,0,-.28,0);part(a,SPH,L.skin,.1,.1,.1,0,-.62,0);arms.push(a)}
@@ -258,8 +268,9 @@ function person(L){
   else if(L.hat==='police'){part(head,CYL,L.hatc,.33,.14,.33,0,.38,0);part(head,BOX,'#111',.3,.03,.22,0,.31,.27);part(head,SPH,'#ffd23f',.05,.05,.02,0,.39,.32)}
   else if(L.hat==='bun'){part(head,SPH,L.hair,.15,.15,.15,0,.45,-.12)}
   else if(L.hat==='pony'){part(head,SPH,L.hair,.1,.28,.1,0,.08,-.32)}
+  else if(L.hat==='fedora'){part(head,CYL,L.hatc,.42,.03,.42,0,.33,0);part(head,CYL,L.hatc,.25,.2,.25,0,.44,0);part(head,CYL,'#2a1a0a',.255,.05,.255,0,.37,0)}
   else if(L.hat==='bell'){part(head,CYL,L.hatc,.2,.16,.2,0,.42,0);part(head,CYL,'#ffd23f',.21,.03,.21,0,.36,0)}
-  Object.assign(g.userData,{head,mouth,arms});return g}
+  Object.assign(g.userData,{head,mouth,arms,legs});return g}
 /* ---------- floating name tags ---------- */
 function label(text,w,who){const c=document.createElement('canvas');c.width=512;c.height=128;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.renderOrder=5;sp.scale.set(w,w/4,1);sp.userData.w=w;
@@ -269,12 +280,15 @@ function label(text,w,who){const c=document.createElement('canvas');c.width=512;
   sp.userData.draw(text);return sp}
 
 /* ================= build one case ================= */
-let room=null,C=null,found=[],tries=0,picks=[],people=[],placesG=[],mode='look',talker=null;
+let room=null,C=null,found=[],tries=0,picks=[],people=[],placesG=[],mode='look',talker=null,floorM=null,me=null,goal=null,walkT=0;
+const ME={skin:'#f1c7a0',shirt:'#a8844e',pants:'#3a3a44',hair:'#4a2a1a',hat:'fedora',hatc:'#5a4630',coat:1};
 function build(ci){
   if(room){scene.remove(room);room.traverse(o=>{if(o.material&&o.material.map)o.material.map.dispose()})}
   C=CASES[ci];found=[];tries=0;picks=[];people=[];placesG=[];mode='look';$('mode').hidden=true;$('bAcc').textContent='👉 Who?';
   room=new THREE.Group();scene.add(room);const R=C.room;
-  part(room,BOX,R.floor,11,.2,9,0,-.1,-1).castShadow=false;
+  floorM=part(room,BOX,R.floor,11,.2,9,0,-.1,-1);floorM.castShadow=false;
+  const fr=part(room,BOX,new THREE.MeshLambertMaterial({color:R.floor}),11,.2,8,0,-.12,7.5);fr.castShadow=false;fr.material.color.multiplyScalar(.7);
+  part(room,BOX,'#5a4434',11,.06,.12,0,.0,3.5).castShadow=false;
   part(room,BOX,R.wall,11,4,.25,0,2,-5.5).castShadow=false;
   part(room,BOX,R.wall2,.25,4,9,-5.5,2,-1).castShadow=false;
   part(room,BOX,'#5a4434',11,.22,.1,0,.11,-5.35).castShadow=false;
@@ -286,10 +300,11 @@ function build(ci){
     const tall=['ladder','cabinet','locker','cage','window'].includes(p.k);
     const lb=label(p.em+' '+p.n,LW*1.25);lb.position.set(x,tall?3.4:2.7,z+.3);room.add(lb);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.85,1.05,32),new THREE.MeshBasicMaterial({color:'#ffcf6b',transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.03,z+.4);room.add(ring);
-    const info={type:'place',i,g,lb,ring,by:lb.position.y};g.traverse(o=>{if(o.isMesh){picks.push(o);o.userData.pick=info}});lb.userData.pick=info;picks.push(lb);placesG.push(info)});
+    const info={type:'place',i,g,lb,ring,by:lb.position.y,x,z,r:ry?.75:.95};g.traverse(o=>{if(o.isMesh){picks.push(o);o.userData.pick=info}});lb.userData.pick=info;picks.push(lb);placesG.push(info)});
   C.sus.forEach((s,i)=>{const g=person(s.look),x=(i-1)*2.3;g.position.set(x,0,1.8);room.add(g);
     const lb=label(s.n,LW,1);lb.position.set(x,s.look.bird?2.75:s.look.kid?2.15:s.look.big?2.75:2.6,1.8);room.add(lb);
-    const info={type:'sus',i,g,lb};g.traverse(o=>{if(o.isMesh){picks.push(o);o.userData.pick=info}});lb.userData.pick=info;picks.push(lb);people.push(info)});
+    const info={type:'sus',i,g,lb,x,z:1.8,r:.45};g.traverse(o=>{if(o.isMesh){picks.push(o);o.userData.pick=info}});lb.userData.pick=info;picks.push(lb);people.push(info)});
+  me=person(ME);me.position.set(0,0,3);me.rotation.y=Math.PI;room.add(me);goal=null;
   overview();yaw=camGoal.yaw;pitch=camGoal.pitch;dist=camGoal.dist;look.copy(camGoal.look);
   $('bTitle').textContent=C.em+' '+C.t;$('nClues').textContent='0';
 }
@@ -298,26 +313,57 @@ let yaw=0,pitch=.42,dist=13.5,focus=null;const look=new THREE.Vector3();
 const camGoal={yaw:0,pitch:.42,dist:13.5,look:new THREE.Vector3(0,1.2,-1.2)};
 const tall=()=>camera.aspect<.9;
 /* fit the whole room across the screen, also on a tall phone */
-function baseDist(){const h=Math.tan(camera.fov*Math.PI/360)*camera.aspect;return Math.max(10.5,Math.min(26,6.6/h))}
-function overview(){focus=null;camGoal.yaw=0;camGoal.pitch=tall()?.78:.5;camGoal.dist=baseDist();camGoal.look.set(0,.8,-1.2)}
+function baseDist(){return tall()?12.5:12}
+function overview(){focus=null;camGoal.yaw=0;camGoal.pitch=tall()?.92:.8;camGoal.dist=baseDist();if(me)camGoal.look.set(me.position.x*(tall()?.8:.5),.8,Math.min(1.2,me.position.z-.6));else camGoal.look.set(0,.8,-1.2)}
 function placeCam(dt){const k=1-Math.exp(-dt*4);
-  if(focus){camGoal.look.copy(focus.p);camGoal.dist=focus.d;camGoal.yaw=focus.yaw;camGoal.pitch=focus.pitch}
+  if(focus){camGoal.look.copy(focus.p);camGoal.dist=focus.d;camGoal.yaw=focus.yaw;camGoal.pitch=focus.pitch}else overview();
   yaw+=(camGoal.yaw-yaw)*k;pitch+=(camGoal.pitch-pitch)*k;dist+=(camGoal.dist-dist)*k;look.lerp(camGoal.look,k);
   const d=dist;
   camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*d,look.y+Math.sin(pitch)*d,look.z+Math.cos(yaw)*Math.cos(pitch)*d);camera.lookAt(look)}
-let drag=null;
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:camGoal.yaw,pitch:camGoal.pitch,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));
-  if(drag.moved>10){if(focus){focus=null;camGoal.dist=baseDist();camGoal.look.set(0,.8,-1.2)}camGoal.yaw=Math.max(-1,Math.min(1,drag.yaw-dx*.006));camGoal.pitch=Math.max(.12,Math.min(1.1,drag.pitch+dy*.004))}});
-cv.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&d.moved<=10)tap(e.clientX,e.clientY)});
-cv.addEventListener('pointercancel',()=>{drag=null});
-cv.addEventListener('wheel',e=>{camGoal.dist=Math.max(7,Math.min(26,camGoal.dist+e.deltaY*.01))},{passive:true});
+/* ================= walking: keys, joystick, or tap where to go ================= */
+let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',e=>{const d=down;down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)tap(e.clientX,e.clientY)});
 const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
 function tap(x,y){if(!$('talk').hidden){nextLine();return}
   v2.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(v2,camera);
   const hit=ray.intersectObjects(picks,false)[0];const info=hit&&hit.object.userData.pick;
-  if(!info){if(focus)overview();return}
-  if(info.type==='place')searchPlace(info);else talkTo(info)}
+  if(info){if(near(info))act(info);else goal={x:info.x,z:info.z,info,t:0};return}
+  const f=ray.intersectObject(floorM,false)[0];if(f)goal={x:f.point.x,z:f.point.z,t:0}}
+const keys={};const BOUND={x0:-5.05,x1:5.1,z0:-4.95,z1:3.25},MR=.32,REACH=.95;
+const objs=()=>[...placesG,...people];
+const gap=o=>Math.hypot(me.position.x-o.x,me.position.z-o.z)-o.r-MR;
+const near=o=>me&&gap(o)<REACH;
+function nearest(){let b=null,bd=1e9;for(const o of objs()){const d=gap(o);if(d<REACH&&d<bd){bd=d;b=o}}return b}
+function act(o){goal=null;if(!o)return;me.rotation.y=Math.atan2(o.x-me.position.x,o.z-me.position.z);if(o.type==='place')searchPlace(o);else talkTo(o)}
+const busy=()=>!$('talk').hidden||!C||!$('sHome').hidden||!$('sNotes').hidden||!$('sWin').hidden;
+addEventListener('keydown',e=>{if(busy()&&$('talk').hidden)return;const k=e.key.toLowerCase();
+  if(k==='e'||k==='enter'||k===' '){e.preventDefault();if(!$('talk').hidden)nextLine();else act(nearest());return}
+  if(/^(w|a|s|d|arrow(up|down|left|right))$/.test(k)){keys[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()]});
+addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+/* joystick for phones */
+const joy=$('joy'),joyK=$('joyK');let jv={x:0,z:0},jid=null;
+const coarse=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+function joyAt(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),R=r.width/2-14;
+  if(m>R){dx*=R/m;dy*=R/m}joyK.style.transform=`translate(${dx}px,${dy}px)`;jv={x:dx/R,z:dy/R}}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;try{joy.setPointerCapture(jid)}catch(_){}goal=null;joyAt(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyAt(e)});
+const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;jv={x:0,z:0};joyK.style.transform=''};
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+$('eBtn').addEventListener('click',()=>act(nearest()));
+function move(dt){
+  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jv.x,iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.z;
+  if(ix||iz)goal=null;
+  if(goal){const dx=goal.x-me.position.x,dz=goal.z-me.position.z,d=Math.hypot(dx,dz);goal.t+=dt;
+    if(goal.info&&near(goal.info)){act(goal.info);return 0}
+    if(d<.15||goal.t>6){goal=null}else{ix=dx/d;iz=dz/d}}
+  const m=Math.hypot(ix,iz);if(m<.12)return 0;const sp=3.4*Math.min(1,m);ix/=m;iz/=m;
+  const p=me.position;p.x+=ix*sp*dt;p.z+=iz*sp*dt;
+  for(const o of objs()){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),min=o.r+MR;if(d<min&&d>1e-4){p.x=o.x+dx/d*min;p.z=o.z+dz/d*min}}
+  p.x=Math.max(BOUND.x0,Math.min(BOUND.x1,p.x));p.z=Math.max(BOUND.z0,Math.min(BOUND.z1,p.z));
+  const want=Math.atan2(ix,iz);let dr=want-me.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));me.rotation.y+=dr*Math.min(1,dt*12);
+  return Math.min(1,m)}
 
 /* ================= talking ================= */
 let lines=[],cur='',onDone=null,typing=0;
@@ -332,20 +378,21 @@ function nextLine(first){
 $('talk').addEventListener('click',()=>nextLine());
 
 function searchPlace(info){const p=C.places[info.i],wp=new THREE.Vector3();info.g.getWorldPosition(wp);
-  const ry=info.g.rotation.y;focus={p:new THREE.Vector3(wp.x,1.2,wp.z),d:tall()?8.5:6.2,yaw:ry>1?.85:ry<-1?-.85:wp.x*.08,pitch:tall()?.45:.3};
+  focus=mid(wp,tall()?8.5:6.5);
   const isNew=!found.includes(info.i);
   if(isNew){found.push(info.i);tone(880,.12);setTimeout(()=>tone(1175,.15),90);info.lb.userData.draw('✓ '+p.n,true);info.ring.visible=false;$('nClues').textContent=found.length}
   const seq=[[DET,p.c]];
-  if(isNew&&found.length===NEED)seq.push([DET,'That\'s 3 clues! Keep looking if you want, or tap the red Who? button when you think you know who did it.']);
+  if(isNew&&found.length===NEED)seq.push([DET,'That\'s 3 clues! Keep looking if you want, or press the red Who? button when you think you know who did it.']);
   if(isNew&&found.length===C.places.length)seq.push([DET,'We searched everywhere! Now think: whose story doesn\'t match the clues?']);
   speak(seq)}
+function mid(wp,d){return {p:new THREE.Vector3((wp.x+me.position.x)/2,1.1,(wp.z+me.position.z)/2),d,yaw:0,pitch:tall()?.75:.55}}
 function talkTo(info){if(mode==='accuse'){accuse(info);return}
   const s=C.sus[info.i],wp=new THREE.Vector3();info.g.getWorldPosition(wp);
-  focus={p:new THREE.Vector3(wp.x,1.3,wp.z),d:tall()?6.5:5,yaw:wp.x*.08,pitch:.2};
+  focus=mid(wp,tall()?7.5:5.8);
   speak([[s,s.s,info]])}
 
 /* ================= pointing at who did it ================= */
-function setMode(m){mode=m;$('mode').hidden=m!=='accuse';$('mode').textContent='👉 Tap the one who did it';$('bAcc').textContent=m==='accuse'?'✕ Cancel':'👉 Who?'}
+function setMode(m){mode=m;$('mode').hidden=m!=='accuse';$('mode').textContent='👉 Go to the one who did it and press E';$('bAcc').textContent=m==='accuse'?'✕ Cancel':'👉 Who?'}
 $('bAcc').addEventListener('click',()=>{if(!C)return;
   if(mode==='accuse'){setMode('look');return}
   if(found.length<NEED){speak([[DET,'We need more clues first. Search at least '+NEED+' places. We have '+found.length+' so far.']]);return}
@@ -353,7 +400,7 @@ $('bAcc').addEventListener('click',()=>{if(!C)return;
 function accuse(info){setMode('look');const s=C.sus[info.i];
   if(info.i===C.who){const st=Math.max(1,3-tries);S.stars[C.id]=Math.max(S.stars[C.id]||0,st);saveS();
     tone(523,.15);setTimeout(()=>tone(659,.15),120);setTimeout(()=>tone(784,.3),240);
-    const wp=new THREE.Vector3();info.g.getWorldPosition(wp);focus={p:new THREE.Vector3(wp.x,1.3,wp.z),d:tall()?6:4.6,yaw:wp.x*.08,pitch:.16};info.caught=1;
+    const wp=new THREE.Vector3();info.g.getWorldPosition(wp);focus=mid(wp,tall()?7:5.4);info.caught=1;
     speak([[DET,'It was '+s.n+'! '+s.n+', what do you have to say?'],[s,C.confess,info],[DET,C.why]],()=>winScreen(st))}
   else{tries++;tone(180,.35,'sawtooth',.05);
     speak([[s,s.look.bird?'Squawk! Not Captain! Squawk!':'What? It wasn\'t me! Check the clues again.',info],[DET,'Hmm, the clues don\'t fit '+s.n+'. Let\'s think again.']],overview)}}
@@ -362,14 +409,14 @@ function accuse(info){setMode('look');const s=C.sus[info.i];
 function show(id){for(const x of ['sHome','sNotes','sWin'])$(x).hidden=x!==id;$('bar').hidden=!!id;if(id){quiet();$('talk').hidden=true;lines=[];onDone=null}}
 function home(){C=null;show('sHome');setMode('look');
   const total=CASES.reduce((t,c)=>t+(S.stars[c.id]||0),0);
-  $('home').innerHTML=`<h1>🔍 Mystery Detective</h1><p class="sub">${nm?esc(nm)+', five':'Five'} mysteries in 3D. Look around each crime scene, tap places to find clues, and tap people to hear their side of the story. <b style="color:var(--lamp)">${total} / 15 ★</b></p>
+  $('home').innerHTML=`<h1>🔍 Mystery Detective</h1><p class="sub">${nm?esc(nm)+', five':'Five'} mysteries in 3D. You are the detective: walk around each crime scene, press E to search for clues, and talk to people to hear their side of the story. <b style="color:var(--lamp)">${total} / 15 ★</b></p>
   <div class="files">${CASES.map((c,i)=>{const st=S.stars[c.id]||0,open=i===0||S.stars[CASES[i-1].id];
     return `<button class="file" type="button" data-case="${i}" ${open?'':'disabled'}><span class="em">${open?c.em:'🔒'}</span><span><small>CASE #${i+1}</small><b>${esc(c.t)}</b>${open?'':'<small>Solve the case before it to open</small>'}</span>${st?`<span class="st stars">${starStr(st)}</span>`:''}</button>`}).join('')}</div>
   <div class="toggles"><button class="chip" type="button" id="hVoice">${S.voice?'🔊 Voices on':'🔇 Voices off'}</button></div>
   ${TTS?'':'<p class="sub" style="margin-top:10px;text-align:center">Your browser can\'t read the lines out loud, so just read them.</p>'}`;
   $('sHome').scrollTop=0}
 function openCase(i){build(i);show(null);const c=CASES[i];
-  setTimeout(()=>{if(C===c)speak([[DET,'Hi'+(nm?' '+nm:'')+', I\'m Detective Ada. '+c.story],[DET,'Tap the glowing places to search for clues, and tap the people to hear what they say. Drag to look around.']])},500)}
+  setTimeout(()=>{if(C===c)speak([[DET,'Hi'+(nm?' '+nm:'')+', I\'m Detective Ada. '+c.story],[DET,(coarse?'Walk with the joystick. ':'Walk with W A S D or the arrow keys. ')+'Go close to a glowing place or a person and press E to search or talk. You can also just tap something to walk there.']])},500)}
 function notes(){show('sNotes');$('notes').innerHTML=`<button class="chip" type="button" id="nBack">← Back to the scene</button><h2 style="margin-top:16px">📓 ${esc(C.t)}</h2>
   <div class="paper"><p>${esc(C.story)}</p></div><h2 style="font-size:22px">Clues (${found.length})</h2>
   ${found.length?found.map(i=>`<div class="clue"><span class="em">${C.places[i].em}</span><span><b>${esc(C.places[i].n)}:</b> ${esc(C.places[i].c)}</span></div>`).join(''):'<p class="sub">No clues yet. Tap the glowing places!</p>'}
@@ -392,14 +439,24 @@ syncVoice();
 let last=performance.now(),time=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
   if(!C||!$('sHome').hidden||!$('sWin').hidden||!$('sNotes').hidden)return;
+  const talking=!$('talk').hidden;
+  const mv=talking?0:move(dt);walkT+=dt*mv*9;
+  const mu=me.userData;mu.legs.forEach((l,k)=>l.rotation.x=mv?Math.sin(walkT+k*Math.PI)*.7:l.rotation.x*.8);
+  mu.arms.forEach((a,k)=>a.rotation.x=mv?Math.sin(walkT+k*Math.PI+Math.PI)*.6:a.rotation.x*.8);
+  me.children[0].position.y=mv?Math.abs(Math.sin(walkT))*.06:0;
+  if(mv&&focus)focus=null;
+  const nb=talking?null:nearest();
+  $('joy').hidden=talking||!coarse;$('eBtn').hidden=!nb;
+  if(nb){const acc=mode==='accuse'&&nb.type==='sus',t=nb.type==='place'?'🔍 Search '+C.places[nb.i].n:acc?'👉 It was you, '+C.sus[nb.i].n+'!':'💬 Talk to '+C.sus[nb.i].n;
+    if($('eTxt').textContent!==t)$('eTxt').textContent=t;$('eBtn').classList.toggle('acc',acc)}
   placeCam(dt);
   for(const p of placesG){if(p.ring.visible){p.ring.scale.setScalar(1+Math.sin(time*3+p.i)*.08);p.ring.material.opacity=.55+Math.sin(time*3+p.i)*.3}p.lb.position.y=p.by+Math.sin(time*2+p.i)*.06}
-  const ls=focus?.62:1;for(const o of [...placesG,...people])o.lb.scale.set(o.lb.userData.w*ls,o.lb.userData.w*ls/4,1);
+  const ls=focus?.62:1;for(const o of [...placesG,...people]){const k=ls*(o===nb?1.25:1);o.lb.scale.set(o.lb.userData.w*k,o.lb.userData.w*k/4,1)}
   const speaking=!$('talk').hidden&&talker;
   for(const p of people){const g=p.g,u=g.userData,isT=speaking===p;
-    const face=Math.atan2(camera.position.x-g.position.x,camera.position.z-g.position.z);
-    const want=isT||mode==='accuse'||p.caught?face:Math.sin(time*.4+p.i*2)*.3;
-    g.rotation.y+=(want-g.rotation.y)*Math.min(1,dt*5);
+    const face=Math.atan2(me.position.x-g.position.x,me.position.z-g.position.z);
+    const want=isT||p===nb||gap(p)<2.5||mode==='accuse'||p.caught?face:Math.sin(time*.4+p.i*2)*.3;
+    let dr=want-g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));g.rotation.y+=dr*Math.min(1,dt*5);
     g.children[0].position.y=Math.sin(time*2+p.i)*.015+(isT?Math.abs(Math.sin(time*9))*.025:0)+(p.caught&&!isT?Math.abs(Math.sin(time*6))*.08:0)+(mode==='accuse'?Math.abs(Math.sin(time*4+p.i))*.05:0);
     if(u.mouth&&!u.bird)u.mouth.scale.y=.03*(isT?1+Math.abs(Math.sin(time*14))*3.5:1);
     if(u.bird&&isT)u.mouth.rotation.z=Math.sin(time*20)*.3;
@@ -409,7 +466,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   renderer.render(scene,camera)}
 requestAnimationFrame(loop);
 home();$('loading').hidden=true;
-window.__md={CASES,get found(){return found},get mode(){return mode},openCase,tapPlace:i=>searchPlace(placesG[i]),tapSus:i=>talkTo(people[i]),next:()=>nextLine(),acc:()=>$('bAcc').click()};
+window.__md={get me(){return me},get near(){return nearest()},CASES,get found(){return found},get mode(){return mode},openCase,tapPlace:i=>searchPlace(placesG[i]),tapSus:i=>talkTo(people[i]),next:()=>nextLine(),acc:()=>$('bAcc').click()};
 }
 </script>
 <script src="../../play.js?v=31" data-game="mystery-detective" data-pos="tr" data-top="64px" defer></script>
