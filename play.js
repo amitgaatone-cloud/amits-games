@@ -59,11 +59,7 @@
           seenFx = d.fxAt;
           loadFx().then(function () { if (window.agLive) window.agLive.fx(d.fx, { emoji: d.emoji, here: false }); });
         }
-        var seen = 0; try { seen = +localStorage.getItem('ag:popSeen') || 0; } catch (e) {}
-        if (d.msg && d.msgAt > seen && Date.now() - d.msgAt < 6 * 3600 * 1000) {
-          try { localStorage.setItem('ag:popSeen', String(d.msgAt)); } catch (e) {}
-          loadFx().then(function () { if (window.agLive) window.agLive.popup(d.msg); });
-        }
+        if (d.msg || document.getElementById('agPop')) loadFx().then(function () { if (window.agLive) window.agLive.announce(d.msg, d.msgAt); });
       }, function () {});
     });
   }).catch(function (e) { console.warn('playing-now signal off:', e); });

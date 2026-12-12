@@ -1,15 +1,17 @@
 /* Live "admin abuse" effects and announcements, shared by the website and every game.
    window.agLive.fx(name, {emoji, here})  name: confetti | snow | emoji | disco | flip | shake
-   window.agLive.popup(text)              a short message box at the top of the screen
+   window.agLive.announce(text, at)       the owner's message, on top of the screen until closed
    disco, flip and shake change the whole page, so games skip them (here=false). */
 (function () {
   if (window.agLive) return;
   var DUR = 8000;
   var css = document.createElement('style');
   css.textContent =
-    '#agFx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483100}' +
-    '#agPop{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:2147483200;max-width:min(92vw,560px);padding:12px 18px;border-radius:16px;background:#ff5a36;color:#140806;font:700 16px/1.35 Cinzel,"Times New Roman",serif;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.2,1.4,.4,1);text-align:center;white-space:pre-wrap;word-break:break-word;pointer-events:auto;cursor:pointer}' +
-    '#agPop.on{transform:translate(-50%,0)}' +
+    '#agFx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483646}' +
+    '#agPop{all:initial;position:fixed!important;left:50%!important;top:calc(10px + env(safe-area-inset-top))!important;transform:translate(-50%,-160%);z-index:2147483647!important;display:flex!important;align-items:center!important;gap:12px!important;box-sizing:border-box!important;width:max-content!important;max-width:min(94vw,600px)!important;padding:10px 10px 10px 18px!important;border-radius:16px!important;background:#ff5a36!important;color:#140806!important;opacity:1!important;filter:none!important;font:700 16px/1.35 Cinzel,"Times New Roman",serif!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important;transition:transform .45s cubic-bezier(.2,1.4,.4,1)!important;pointer-events:auto!important;visibility:visible!important}' +
+    '#agPop.on{transform:translate(-50%,0)!important}' +
+    '#agPop span{all:initial;flex:1!important;color:#140806!important;-webkit-text-fill-color:#140806!important;background:none!important;text-shadow:none!important;font:700 16px/1.35 Cinzel,"Times New Roman",serif!important;white-space:pre-wrap!important;word-break:break-word!important}' +
+    '#agPop button{all:initial;flex:none!important;display:grid!important;place-items:center!important;min-width:40px!important;min-height:40px!important;border-radius:10px!important;background:rgba(0,0,0,.15)!important;color:#140806!important;-webkit-text-fill-color:#140806!important;font:700 20px/1 sans-serif!important;cursor:pointer!important;text-shadow:none!important}' +
     '@keyframes agDisco{0%{filter:hue-rotate(0deg) saturate(1.6)}100%{filter:hue-rotate(360deg) saturate(1.6)}}' +
     'html.agDisco body{animation:agDisco 1.2s linear infinite}' +
     'html.agFlip body{transform:rotate(180deg);transition:transform .8s}' +
@@ -66,7 +68,23 @@
       if (cls === 'agFlip') { html.classList.add('agFlipBack'); setTimeout(function () { html.classList.remove('agFlipBack'); }, 900); }
     }, cls === 'agShake' ? 3000 : DUR);
   }
-  var popTimer = 0;
+  var popAt = '';
+  function pop() {
+    var el = document.getElementById('agPop');
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'agPop'; el.setAttribute('role', 'status');
+    var t = document.createElement('span'), x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×';
+    x.setAttribute('aria-label', document.documentElement.lang === 'he' ? 'סגירה' : 'Close');
+    x.addEventListener('pointerdown', function (e) { e.stopPropagation(); }, true);
+    x.addEventListener('click', function (e) {
+      e.stopPropagation();
+      try { localStorage.setItem('ag:anncClosed', popAt); } catch (_) {}
+      el.classList.remove('on');
+    });
+    el.appendChild(t); el.appendChild(x); document.body.appendChild(el);
+    return el;
+  }
   window.agLive = {
     fx: function (name, o) {
       o = o || {};
@@ -79,14 +97,15 @@
       until = Date.now() + DUR;
       if (!raf) raf = requestAnimationFrame(frame);
     },
-    popup: function (text, ms) {
-      if (!document.body || !text) return;
+    /* the owner's announcement: stays at the top of the screen until the player closes it (closing works for that message everywhere) */
+    announce: function (text, at) {
+      if (!document.body) return;
+      var closed = ''; try { closed = localStorage.getItem('ag:anncClosed') || ''; } catch (e) {}
       var el = document.getElementById('agPop');
-      if (!el) { el = document.createElement('div'); el.id = 'agPop'; el.setAttribute('role', 'status'); el.onclick = function () { el.classList.remove('on'); }; document.body.appendChild(el); }
-      el.textContent = '📢 ' + text;
+      if (!text || String(at) === closed) { if (el) el.classList.remove('on'); return; }
+      el = pop(); popAt = String(at);
+      el.firstChild.textContent = '📢 ' + text;
       requestAnimationFrame(function () { el.classList.add('on'); });
-      clearTimeout(popTimer);
-      popTimer = setTimeout(function () { el.classList.remove('on'); }, ms || 9000);
     }
   };
 })();

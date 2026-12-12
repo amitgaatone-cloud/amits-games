@@ -36,10 +36,6 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .hero h1 span{display:block;font-size:.42em;color:var(--dim);margin-top:10px}
 .lead{font-size:19px;max-width:34ch;margin:0 0 18px}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
-.annc{display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);background:var(--acc);color:#140806;font:700 16px/1.4 Cinzel,'Times New Roman',serif}
-.annc[hidden]{display:none}
-.annc span{flex:1;white-space:pre-wrap;word-break:break-word}
-.annc button{flex:none;min-width:40px;min-height:40px;border:0;border-radius:10px;background:rgba(0,0,0,.15);color:inherit;font:700 20px/1 sans-serif;cursor:pointer}
 .lv textarea,.lv input{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;max-width:520px}
 .lv textarea{min-height:80px;resize:vertical;display:block;margin:8px 0}
 .lv .btns{margin:8px 0}
@@ -219,7 +215,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='22';
+window.SITE_VER='23';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -238,7 +234,6 @@ window.SITE_VER='22';
     <button class="btn main fbbtn" type="button" data-fb="">Feedback</button>
   </div>
 </nav>
-<div class="annc" id="annc" hidden role="status"><span id="anncT"></span><button type="button" id="anncX" aria-label="Close">×</button></div>
 
 <header class="band hero" id="top">
   <div class="wrap">
@@ -715,10 +710,7 @@ let ready=false,bans={},players=[],ownerMe=false;
       if(me)db.doc('feedback/'+me).onSnapshot(sn=>{const its=sn.exists?((sn.data()||{}).items||[]):[];drawMine(its)},()=>{});
       /* live: announcement strip + admin abuse effects */
       let liveDoc={},seenFx=Date.now()-20000;
-      const annc=document.getElementById('annc'),anncT=document.getElementById('anncT');
-      const drawAnnc=()=>{let closed='';try{closed=localStorage.getItem('ag:anncClosed')||''}catch(e){}
-        const d=liveDoc;if(d.msg&&String(d.msgAt)!==closed){anncT.textContent='📢 '+d.msg;annc.hidden=false}else annc.hidden=true};
-      document.getElementById('anncX').addEventListener('click',()=>{try{localStorage.setItem('ag:anncClosed',String(liveDoc.msgAt||''))}catch(e){}annc.hidden=true});
+      const drawAnnc=()=>{if(window.agLive)window.agLive.announce(liveDoc.msg,liveDoc.msgAt);else addEventListener('load',drawAnnc,{once:true})};
       db.doc('live/main').onSnapshot(sn=>{liveDoc=sn.exists?(sn.data()||{}):{};drawAnnc();
         const d=liveDoc;if(d.fx&&d.fxAt>seenFx&&Date.now()-d.fxAt<20000){seenFx=d.fxAt;window.agLive&&window.agLive.fx(d.fx,{emoji:d.emoji})}},()=>{});
       window.__liveSet=patch=>db.doc('live/main').set(Object.assign({msg:'',msgAt:0,fx:'',fxAt:0,emoji:'😂'},liveDoc,patch));
