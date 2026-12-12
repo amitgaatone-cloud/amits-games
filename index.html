@@ -40,6 +40,10 @@ nav ul a:hover,nav ul a:focus-visible{color:var(--ink);background:var(--bg3)}
 .lv textarea{min-height:80px;resize:vertical;display:block;margin:8px 0}
 .lv .btns{margin:8px 0}
 .lv label{display:grid;gap:6px;font-weight:700;font-size:15px;max-width:240px;margin-top:6px}
+.sphead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:14px 0 6px}.sphead small{color:var(--dim, #9a958c)}
+.spbox{display:grid;place-items:center;min-height:180px;max-width:380px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
+.spbox img{display:block;width:100%;height:auto}.spbox img:not([src]){display:none}
+.pl .on{color:#3ddc97}
 .lv .gift{display:flex;flex-wrap:wrap;gap:4px 14px}.lv .gift label{flex:1 1 150px}
 .lv select{font:16px Cinzel,'Times New Roman',serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:500 16px Cinzel,'Times New Roman',serif;text-decoration:none;cursor:pointer}
@@ -217,7 +221,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='25';
+window.SITE_VER='26';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -282,6 +286,10 @@ window.SITE_VER='25';
         <div class="gift"><label for="gfG">Game<select id="gfG"></select></label><label for="gfK">Gift<select id="gfK"></select></label><label for="gfN">How much<input id="gfN" type="number" inputmode="numeric" min="1" max="1000000000" value="300"></label></div>
         <div class="btns"><button class="btn main" type="button" id="gfGo">🎁 Give to everyone</button></div>
         <p class="msg" id="lvOut" aria-live="polite"></p></div>
+      <div class="lv" id="spWrap"><h3 style="font-size:22px;margin-top:28px">👁 Spectate a player</h3><p class="msg">Search a name and tap Watch to see their screen live. While you watch, they see a small "👁 The owner is watching" sign.</p>
+        <input class="search plist-q" id="spQ" type="search" placeholder="Search a player's name" aria-label="Search a player to spectate" autocomplete="off">
+        <div class="plist" id="spList"></div>
+        <div id="spView" hidden><p class="sphead"><b id="spName"></b><small id="spSt" aria-live="polite"></small></p><div class="spbox"><img id="spImg" alt="The player's screen"></div><div class="btns"><button class="btn main" type="button" id="spStop">Stop watching</button></div></div></div>
       <div id="inboxWrap"><h3 style="font-size:22px;margin-top:28px">Feedback inbox</h3><p class="msg">Only you can see this.</p><div class="inbox" id="inbox"></div><h3 style="font-size:22px;margin-top:28px"><button type="button" class="fold" id="pFold" aria-expanded="true" aria-controls="pBody"><span class="arr" aria-hidden="true"><i>▾</i></span> Players</button></h3><div id="pBody"><p class="msg">Everyone who entered a name. Banned players can't use the website.</p><input class="search plist-q" id="qP" type="search" placeholder="Search players" aria-label="Search players" autocomplete="off"><div class="plist" id="plist"></div></div></div>
     </div>
   </section>
@@ -383,7 +391,7 @@ window.claude={use:(()=>{
     const u=auth.currentUser||(await U.signInAnonymously(auth)).user;
     const gmail=x=>x.email||((x.providerData.find(y=>y.providerId==='google.com')||{}).email)||'';
     const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
-    const ref=path=>{const [c,id]=path.split('/');const r=F.doc(store,c,id);return{get:async()=>wrap(await F.getDoc(r)),set:d=>F.setDoc(r,d),onSnapshot:(cb,er)=>F.onSnapshot(r,s=>cb(wrap(s)),er)}};
+    const ref=path=>{const [c,id]=path.split('/');const r=F.doc(store,c,id);return{get:async()=>wrap(await F.getDoc(r)),set:(d,o)=>o?F.setDoc(r,d,o):F.setDoc(r,d),onSnapshot:(cb,er)=>F.onSnapshot(r,s=>cb(wrap(s)),er)}};
     const db={doc:ref,collection:c=>({onSnapshot:(cb,er)=>F.onSnapshot(F.collection(store,c),q=>cb({docs:q.docs.map(wrap)}),er)})};
     const user={
       id:async()=>u.uid,
@@ -695,10 +703,13 @@ let ready=false,bans={},players=[],ownerMe=false;
       const reg=()=>{const n=window.siteName&&window.siteName();if(me&&n&&!ownerMe)db.doc('players/'+me).set({n,at:Date.now()}).catch(()=>{})};
       ownerMe=!!(user&&await user.isOwner());reg();window.addEventListener('sitename',reg);
       if(me&&!ownerMe)db.doc('bans/'+me).onSnapshot(sn=>{const b=sn.exists&&(sn.data()||{}).b===true;document.getElementById('banned').hidden=!b;document.body.style.overflow=b?'hidden':''},()=>{});
+      /* owner spectate: send pictures of this screen only while the owner watches (spy.js) */
+      if(me&&!ownerMe){const sp=document.createElement('script');sp.src='spy.js?v=26';sp.onload=()=>{window.agSpy&&window.agSpy.start({home:'',game:'',he:document.documentElement.lang==='he',
+        listen:cb=>db.doc('spy/'+me).onSnapshot(sn=>cb(sn.exists?(sn.data()||{}):{}),()=>{}),write:o=>db.doc('spy/'+me).set(o,{merge:true})})};document.head.appendChild(sp)}
       const WIN=10*60*1000,WIN_HERE=3*60*1000;let pres=[];
       const winFor=id=>/^https?:/.test((games.find(x=>x.id===id)||{}).u||'')?WIN:WIN_HERE;
       const countLive=()=>{const t=Date.now(),o={};for(const d of pres){const x=d.data()||{};if(x.g&&t-(x.at||0)<winFor(x.g))o[x.g]=(o[x.g]||0)+1}window.__live=o;if(!busy)drawGrid()};
-      db.collection('presence').onSnapshot(q=>{pres=q.docs;countLive()},()=>{});
+      db.collection('presence').onSnapshot(q=>{pres=q.docs;countLive();window.__presOf=id=>{const d=pres.find(x=>x.id===id);return d?(d.data()||{}):null};window.__spDraw&&window.__spDraw()},()=>{});
       setInterval(countLive,60000);
       let leftAt=0;
       const mine=()=>{const d=pres.find(x=>x.id===me);return d?(d.data()||{}):{}};
@@ -718,8 +729,9 @@ let ready=false,bans={},players=[],ownerMe=false;
       window.__liveSet=patch=>db.doc('live/main').set(Object.assign({msg:'',msgAt:0,gifts:[]},liveDoc,patch,{fx:'',fxAt:0}));
       if(user&&await user.isOwner()){
         document.getElementById('owner').hidden=false;
+        window.__spyDoc=id=>db.doc('spy/'+id);window.__players=()=>players;
         db.collection('bans').onSnapshot(q=>{const o={};for(const d of q.docs)if((d.data()||{}).b===true)o[d.id]=1;bans=o;drawInbox();drawPlayers()},()=>{});
-        db.collection('players').onSnapshot(q=>{players=q.docs.filter(d=>d.id!==me).map(d=>Object.assign({id:d.id},d.data()||{})).sort((a,b)=>(b.at||0)-(a.at||0));drawPlayers()},()=>{document.getElementById('plist').innerHTML='<p class="msg">Could not load the players.</p>'});
+        db.collection('players').onSnapshot(q=>{players=q.docs.filter(d=>d.id!==me).map(d=>Object.assign({id:d.id},d.data()||{})).sort((a,b)=>(b.at||0)-(a.at||0));drawPlayers();window.__spDraw&&window.__spDraw()},()=>{document.getElementById('plist').innerHTML='<p class="msg">Could not load the players.</p>'});
         db.collection('feedback').onSnapshot(q=>{
           const all=[];for(const d of q.docs)for(const it of ((d.data()||{}).items||[]))all.push(Object.assign({doc:d.id},it));
           all.sort((a,b)=>(b.at||0)-(a.at||0));inboxItems=all;drawInbox();
@@ -974,6 +986,33 @@ const go=async(patch,ok)=>{if(!window.__liveSet){out.textContent='Not connected 
   try{await window.__liveSet(patch);out.textContent=ok}catch(e){out.textContent=/permission/i.test(e.code||e.message||'')?'Firebase blocked it: the rules need the new "live" part (ask Claude).':'Did not work: '+(e.code||e.message)}};
 $l('lvPost').addEventListener('click',()=>{const m=$l('lvMsg').value.trim();if(!m){out.textContent='Write the announcement first.';return}go({msg:m,msgAt:Date.now()},'Posted! Everyone sees it now.')});
 $l('lvDel').addEventListener('click',()=>go({msg:'',msgAt:Date.now()},'Announcement removed.'));
+/* owner spectate: the player's page sends a picture every ~2s while spy/{uid}.want keeps being refreshed (spy.js) */
+{
+const $s=i=>document.getElementById(i);let cur=null,unsub=null,beat=0,tick=0,lastGot=0,lastD={};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),when=t=>new Date(t||0).toLocaleString();
+const GT={'ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
+const where=id=>{const p=window.__presOf?window.__presOf(id):null;if(p&&p.g&&Date.now()-(p.at||0)<180000)return['in '+(gt(p.g)||p.g),1];const pl=(window.__players?window.__players():[]).find(x=>x.id===id);return['last seen '+when((p&&p.at)||(pl&&pl.at)),0]};
+window.__spDraw=()=>{const el=$s('spList');const all=window.__players?window.__players():[];const q=$s('spQ').value.trim().toLowerCase();
+  if(!all.length){el.innerHTML='<p class="msg">No players yet.</p>';return}
+  let l=q?all.filter(p=>String(p.n||'').toLowerCase().includes(q)):all.slice().sort((a,b)=>where(b.id)[1]-where(a.id)[1]);l=l.slice(0,q?20:5);
+  if(!l.length){el.innerHTML='<p class="msg">No players match your search.</p>';return}
+  el.innerHTML=l.map(p=>{const w=where(p.id);return `<div class="pl"><b>${esc(p.n||'No name')}</b><small class="${w[1]?'on':''}">${esc(w[0])}</small><button class="btn" type="button" data-spy="${esc(p.id)}">${cur===p.id?'Watching':'👁 Watch'}</button></div>`}).join('')};
+$s('spQ').addEventListener('input',window.__spDraw);
+const show=()=>{if(!cur)return;const n=((window.__players?window.__players():[]).find(x=>x.id===cur)||{}).n||'Player';$s('spName').textContent='👁 '+n;
+  let t;if(lastD.err)t='Their phone could not take the picture: '+lastD.err;
+  else if(!lastGot)t='Waiting for '+n+"'s screen… They need to have the website or a game open.";
+  else{const a=Math.round((Date.now()-lastGot)/1000);t=(a<8?'🔴 Live':'Paused (their screen is off or the app is in the background)')+' · '+(lastD.g?gt(lastD.g):'on the website')+' · updated '+a+'s ago'}
+  $s('spSt').textContent=t};
+const want=v=>window.__spyDoc(cur).set(v?{want:Date.now()}:{want:0,img:''},{merge:true});
+const stop=()=>{if(!cur)return;const id=cur;clearInterval(beat);clearInterval(tick);if(unsub)try{unsub()}catch(e){}unsub=null;window.__spyDoc(id).set({want:0,img:''},{merge:true}).catch(()=>{});cur=null;$s('spView').hidden=true;$s('spImg').removeAttribute('src');window.__spDraw()};
+const watch=async id=>{stop();cur=id;lastGot=0;lastD={};$s('spView').hidden=false;show();window.__spDraw();
+  try{await want(1)}catch(e){$s('spSt').textContent=/permission/i.test(e.code||e.message||'')?'Firebase blocked it: the rules need the new "spy" part (ask Claude).':'Did not work: '+(e.code||e.message);cur=null;return}
+  beat=setInterval(()=>{if(cur)want(1).catch(()=>{})},15000);tick=setInterval(show,1000);
+  unsub=window.__spyDoc(id).onSnapshot(sn=>{const d=sn.exists?(sn.data()||{}):{};if(d.img&&d.at!==lastD.at){$s('spImg').src=d.img;lastGot=Date.now()}lastD=d;show()},()=>{});
+  $s('spView').scrollIntoView({block:'nearest',behavior:'smooth'})};
+$s('spList').addEventListener('click',e=>{const b=e.target.closest('[data-spy]');if(!b||!window.__spyDoc)return;if(cur===b.dataset.spy)return;watch(b.dataset.spy)});
+$s('spStop').addEventListener('click',stop);addEventListener('pagehide',stop);
+}
 /* gifts: which game, what, how much. Each game's window.agGift(k,n) hands it out (see play.js) */
 const GIFTS={'frenzy-squares':['Frenzy Squares',[['score','Score'],['coins','Coins']]],'ghost-motel':['Ghost Motel',[['points','Points']]],'stardust-factory':['Stardust Factory',[['dust','Stardust']]],'lava-leap':['Lava Leap',[['gems','Gems']]],'deep-dig':['Deep Dig',[['blocks','Blocks dug']]]};
 const gG=$l('gfG'),gK=$l('gfK');
@@ -986,6 +1025,6 @@ $l('gfGo').addEventListener('click',()=>{const n=Math.floor(+$l('gfN').value);if
   go({gifts:list.slice(-15)},'🎁 Sent! Everyone in '+GIFTS[g][0]+' gets +'+Math.min(n,1e9).toLocaleString('en-US')+' '+gK.selectedOptions[0].textContent.toLowerCase()+'.')});
 }
 </script>
-<script src="fx.js?v=25"></script>
+<script src="fx.js?v=26"></script>
 </body>
 </html>

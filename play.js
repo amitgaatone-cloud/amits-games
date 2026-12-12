@@ -50,9 +50,19 @@
       var timer = setInterval(beat, 60000);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') beat(); else put(''); });
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
+      /* owner spectate (spy.js): only sends pictures while the owner is watching this player */
+      var sp = document.createElement('script'); sp.src = HOME + 'spy.js?v=26';
+      sp.onload = function () {
+        if (!window.agSpy) return;
+        var sref = F.doc(store, 'spy', user.uid);
+        window.agSpy.start({ home: HOME, game: GAME, he: he,
+          listen: function (cb) { F.onSnapshot(sref, function (sn) { cb(sn.exists() ? sn.data() : {}); }, function () {}); },
+          write: function (o) { return F.setDoc(sref, o, { merge: true }); } });
+      };
+      document.head.appendChild(sp);
       /* live announcements and gifts from the website owner */
       var fxP = null;
-      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js?v=25'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
+      var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js?v=26'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
       var NAMES = { score: ['score', 'ניקוד'], coins: ['coins', 'מטבעות'], points: ['points', 'נקודות'], dust: ['stardust', 'אבק כוכבים'], gems: ['gems', 'יהלומים'], blocks: ['blocks', 'בלוקים'] };
       /* remembered per player name, so two people sharing one phone each get the gift */
       var DK = function () { var n = ''; try { n = (localStorage.getItem('amits-games:name') || '').trim().toLowerCase(); } catch (e) {} return 'ag:giftsDone:' + n; };

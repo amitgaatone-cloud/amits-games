@@ -1,0 +1,118 @@
+/* Owner spectate: when the website owner watches this player, send a small picture of the screen every ~2 seconds.
+   The player sees a "the owner is watching" badge the whole time.
+   agSpy.start({home, game, he, listen(cb), write(obj)})
+     listen(cb): calls cb(data) with the player's spy/{uid} doc on every change
+     write(obj): merges obj into that doc */
+(function () {
+  if (window.agSpy) return;
+  var o = null, first = true, want = 0, seenAt = 0, on = false, busy = false, timer = 0, h2cP = null;
+  var KEEP = 45000;   /* the owner refreshes "want" every 15s; stop if it goes quiet */
+  var EVERY = 2000;
+
+  function loadH2c() {
+    return h2cP || (h2cP = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = o.home + 'h2c.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    }));
+  }
+  function badge(show) {
+    var b = document.getElementById('agSpyBadge');
+    if (!show) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('div'); b.id = 'agSpyBadge'; b.setAttribute('role', 'status');
+    b.textContent = o.he ? '👁 הבעלים צופה' : '👁 The owner is watching';
+    b.style.cssText = 'all:initial;position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:2147483645;padding:5px 10px;border-radius:999px;background:rgba(10,10,11,.75);color:#f4f1ea;font:600 12px/1.2 sans-serif;pointer-events:none';
+    document.body.appendChild(b);
+  }
+  /* WebGL games (3D) clear their picture after drawing, so copy it right after a frame is drawn */
+  function grab3d() {
+    return new Promise(function (res) {
+      requestAnimationFrame(function () {
+        var list = [];
+        Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c, i) {
+          if (c.id === 'agFx' || !c.width || !c.height) return;
+          var r = c.getBoundingClientRect(); if (r.width < 40 || r.height < 40) return;
+          var gl = null; try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+          if (!gl) return;
+          try { var k = document.createElement('canvas'); k.width = Math.min(c.width, 480); k.height = Math.round(c.height * k.width / c.width); k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); c.setAttribute('data-ag-spy', String(i)); list.push([String(i), k]); } catch (e) {}
+        });
+        res(list);
+      });
+    });
+  }
+  /* html2canvas can't read newer CSS colors like color-mix() (Chrome turns them into "color(srgb ...)"), so turn them into rgba() on the copy */
+  var PROPS = ['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'text-decoration-color', 'box-shadow', 'text-shadow', 'background-image', 'fill', 'stroke', 'caret-color', 'column-rule-color', '-webkit-text-fill-color', '-webkit-text-stroke-color'];
+  var C = function (a) { return Math.round(Math.max(0, Math.min(1, parseFloat(a))) * 255); };
+  function conv(v) {
+    return v.replace(/color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)/g, function (_, r, g, b, a) { return 'rgba(' + C(r) + ',' + C(g) + ',' + C(b) + ',' + (a === undefined ? 1 : a) + ')'; })
+      .replace(/(?:color|oklch|oklab|lab|lch|color-mix)\([^()]*(?:\([^()]*\)[^()]*)*\)/g, 'rgba(128,128,128,1)');
+  }
+  function fixColors(doc) {
+    var win = doc.defaultView; if (!win) return;
+    var all = doc.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i], cs = win.getComputedStyle(el);
+      for (var j = 0; j < PROPS.length; j++) {
+        var v = cs.getPropertyValue(PROPS[j]);
+        if (v && /(?:color|oklch|oklab|lab|lch)\(/.test(v)) { try { el.style.setProperty(PROPS[j], conv(v), 'important'); } catch (e) {} }
+      }
+    }
+  }
+  function shot() {
+    var w = innerWidth, h = innerHeight, sc = Math.min(1, 360 / w);
+    return Promise.all([loadH2c(), grab3d()]).then(function (r) {
+      var copies = r[1];
+      var bg = getComputedStyle(document.body).backgroundColor;
+      if (!bg || bg === 'rgba(0, 0, 0, 0)') bg = getComputedStyle(document.documentElement).backgroundColor;
+      if (!bg || bg === 'rgba(0, 0, 0, 0)') bg = '#111';
+      return window.html2canvas(document.body, {
+        scale: sc, x: scrollX, y: scrollY, width: w, height: h, windowWidth: w, windowHeight: h,
+        backgroundColor: bg, useCORS: true, logging: false, imageTimeout: 3000,
+        ignoreElements: function (el) { return el.id === 'agSpyBadge'; },
+        onclone: function (doc) {
+          fixColors(doc);
+          copies.forEach(function (p) {
+            var c = doc.querySelector('canvas[data-ag-spy="' + p[0] + '"]'); if (!c) return;
+            var img = doc.createElement('img'); img.src = p[1].toDataURL('image/jpeg', .7);
+            img.style.cssText = c.style.cssText; img.className = c.className;
+            var cs = getComputedStyle(document.querySelector('canvas[data-ag-spy="' + p[0] + '"]'));
+            img.style.width = cs.width; img.style.height = cs.height; img.style.position = cs.position; img.style.left = cs.left; img.style.top = cs.top; img.style.zIndex = cs.zIndex;
+            c.parentNode.replaceChild(img, c);
+          });
+        }
+      });
+    }).then(function (cv) {
+      var q = .5, url = cv.toDataURL('image/jpeg', q);
+      while (url.length > 400000 && q > .15) { q -= .12; url = cv.toDataURL('image/jpeg', q); }
+      return { img: url, w: cv.width, h: cv.height };
+    });
+  }
+  function active() { return want && Date.now() - seenAt < KEEP; }
+  function loop() {
+    clearTimeout(timer);
+    if (!active()) { on = false; badge(false); return; }
+    on = true; badge(true);
+    if (busy || document.visibilityState !== 'visible') { timer = setTimeout(loop, EVERY); return; }
+    busy = true;
+    var t0 = Date.now();
+    shot().then(function (s) {
+      if (!active()) return;
+      return o.write({ err: '', img: s.img, w: s.w, h: s.h, at: Date.now(), g: o.game || '', page: location.pathname.split('/').slice(-2, -1)[0] || '' });
+    }).catch(function (e) { try { o.write({ err: String(e && e.message || e).slice(0, 120), errAt: Date.now() }); } catch (_) {} })
+      .then(function () { busy = false; timer = setTimeout(loop, Math.max(500, EVERY - (Date.now() - t0))); });
+  }
+  window.agSpy = {
+    start: function (opts) {
+      o = opts;
+      o.listen(function (d) {
+        d = d || {};
+        var w = Number(d.want) || 0;
+        /* a change while this page is open means the owner is there now; an old value found on opening only counts if it is fresh */
+        if (w !== want) { if (first ? Math.abs(Date.now() - w) < 60000 : true) seenAt = Date.now(); want = w; }
+        first = false;
+        if (!want) { on = false; badge(false); clearTimeout(timer); return; }
+        if (!on) loop();
+      });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && active() && !busy) loop(); });
+    }
+  };
+})();
