@@ -965,19 +965,22 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 .spo{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2a1d1f;color:var(--ink);font-weight:600;text-align:start;padding:0 14px}
 .spo.sel{border-color:var(--neon);background:#3a1426}
 .spoff{background:transparent;color:#cdbfb6}
+.vrow.zonly{grid-template-columns:1fr auto!important;align-items:center}
+.vrow.zonly .vlab{grid-column:1/-1}
+.zname{min-height:48px;display:flex;align-items:center;padding:0 16px;border-radius:12px;background:linear-gradient(90deg,#ffcf6b,#ff9fc8);color:#2a0715;font-weight:700}
 .vreal{grid-column:1/-1;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#2a1d1f;color:var(--ink);font-weight:700;text-align:start}
 .vreal.on{background:linear-gradient(90deg,#ffcf6b,#ff9fc8);color:#2a0715;border-color:transparent}
 .vrow.real .vfs,.vrow.real .vsel,.vrow.real .vspec,.vrow.real .vn{opacity:.35;pointer-events:none}
 .vtest{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#2a1d1f;color:var(--ink);font-weight:600}
 .hint{margin-top:12px;color:#8f7f78;font-size:14px;text-align:center}
 </style>
-<p class="hint">Press Space or Esc to pause, R to resume. The comedian's voice is Zeko from ElevenLabs (or your browser's built-in speech if you switch it off). Crowd sounds from Mixkit (free license).</p>
+<p class="hint">Press Space or Esc to pause, R to resume. The comedian's voice is Zeko from ElevenLabs. Crowd sounds from Mixkit (free license).</p>
 
-<div class="veil on" id="startV"><div class="card"><h2>Comedy Night</h2><p>21 jokes, a live crowd and one very confident comedian. Turn your sound on.</p><div class="vrow"><div class="vlab">Comedian's voice</div><button class="vreal" type="button" aria-pressed="true">✨ Zeko · real voice by ElevenLabs</button><div class="vfs"><label class="vfl">Accent<input type="search" class="vf" data-f="acc" list="dl-acc" placeholder="British" autocomplete="off"></label><label class="vfl">Male / female<input type="search" class="vf" data-f="gen" list="dl-gen" placeholder="male" autocomplete="off"></label><label class="vfl">Reading speed<input type="search" class="vf" data-f="spd" list="dl-spd" placeholder="fast" autocomplete="off"></label><label class="vfl">Deep / soft / clear<input type="search" class="vf" data-f="tone" list="dl-tone" placeholder="deep" autocomplete="off"></label></div><span class="vn"></span><select class="vsel" id="vs1" aria-label="Voice"></select><button class="vtest">Test</button><button class="vspec" aria-expanded="false">Special</button><div class="spop" hidden><div class="sph">Special voices</div><button class="spo" data-sp="seinfeld">Jerry Seinfeld style</button><button class="spo spoff" data-sp="">Use regular voice</button></div></div>
+<div class="veil on" id="startV"><div class="card"><h2>Comedy Night</h2><p>21 jokes, a live crowd and one very confident comedian. Turn your sound on.</p><div class="vrow zonly"><div class="vlab">Comedian's voice</div><div class="zname">✨ Zeko · real voice by ElevenLabs</div><button class="vtest" type="button">Test</button></div>
 <button class="mbtn main" id="startB">Start the show</button></div></div>
 <div class="veil" id="menuV"><div class="card" role="dialog" aria-label="Paused"><h2>Paused</h2><p id="menuP"></p>
 <button class="mbtn main" id="resumeB">Resume (R)</button><button class="mbtn" id="expB">Joke explanations</button><button class="mbtn" id="restartB">Restart the show</button>
-<div class="vrow"><div class="vlab">Comedian's voice</div><button class="vreal" type="button" aria-pressed="true">✨ Zeko · real voice by ElevenLabs</button><div class="vfs"><label class="vfl">Accent<input type="search" class="vf" data-f="acc" list="dl-acc" placeholder="British" autocomplete="off"></label><label class="vfl">Male / female<input type="search" class="vf" data-f="gen" list="dl-gen" placeholder="male" autocomplete="off"></label><label class="vfl">Reading speed<input type="search" class="vf" data-f="spd" list="dl-spd" placeholder="fast" autocomplete="off"></label><label class="vfl">Deep / soft / clear<input type="search" class="vf" data-f="tone" list="dl-tone" placeholder="deep" autocomplete="off"></label></div><span class="vn"></span><select class="vsel" id="vs2" aria-label="Voice"></select><button class="vtest">Test</button><button class="vspec" aria-expanded="false">Special</button><div class="spop" hidden><div class="sph">Special voices</div><button class="spo" data-sp="seinfeld">Jerry Seinfeld style</button><button class="spo spoff" data-sp="">Use regular voice</button></div></div></div></div>
+<div class="vrow zonly"><div class="vlab">Comedian's voice</div><div class="zname">✨ Zeko · real voice by ElevenLabs</div><button class="vtest" type="button">Test</button></div></div></div>
 <div class="veil" id="expV"><div class="card exp" role="dialog" aria-label="Joke explanations"><header><h2>Joke explanations</h2><button id="backB">Back</button></header><div class="list" id="list"></div></div></div>
 
 <script>
@@ -1093,7 +1096,7 @@ function applause(sec){const t0=ac.currentTime,m=ac.createGain();m.connect(crowd
 function hush(){if(!ac)return;const t=ac.currentTime;live.forEach(h=>{h.m.gain.cancelScheduledValues(t);h.m.gain.setTargetAtTime(0,t,.08);h.nodes.forEach(n=>{try{n.stop(t+.4)}catch(e){}})});live=[]}
 
 // ---- voice ----
-const TTS='speechSynthesis' in window;let voice=null,male=false;
+const TTS=false; // only the Zeko voice is usedlet voice=null,male=false;
 // male voices across Chrome, Edge, Safari, Windows, macOS, Android
 const MALE=['Google UK English Male','Microsoft Guy','Microsoft Andrew','Microsoft Brian','Microsoft Christopher','Microsoft Eric','Microsoft Davis','Microsoft Roger','Microsoft Steffan','Microsoft Ryan','Microsoft Thomas','Microsoft David','Microsoft Mark','Microsoft George','Microsoft Liam','Daniel','Alex','Aaron','Arthur','Fred','Tom','Oliver','Gordon','Rishi','Reed','Ralph','Bruce','Lee','Asaf','Jorge','Diego','Juan','Thomas','Yannick','Hans','Luca','Otoya','Hemant','Ravi','Stefan','Henri','Paul','James','William','Ryan','Liam','Mark','David','Male','male'];
 const FEMALE=/female|woman|samantha|karen|victoria|moira|tessa|fiona|serena|susan|zira|hazel|aria|jenny|libby|sonia|natasha|catherine|emma|ava|allison|kate|martha|nicky|veena|amelie|anna|alice|ellen|joana|laura|luciana|mariska|melina|milena|monica|nora|paulina|sara|satu|tessa|yuna|zuzana|lekha|ting-ting|sin-ji|mei-jia|kyoko|carmit|ioana|amira|clara|elsa|heera|isabella|jessa|leah|linda|michelle|molly|nanami|natasha|neerja|rosa|salli|joanna|kendra|kimberly|ivy|olivia|ruth|google us english|google uk english female|google español|google français|google deutsch|google italiano|google 日本語|google 한국의|google 普通话/i;
@@ -1106,7 +1109,7 @@ function accent(v){const [l,r]=(v.lang||'').replace('_','-').split('-');
   let n=l;try{n=langName?langName.of(l):l}catch(e){}return n.charAt(0).toUpperCase()+n.slice(1)}
 const SPEEDS=[['Slow',.8],['Normal',1],['Fast',1.25]];
 const TONES=[['Clear',1,1],['Deep',.65,1],['Soft',1.15,1]];
-let all=[],cur_v=null,special=null;try{special=localStorage.getItem('cn-special')||null}catch(e){}
+let all=[],cur_v=null,special=null;
 // impression presets: tuned delivery on the closest voice the device has (no real voice cloning)
 const SPECIAL={seinfeld:{name:'Jerry Seinfeld style',rate:1.12,pitch:1.2,punchRate:1.0,punchPitch:1.35,prePunch:1050,
   pick:()=>all.find(e=>e.acc==='American'&&e.gen==='Male'&&e.spd==='Normal'&&e.tone==='Clear')||all.find(e=>e.acc==='American'&&e.spd==='Normal'&&e.tone==='Clear')||all.find(e=>e.spd==='Normal'&&e.tone==='Clear')}};
@@ -1152,12 +1155,12 @@ function tune(u,p){const sp=SPECIAL[special];
 if(TTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;setTimeout(pickVoice,800)}
 // ---- real voice: lines recorded with ElevenLabs (voice/N.mp3, same order as LINES) ----
 const LINES=["Hey everybody! Thank you, thank you. Great crowd tonight. Let's get into it.",...J.flatMap(j=>[j[0],j[1]]),"That's my time! You've been a wonderful audience. Goodnight!"];
-let real=true;try{real=localStorage.getItem('cn-real')!=='0'}catch(e){}
+const real=true;
 const RB={},RL={};let rSrc=null,rTest=null;
 function loadReal(i){if(RB[i]||RL[i]||!ac)return RL[i]||Promise.resolve();return RL[i]=fetch('voice/'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>{RB[i]=b}).catch(()=>{})}
 function showReal(){document.querySelectorAll('.vreal').forEach(b=>{b.classList.toggle('on',real);b.setAttribute('aria-pressed',String(real));b.textContent=real?'✨ Zeko · real voice by ElevenLabs: on':'✨ Zeko · real voice by ElevenLabs: off'});
   document.querySelectorAll('.vrow').forEach(r=>r.classList.toggle('real',real))}
-function setReal(on){real=on;try{localStorage.setItem('cn-real',on?'1':'0')}catch(e){}showReal()}
+
 function stopReal(){if(rSrc){try{rSrc.onended=null;rSrc.stop()}catch(e){}rSrc=null}if(rTest){rTest.pause();rTest=null}}
 let mouthT=null;const mouth=$('mouth');
 function talking(on){svg.classList.toggle('talk',on);clearInterval(mouthT);
@@ -1204,14 +1207,13 @@ function resume(){$('menuV').classList.remove('on');$('expV').classList.remove('
   run()}
 function playFrom(i){stopAll();idx=S.findIndex(s=>s.t==='mark'&&s.i===i);resume()}
 $('startB').onclick=async()=>{try{initAudio();$('startB').textContent='Loading…';await loadSfx()}catch(e){}$('startV').classList.remove('on');stopReal();if(real)await Promise.all([0,1,2].map(loadReal));idx=0;run()};
-document.querySelectorAll('.vreal').forEach(b=>b.onclick=()=>{setReal(!real);testVoice()});showReal();
-document.querySelectorAll('.vsel').forEach(s=>s.onchange=()=>{setReal(false);chooseVoice(s.value);testVoice()});
+
+
 document.querySelectorAll('.vtest').forEach(b=>b.onclick=testVoice);
 document.querySelectorAll('.vspec').forEach(b=>b.onclick=()=>{const pop=b.parentNode.querySelector('.spop');pop.hidden=!pop.hidden;b.setAttribute('aria-expanded',String(!pop.hidden))});
 document.querySelectorAll('.spo').forEach(b=>b.onclick=()=>{setSpecial(b.dataset.sp);fillSelects();showSpecial();const pop=b.closest('.spop');pop.hidden=true;pop.parentNode.querySelector('.vspec').setAttribute('aria-expanded','false');if(special)testVoice()});
 showSpecial();
 document.querySelectorAll('.vf').forEach(q=>q.oninput=()=>{document.querySelectorAll(`.vf[data-f=${q.dataset.f}]`).forEach(o=>{if(o!==q)o.value=q.value});fillSelects()});
-if(!TTS)document.querySelectorAll('.vrow').forEach(r=>r.style.display='none');
 $('pause').onclick=pause;$('resumeB').onclick=resume;
 $('restartB').onclick=()=>{stopAll();idx=0;cur=-1;resume()};
 $('expB').onclick=()=>{$('menuV').classList.remove('on');$('expV').classList.add('on');
