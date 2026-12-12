@@ -336,6 +336,8 @@ const start=data=>{
   else if(data&&typeof data.who==='string'&&data.who&&data.S)load(data.who,data.S);else showWho();
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+/* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agGift=(k,n)=>{if(!who)return false;if(k==='dust'){gain(n);$('amt').textContent=fmt(S.dust);update();save()}return true};
 }
 </script>
 <script src="../../play.js" data-game="stardust-factory" data-pos="tl" defer></script>

@@ -11960,6 +11960,12 @@ document.getElementById('miniGamesBtn').addEventListener('click',mgOpen);
   })();
 })();
 </script>
+<script>/* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agGift=function(k,n){if(!running||typeof state!=='object')return false;
+if(k==='score'){state.score=bnAdd(state.score,BN(n));try{clampGiantScore()}catch(e){}if(bnGt(state.score,state.bestScore))state.bestScore=BN(state.score)}
+else if(k==='coins')state.coins=bnAdd(state.coins,BN(n));else return true;
+try{normalizeProgression()}catch(e){}updateUI();try{saveGameNow()}catch(e){}return true};
+</script>
 <script src="../../play.js" data-game="frenzy-squares" data-pos="tc" data-top="6px" defer></script>
 </body>
 </html>

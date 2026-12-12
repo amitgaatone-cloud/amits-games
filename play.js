@@ -1,7 +1,7 @@
 /* Shared by every game on Amit's website:
    - a small "back to the website" button
    - tells the website "someone is playing this game" while the game is open
-   - shows the owner's live announcements and effects (fx.js)
+   - shows the owner's live announcements and hands out the owner's gifts (window.agGift in each game)
    Use: <script src="../../play.js" data-game="lava-leap" defer></script> */
 (function () {
   var me = document.currentScript;
@@ -50,15 +50,29 @@
       var timer = setInterval(beat, 60000);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') beat(); else put(''); });
       window.addEventListener('pagehide', function () { clearInterval(timer); put(''); });
-      /* live announcements and "admin abuse" effects from the website owner */
-      var seenFx = Date.now() - 20000, fxP = null;
+      /* live announcements and gifts from the website owner */
+      var fxP = null;
       var loadFx = function () { return fxP || (fxP = new Promise(function (res) { var s = document.createElement('script'); s.src = HOME + 'fx.js'; s.onload = res; s.onerror = res; document.head.appendChild(s); })); };
+      var NAMES = { score: ['score', 'ניקוד'], coins: ['coins', 'מטבעות'], points: ['points', 'נקודות'], dust: ['stardust', 'אבק כוכבים'], gems: ['gems', 'יהלומים'], blocks: ['blocks', 'בלוקים'] };
+      var done = function () { try { return JSON.parse(localStorage.getItem('ag:giftsDone') || '[]'); } catch (e) { return []; } };
+      var gifts = [], tries = 0;
+      var give = function () {
+        clearTimeout(tries);
+        var have = done(), wait = false;
+        gifts.forEach(function (g) {
+          if (!g || g.g !== GAME || have.indexOf(g.id) >= 0 || Date.now() - g.at > 600000 || !(g.n > 0)) return;
+          if (typeof window.agGift !== 'function' || window.agGift(g.k, g.n) === false) { wait = true; return; }
+          have.push(g.id);
+          try { localStorage.setItem('ag:giftsDone', JSON.stringify(have.slice(-60))); } catch (e) {}
+          var nm = NAMES[g.k] || [g.k, g.k], amt = Number(g.n).toLocaleString('en-US');
+          loadFx().then(function () { if (!window.agLive) return; window.agLive.fx('confetti'); window.agLive.toast(he ? '🎁 הבעלים נתן לכולם +' + amt + ' ' + nm[1] + '!' : '🎁 The owner gave everyone +' + amt + ' ' + nm[0] + '!'); });
+        });
+        if (wait) tries = setTimeout(give, 2000);
+      };
       F.onSnapshot(F.doc(store, 'live', 'main'), function (sn) {
         var d = sn.exists() ? (sn.data() || {}) : {};
-        if (d.fx && d.fxAt > seenFx && Date.now() - d.fxAt < 20000) {
-          seenFx = d.fxAt;
-          loadFx().then(function () { if (window.agLive) window.agLive.fx(d.fx, { emoji: d.emoji, here: false }); });
-        }
+        gifts = Array.isArray(d.gifts) ? d.gifts : [];
+        give();
         if (d.msg || document.getElementById('agPop')) loadFx().then(function () { if (window.agLive) window.agLive.announce(d.msg, d.msgAt); });
       }, function () {});
     });

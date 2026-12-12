@@ -265,7 +265,7 @@ function autoUI(){const b=document.getElementById("autoB");b.textContent="Auto t
 function setAuto(v){SET.auto=v;store.set("dd-set",SET);autoUI();if(v){autoType()}else if(typing){clearInterval(typing);typing=null}if(admOpen())admin()}
 document.getElementById("autoB").onclick=()=>setAuto(!SET.auto);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const depth=()=>G?G.res.reduce((t,r)=>t+r.score,0):0;
+const depth=()=>G?G.res.reduce((t,r)=>t+r.score+(r.gift||0),0):0;
 
 function curQ(){return G&&G.i<7&&document.getElementById("inp")?BANK[G.ids[G.i]]:null}
 function bestOf(p){return [...p.a].sort((a,b)=>b.score-a.score)[0]}
@@ -423,7 +423,7 @@ function checkAch(total){const y=64-total,r=G.res,st=store.get("dd-stats")||{gam
   if(r.length===7&&r.every(v=>v.score>=32))unlock("legend");if(r.length===7&&r.every(v=>v.score===MAXB))unlock("perfect");
   if(st.games>=10)unlock("ten");if(st.games>=50)unlock("fifty")}
 function end(review){
-  const total=depth(),y=64-total;
+  G.over=true;const total=depth(),y=64-total;
   if(G.daily&&!review)store.set("dd-"+dayKey,{ids:G.ids,res:G.res,total});
   if(!review){const st=store.get("dd-stats")||{best:0,games:0,mill:0};st.best=Math.max(st.best,total);st.games++;st.mill+=G.res.filter(r=>r.score===MAXB).length;store.set("dd-stats",st);if(G.ids.length===7)checkAch(total)}
   const emo=G.res.map(r=>tierOf(r.score).e).join("");
@@ -560,6 +560,8 @@ function draw(animate,sc){const old=goal;goal=depth();jpScore=sc||0;
   cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 const ro=new ResizeObserver(resize);ro.observe(cv);
 home();
+/* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agGift=(k,n)=>{if(!G||G.over||G.ids.length!==7||!G.res.length)return false;if(k==='blocks'){const r=G.res[G.res.length-1];r.gift=(r.gift||0)+n;draw(true)}return true};
 }
 </script>
 <script src="../../play.js" data-game="deep-dig" defer></script>

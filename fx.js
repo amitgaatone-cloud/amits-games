@@ -1,4 +1,4 @@
-/* Live "admin abuse" effects and announcements, shared by the website and every game.
+/* Live effects, gift messages and announcements, shared by the website and every game.
    window.agLive.fx(name, {emoji, here})  name: confetti | snow | emoji | disco | flip | shake
    window.agLive.announce(text, at)       the owner's message, on top of the screen until closed
    disco, flip and shake change the whole page, so games skip them (here=false). */
@@ -12,6 +12,8 @@
     '#agPop.on{transform:translate(-50%,0)!important}' +
     '#agPop span{all:initial;flex:1!important;color:#140806!important;-webkit-text-fill-color:#140806!important;background:none!important;text-shadow:none!important;font:700 16px/1.35 Cinzel,"Times New Roman",serif!important;white-space:pre-wrap!important;word-break:break-word!important}' +
     '#agPop button{all:initial;flex:none!important;display:grid!important;place-items:center!important;min-width:40px!important;min-height:40px!important;border-radius:10px!important;background:rgba(0,0,0,.15)!important;color:#140806!important;-webkit-text-fill-color:#140806!important;font:700 20px/1 sans-serif!important;cursor:pointer!important;text-shadow:none!important}' +
+    '#agToast{all:initial;position:fixed!important;left:50%!important;bottom:calc(70px + env(safe-area-inset-bottom))!important;transform:translate(-50%,0) scale(.6);opacity:0;z-index:2147483647!important;box-sizing:border-box!important;max-width:min(92vw,520px)!important;padding:12px 18px!important;border-radius:16px!important;background:#ffd25a!important;color:#140806!important;-webkit-text-fill-color:#140806!important;font:700 17px/1.35 Cinzel,"Times New Roman",serif!important;text-align:center!important;white-space:pre-line!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important;transition:transform .4s cubic-bezier(.2,1.4,.4,1),opacity .3s!important;pointer-events:none!important}' +
+    '#agToast.on{transform:translate(-50%,0) scale(1)!important;opacity:1!important}' +
     '@keyframes agDisco{0%{filter:hue-rotate(0deg) saturate(1.6)}100%{filter:hue-rotate(360deg) saturate(1.6)}}' +
     'html.agDisco body{animation:agDisco 1.2s linear infinite}' +
     'html.agFlip body{transform:rotate(180deg);transition:transform .8s}' +
@@ -96,6 +98,15 @@
       kind = name; emo = (o.emoji || '🎉').slice(0, 8);
       until = Date.now() + DUR;
       if (!raf) raf = requestAnimationFrame(frame);
+    },
+    /* a short message near the bottom (gifts) */
+    toast: function (text) {
+      if (!document.body) return;
+      var el = document.getElementById('agToast');
+      if (!el) { el = document.createElement('div'); el.id = 'agToast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+      el.textContent = el._live ? el.textContent + '\n' + text : text; el._live = true; clearTimeout(el._t);
+      requestAnimationFrame(function () { el.classList.add('on'); });
+      el._t = setTimeout(function () { el._live = false; el.classList.remove('on'); }, 6000);
     },
     /* the owner's announcement: stays at the top of the screen until the player closes it (closing works for that message everywhere) */
     announce: function (text, at) {

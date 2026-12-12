@@ -4965,6 +4965,9 @@ if(document.fonts)document.fonts.ready.then(()=>{doors.forEach(drawDoor);drawSig
 requestAnimationFrame(loop);
 
 </script>
+<script>/* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
+window.agGift=function(k,n){if(typeof mode==='undefined'||mode!=='play')return false;if(k==='points'){score+=n;hud();save()}return true};
+</script>
 <script src="../../play.js" data-game="ghost-motel" data-pos="tl" data-top="64px" defer></script>
 </body>
 </html>
