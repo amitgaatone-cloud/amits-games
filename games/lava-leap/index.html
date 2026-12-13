@@ -59,11 +59,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .snd{position:absolute;right:12px;top:78px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);font-size:18px;display:grid;place-items:center;padding:0}
 .shopb{background:#2a4a5a;color:#dffaff}
 .bank{font:400 22px "Lilita One",sans-serif;color:var(--gem)}
-.skins{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.skins{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;gap:8px;max-height:52vh;overflow:auto;padding:2px}
 .sk{display:grid;justify-items:center;gap:2px;background:#1d120e;border:2px solid var(--line);border-radius:14px;padding:8px 6px;min-height:44px}
 .sk img{width:54px;height:56px;object-fit:contain}
 .sk b{font-size:15px}.sk span{font-size:13px;color:var(--dim)}
 .sk.on{border-color:var(--hot);box-shadow:0 0 12px rgba(255,176,46,.4)}
+.shsec{grid-column:1/-1;margin:6px 2px 0;font:400 18px "Lilita One",sans-serif;color:var(--dim);text-align:left}
+.sk .hat{font-size:40px;line-height:56px;height:56px}
+.jump{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:none;min-width:96px;height:56px;border-radius:28px;border:2px solid rgba(255,255,255,.3);background:rgba(79,227,255,.25);color:#fff;font:20px "Lilita One",sans-serif;touch-action:none}
+.jump.show{display:block}.jump.used{opacity:.4}
 .sk[disabled]{opacity:.5;cursor:not-allowed}
 @keyframes rb{to{filter:hue-rotate(360deg)}}
 .sk img.rainbow{animation:rb 2s linear infinite}
@@ -80,6 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <button class="snd" id="snd" type="button" aria-label="Music and sounds on or off">🔊</button>
     <button class="pad l" id="pl" type="button" aria-label="Move left">◀</button>
     <button class="pad r" id="pr" type="button" aria-label="Move right">▶</button>
+    <button class="jump" id="jb" type="button" aria-label="Double jump">⤒ Jump</button>
 
     <div class="screen" id="sName">
       <div class="card">
@@ -97,10 +102,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div class="card">
         <h2>Gem shop</h2>
         <div class="bank" id="bank">💎 0</div>
-        <p>Gems you collect are saved here. Buy a new look for your ember!</p>
+        <p>Gems you collect are saved here. Buy skins, hats and upgrades!</p>
         <div class="skins" id="skins"></div>
         <button class="go" id="shopX" type="button">Back</button>
-        <p class="keys" style="margin:0;opacity:.6">Skins version 6</p>
+        <p class="keys" style="margin:0;opacity:.6">Shop version 7</p>
       </div>
     </div>
 
@@ -159,8 +164,10 @@ const jset=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
 const bankOf=()=>jget('lava-leap:bank')[who]||0;
 const addBank=n=>{const b=jget('lava-leap:bank');b[who]=Math.max(0,(b[who]||0)+n);jset('lava-leap:bank',b)};
 const skinsOf=()=>{const o=jget('lava-leap:skins')[who];return o&&Array.isArray(o.own)?o:{own:['ember'],on:'ember'}};
+const HATS=[{id:'cap',n:'Cap',e:'🧢',c:30},{id:'bow',n:'Bow',e:'🎀',c:30},{id:'grad',n:'Grad hat',e:'🎓',c:40},{id:'top',n:'Top hat',e:'🎩',c:50},{id:'shades',n:'Sunglasses',e:'🕶️',c:60,eyes:1},{id:'crown',n:'Crown',e:'👑',c:80}];
+const DJ_COST=100;
 const setSkins=v=>{const o=jget('lava-leap:skins');o[who]=v;jset('lava-leap:skins',o)};
-let SK=SKINS[0];
+let SK=SKINS[0],HAT=null,DJ=false;
 /* sound: ElevenLabs music plus small synth effects */
 let muted=false;try{muted=localStorage.getItem('lava-leap:mute')==='1'}catch(e){}
 const mus=new Audio('music.mp3');mus.loop=true;mus.volume=.45;mus.preload='auto';
@@ -194,6 +201,7 @@ const reset=()=>{
 const height=()=>Math.max(0,Math.floor((G.startY-G.top)/10));
 const score=()=>height()+G.gems*10;
 
+const dJump=()=>{if(!DJ||state!=='play'||!G||!G.dj)return;G.dj=false;$('jb').classList.add('used');G.p.vy=-830;G.p.sq=.6;SFX.jump();burst(G.p.x+14,G.p.y+28,'#7fe8ff',12)};
 const burst=(x,y,col,n)=>{for(let i=0;i<n;i++)G.parts.push({x,y,vx:rnd(-120,120),vy:rnd(-220,-40),l:rnd(.4,.8),col})};
 
 const step=dt=>{
@@ -207,7 +215,7 @@ const step=dt=>{
     if(s.t==='move'){s.x+=s.vx*dt;if(s.x<4||s.x+s.w>LW-4)s.vx*=-1}
     if(s.gone)continue;
     if(p.vy>0&&oy+28<=s.y+2&&p.y+28>=s.y&&p.x+24>s.x&&p.x+4<s.x+s.w){
-      p.y=s.y-28;p.vy=s.t==='spring'?-1350:-830;p.sq=.6;s.t==='spring'?SFX.spring():SFX.jump();
+      p.y=s.y-28;G.dj=true;$('jb').classList.remove('used');p.vy=s.t==='spring'?-1350:-830;p.sq=.6;s.t==='spring'?SFX.spring():SFX.jump();
       if(s.t==='crumble'){s.gone=true;SFX.crumble();burst(s.x+s.w/2,s.y,'#8a5a3c',10)}
       if(s.t==='spring')burst(p.x+14,p.y+28,'#ffe08a',8);
     }
@@ -279,7 +287,7 @@ const draw=()=>{
   if(!G.dead){
     const p=G.p,w=28/p.sq**.5,hh=28*p.sq,x=p.x+14,y=p.y+28;
     cx.globalAlpha=.25;cx.fillStyle=SK.m?SK.m[1]:SK.rb?'#ffffff':'#ff7828';cx.beginPath();cx.arc(x,y-hh/2,24,0,7);cx.fill();cx.globalAlpha=1;
-    if(ok(IMG.ember)){const dw=38/p.sq**.5,dh=40*p.sq;cx.save();cx.translate(x,y);cx.scale(p.face<0?-1:1,1);cx.drawImage(skinCanvas(SK),-dw/2,-dh+2,dw,dh);cx.filter='none';cx.restore()}else{
+    if(ok(IMG.ember)){const dw=38/p.sq**.5,dh=40*p.sq;cx.save();cx.translate(x,y);cx.scale(p.face<0?-1:1,1);cx.drawImage(skinCanvas(SK),-dw/2,-dh+2,dw,dh);if(HAT){cx.font=(HAT.eyes?17:19)+'px system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(HAT.e,0,HAT.eyes?-dh*.43:-dh*.8)}cx.filter='none';cx.restore()}else{
     cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(x,y-hh/2,w/2+2,hh/2,0,0,7);cx.fill();
     cx.fillStyle='#ffc23a';cx.beginPath();cx.ellipse(x-3,y-hh*.62,w/3,hh/4,0,0,7);cx.fill();
     cx.fillStyle='#ff5a1a';cx.beginPath();cx.moveTo(x-6,y-hh+2);cx.quadraticCurveTo(x-2,y-hh-12,x+3,y-hh+1);cx.quadraticCurveTo(x+6,y-hh-8,x+9,y-hh+4);cx.fill();
@@ -308,7 +316,7 @@ const loop=now=>{
 };
 
 const showName=()=>{state='name';$('sOver').hidden=true;$('sName').hidden=false;$('nb').hidden=!board($('nl'));$('ni').value=who;$('ne').textContent='';setTimeout(()=>{try{$('ni').focus()}catch(e){}},50)};
-const play=()=>{const k=skinsOf();SK=SKINS.find(x=>x.id===k.on)||SKINS[0];reset();state='play';musPlay();$('sName').hidden=true;$('sOver').hidden=true;$('hb').textContent='Best '+(getBest()[who]||0)};
+const play=()=>{const k=skinsOf();SK=SKINS.find(x=>x.id===k.on)||SKINS[0];HAT=HATS.find(x=>x.id===k.hat)||null;DJ=!!k.dj;$('jb').classList.toggle('show',DJ);reset();state='play';musPlay();$('sName').hidden=true;$('sOver').hidden=true;$('hb').textContent='Best '+(getBest()[who]||0)};
 const over=()=>{
   state='over';musStop();addBank(G.gems);const s=score(),b=getBest(),prev=b[who]||0,rec=s>prev;
   if(rec){b[who]=s;setBest(b)}
@@ -328,12 +336,20 @@ const pick=e=>{const b=e.target.closest('li button');if(!b||HN)return;who=b.text
 $('nl').addEventListener('click',pick);$('ol').addEventListener('click',pick);
 $('again').addEventListener('click',play);
 let shopBack='name';
-const renderShop=()=>{const bk=bankOf(),k=skinsOf();$('bank').textContent='💎 '+bk+' gems';const box=$('skins');box.textContent='';
+const sec=(box,t)=>{const h=document.createElement('div');h.className='shsec';h.textContent=t;box.append(h)};
+const renderShop=()=>{const bk=bankOf(),k=skinsOf();$('bank').textContent='💎 '+bk+' gems';const box=$('skins');box.textContent='';sec(box,'Skins');
   for(const sk of SKINS){const own=k.own.includes(sk.id),b=document.createElement('button');b.type='button';b.className='sk'+(k.on===sk.id?' on':'');
     const im=document.createElement('img');const sc=skinCanvas(sk);im.src=sc.toDataURL?sc.toDataURL():'ember.png';im.alt='';if(sk.rb){im.className='rbi';const urls=[...Array(RBN)].map((_,i)=>{const c=skinCanvas(rbSkin(i));return c.toDataURL?c.toDataURL():'ember.png'});let i=0;const tm=setInterval(()=>{if(!im.isConnected){clearInterval(tm);return}im.src=urls[i=(i+1)%RBN]},120)}
     const nm=document.createElement('b');nm.textContent=sk.n;const st=document.createElement('span');st.textContent=k.on===sk.id?'Wearing':own?'Tap to wear':'💎 '+sk.c;
     if(!own&&bk<sk.c)b.disabled=true;b.append(im,nm,st);
-    b.addEventListener('click',()=>{const k2=skinsOf();if(!k2.own.includes(sk.id)){if(bankOf()<sk.c)return;addBank(-sk.c);k2.own.push(sk.id);SFX.power()}k2.on=sk.id;setSkins(k2);renderShop()});box.append(b)}};
+    b.addEventListener('click',()=>{const k2=skinsOf();if(!k2.own.includes(sk.id)){if(bankOf()<sk.c)return;addBank(-sk.c);k2.own.push(sk.id);SFX.power()}k2.on=sk.id;setSkins(k2);renderShop()});box.append(b)}
+  sec(box,'Hats (tap again to take off)');const hown=k.hats||[];
+  for(const h of HATS){const own=hown.includes(h.id),b=document.createElement('button');b.type='button';b.className='sk'+(k.hat===h.id?' on':'');
+    const ic=document.createElement('div');ic.className='hat';ic.textContent=h.e;const nm=document.createElement('b');nm.textContent=h.n;const st=document.createElement('span');st.textContent=k.hat===h.id?'Wearing':own?'Tap to wear':'💎 '+h.c;
+    if(!own&&bk<h.c)b.disabled=true;b.append(ic,nm,st);
+    b.addEventListener('click',()=>{const k2=skinsOf();k2.hats=k2.hats||[];if(!k2.hats.includes(h.id)){if(bankOf()<h.c)return;addBank(-h.c);k2.hats.push(h.id);SFX.power();k2.hat=h.id}else k2.hat=k2.hat===h.id?'':h.id;setSkins(k2);renderShop()});box.append(b)}
+  sec(box,'Upgrades');{const b=document.createElement('button');b.type='button';b.className='sk'+(k.dj?' on':'');const ic=document.createElement('div');ic.className='hat';ic.textContent='⤒';const nm=document.createElement('b');nm.textContent='Double jump';const st=document.createElement('span');st.textContent=k.dj?'Owned! Jump again in the air':'💎 '+DJ_COST;
+    if(!k.dj&&bk<DJ_COST)b.disabled=true;b.append(ic,nm,st);b.addEventListener('click',()=>{const k2=skinsOf();if(k2.dj||bankOf()<DJ_COST)return;addBank(-DJ_COST);k2.dj=true;setSkins(k2);SFX.power();renderShop()});box.append(b)}};
 IMG.ember.addEventListener('load',()=>{if(!$('sShop').hidden)renderShop()});
 const openShop=from=>{if(!who){$('ne').textContent='Type your name first, so your gems are saved.';return}shopBack=from;$('sName').hidden=true;$('sOver').hidden=true;$('sShop').hidden=false;renderShop()};
 $('shop1').addEventListener('click',()=>{const n=$('ni').value.trim().replace(/\s+/g,' ');if(n&&!HN){const m=Object.keys(getBest()).find(x=>x.toLowerCase()===n.toLowerCase());who=m||n}openShop('name')});
@@ -344,7 +360,9 @@ $('snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('la
 $('change').addEventListener('click',showName);
 window.claude?.hot?.snapshot?.(()=>({who}));
 
+$('jb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dJump()});
 addEventListener('keydown',e=>{
+  if((e.key==='ArrowUp'||e.key==='w'||e.key==='W'||e.key===' ')&&state==='play'){e.preventDefault();dJump();return}
   if(e.target.tagName==='INPUT')return;
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){keyL=true;e.preventDefault()}
   if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){keyR=true;e.preventDefault()}
@@ -375,7 +393,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 /* owner gifts from the website (play.js calls this; false = not ready yet, try again soon) */
 window.agAdmin=()=>{const inG=()=>state==='play'&&G;const need='Start a game first.';return[
   {t:'+100 gems',f:()=>{if(!who)return 'Type your name first.';addBank(100);if(inG()){G.gems+=100;$('hg').textContent=G.gems}return 'Added 100 gems.'}},
-  {t:'Unlock all skins',f:()=>{if(!who)return 'Type your name first.';const k=skinsOf();k.own=SKINS.map(x=>x.id);setSkins(k);return 'All skins unlocked.'}},
+  {t:'Unlock all skins, hats and double jump',f:()=>{if(!who)return 'Type your name first.';const k=skinsOf();k.own=SKINS.map(x=>x.id);k.hats=HATS.map(x=>x.id);k.dj=true;setSkins(k);return 'All skins, hats and double jump unlocked.'}},
   {t:'🚀 Jetpack now',f:()=>{if(!inG())return need;G.jet=2;SFX.power()}},
   {t:'🛡️ Shield now',f:()=>{if(!inG())return need;G.shield=true;SFX.power()}},
   {t:'🧲 Magnet now',f:()=>{if(!inG())return need;G.mag=8;SFX.power()}},
