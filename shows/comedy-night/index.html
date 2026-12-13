@@ -59,6 +59,8 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
   <clipPath id="wallClip"><rect width="1600" height="704"/></clipPath>
   <clipPath id="beamClip"><polygon points="730,0 870,0 1090,720 510,720"/></clipPath>
 </defs>
+<image href="stage.jpg" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+<g display="none">
 <rect width="1600" height="704" fill="#2b1d18"/>
 <g>
 <rect x="3" y="-7" width="106" height="40" rx="2" fill="#6a2b20"/>
@@ -892,8 +894,12 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
     <path id="smile" d="M782 298q18 16 36 0" stroke="#4a1414" stroke-width="4" fill="#fff" stroke-linecap="round" opacity="0"/>
   </g>
 </g>
+</g>
+<!-- comedian: real photo made with ElevenLabs -->
+<ellipse cx="800" cy="690" rx="95" ry="14" fill="#000" opacity=".55" filter="url(#dof)"/>
+<g id="zekoWalk"><g id="zeko"><image id="zk0" href="zeko.webp" x="710" y="150" width="180" height="541"/><image id="zk1" href="zeko-talk.webp" x="710" y="150" width="180" height="541" opacity="0"/></g></g>
 <!-- spotlight beam, haze, dust -->
-<polygon points="730,0 870,0 1090,720 510,720" fill="url(#beam)" style="mix-blend-mode:screen"/>
+<polygon points="730,0 870,0 1090,720 510,720" fill="url(#beam)" opacity=".45" style="mix-blend-mode:screen"/>
 <g clip-path="url(#beamClip)" opacity=".16"><rect id="hz" x="-400" y="0" width="2400" height="720" filter="url(#haze)" style="mix-blend-mode:screen"/></g>
 <g id="dust" fill="#fff6e0"></g>
 <!-- audience -->
@@ -911,6 +917,11 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 <style>
 #guy,#head,#armL,#crowd g,#brows{transform-box:fill-box}
 #guy{transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+#zeko{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+#zekoWalk{transition:transform 2.4s cubic-bezier(.3,.6,.4,1),opacity .4s}
+.off #zekoWalk{transform:translateX(620px);opacity:0;transition:none}
+.walk #zeko{animation:step .45s ease-in-out infinite alternate}
+@keyframes step{to{transform:translateY(-8px) rotate(1deg)}}
 #head{transform-origin:50% 90%;animation:nod 3s ease-in-out infinite}
 #armL{transform-origin:10% 5%}
 .talk #armL{animation:gest 1.6s ease-in-out infinite}
@@ -974,7 +985,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 .vtest{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#2a1d1f;color:var(--ink);font-weight:600}
 .hint{margin-top:12px;color:#8f7f78;font-size:14px;text-align:center}
 </style>
-<p class="hint">Press Space or Esc to pause, R to resume. The comedian's voice is Zeko from ElevenLabs. Crowd sounds from Mixkit (free license).</p>
+<p class="hint">Press Space or Esc to pause, R to resume. The comedian's voice, the announcer, the welcome applause, the stage and the comedian are made with ElevenLabs. Crowd sounds from Mixkit (free license).</p>
 
 <div class="veil on" id="startV"><div class="card"><h2>Comedy Night</h2><p>21 jokes, a live crowd and one very confident comedian. Turn your sound on.</p><div class="vrow zonly"><div class="vlab">Comedian's voice</div><div class="zname">✨ Zeko · real voice by ElevenLabs</div><button class="vtest" type="button">Test</button></div>
 <button class="mbtn main" id="startB">Start the show</button></div></div>
@@ -1068,7 +1079,7 @@ function laugher(m,t0,sec){
   [o,vib,n].forEach(x=>{x.start(t0);x.stop(t0+sec+.8)});return [o,vib,n];
 }
 const SFX={};
-async function loadSfx(){for(const n of ['eleven','applause']){try{const r=await fetch('sfx/'+n+'.mp3');SFX[n]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){}}}
+async function loadSfx(){for(const n of ['eleven','applause','announce','welcome']){try{const r=await fetch('sfx/'+n+'.mp3');SFX[n]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){}}}
 function playBuf(name,m,at,gain){const b=SFX[name];if(!b)return null;const s=ac.createBufferSource();s.buffer=b;const g=ac.createGain();g.gain.value=gain;s.connect(g).connect(m);s.start(at);return s}
 function laugh(sec,big){
   if(SFX.eleven){const t0=ac.currentTime,m=ac.createGain();m.connect(out);m.gain.setValueAtTime(1,t0);m.gain.setTargetAtTime(0,t0+sec-.5,.25);
@@ -1162,9 +1173,9 @@ function showReal(){document.querySelectorAll('.vreal').forEach(b=>{b.classList.
   document.querySelectorAll('.vrow').forEach(r=>r.classList.toggle('real',real))}
 
 function stopReal(){if(rSrc){try{rSrc.onended=null;rSrc.stop()}catch(e){}rSrc=null}if(rTest){rTest.pause();rTest=null}}
-let mouthT=null;const mouth=$('mouth');
+let mouthT=null;const mouth=$('mouth'),zk1=$('zk1');
 function talking(on){svg.classList.toggle('talk',on);clearInterval(mouthT);
-  if(on)mouthT=setInterval(()=>mouth.setAttribute('ry',(2+Math.random()*12).toFixed(1)),95);else mouth.setAttribute('ry',3)}
+  if(on)mouthT=setInterval(()=>{mouth.setAttribute('ry',(2+Math.random()*12).toFixed(1));zk1.setAttribute('opacity',Math.random()<.55?1:0)},110);else{mouth.setAttribute('ry',3);zk1.setAttribute('opacity',0)}}
 async function sayReal(text,i){await loadReal(i);if(!RB[i])return false;
   for(let k=1;k<4;k++)loadReal(i+k);
   return new Promise(res=>{talking(true);const s=ac.createBufferSource();s.buffer=RB[i];s.connect(ac.destination);rSrc=s;
@@ -1181,7 +1192,7 @@ function sayTTS(text,tok,p){return new Promise(res=>{
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 // ---- show script ----
-const S=[{t:'clap',s:2.6},{t:'say',x:"Hey everybody! Thank you, thank you. Great crowd tonight. Let's get into it."},{t:'wait',ms:500}];
+const S=[{t:'announce'},{t:'enter'},{t:'say',x:"Hey everybody! Thank you, thank you. Great crowd tonight. Let's get into it."},{t:'wait',ms:500}];
 J.forEach((j,i)=>{S.push({t:'mark',i},{t:'say',x:j[0]},{t:'wait',ms:700,pre:1},{t:'say',x:j[1],p:1},{t:'laugh',s:6.2,big:false},{t:'wait',ms:350})});
 S.push({t:'mark',i:J.length},{t:'say',x:"That's my time! You've been a wonderful audience. Goodnight!"},{t:'clap',s:3.5},{t:'end'});
 let idx=0,tok=0,cur=-1,paused=true;
@@ -1189,7 +1200,12 @@ function showSub(x,p){sub.textContent=x;sub.classList.add('on');sub.classList.to
 function setJoke(i){cur=i;$('count').textContent=i<J.length?`Joke ${i+1} of ${J.length}`:'Encore';
   [...$('bar').children].forEach((b,k)=>{b.className=k<i?'done':k===i?'now':''})}
 async function exec(s,my){
-  if(s.t==='mark'){setJoke(s.i);sub.classList.remove('on')}
+  if(s.t==='announce'){svg.classList.add('off');svg.classList.remove('laugh','punch');$('count').textContent='Comedy Night';showSub('🎤 Ladies and gentlemen, I welcome Zeko!');
+    if(SFX.announce){const m=ac.createGain();m.connect(out);live.push({m,nodes:[playBuf('announce',m,ac.currentTime,1)]});await wait(SFX.announce.duration*1000+150)}else await wait(2500);sub.classList.remove('on')}
+  else if(s.t==='enter'){svg.classList.add('laugh','walk');void svg.getBoundingClientRect();svg.classList.remove('off');
+    if(SFX.welcome){const m=ac.createGain();m.connect(out);m.gain.setValueAtTime(1,ac.currentTime);live.push({m,nodes:[playBuf('welcome',m,ac.currentTime,1)]})}else applause(4);
+    await wait(2500);svg.classList.remove('walk');await wait(1600);if(my===tok)svg.classList.remove('laugh')}
+  else if(s.t==='mark'){svg.classList.remove('off','walk');setJoke(s.i);sub.classList.remove('on')}
   else if(s.t==='say'){svg.classList.remove('laugh');svg.classList.toggle('punch',!!s.p);showSub(s.x,s.p);await say(s.x,my,s.p)}
   else if(s.t==='wait')await wait(s.pre&&SPECIAL[special]?SPECIAL[special].prePunch:s.ms);
   else if(s.t==='laugh'){svg.classList.add('laugh');laugh(s.s,s.big);await wait(s.s*1000);if(my===tok){svg.classList.remove('laugh','punch');sub.classList.remove('on')}}
@@ -1198,7 +1214,7 @@ async function exec(s,my){
 }
 async function run(){const my=++tok;paused=false;setMurmur(.05);
   while(idx<S.length){await exec(S[idx],my);if(my!==tok)return;idx++}}
-function stopAll(){tok++;stopReal();if(TTS)speechSynthesis.cancel();hush();talking(false);svg.classList.remove('laugh','punch')}
+function stopAll(){tok++;svg.classList.remove('walk');stopReal();if(TTS)speechSynthesis.cancel();hush();talking(false);svg.classList.remove('laugh','punch')}
 function pause(){if(paused)return;stopAll();paused=true;setMurmur(0);
   $('menuP').textContent=cur>=0&&cur<J.length?`Joke ${cur+1} of ${J.length}`:'The show is on hold.';$('resumeB').style.display='';$('menuV').classList.add('on');$('resumeB').focus()}
 function resume(){$('menuV').classList.remove('on');$('expV').classList.remove('on');
