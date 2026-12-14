@@ -220,8 +220,8 @@ const ITEMS=[
  {id:'rw',n:'Worker Robots',p:40000,t:'x',need:'rb',pad:[-8,1]},
  {id:'f2',n:'Second Floor',p:120000,t:'x',need:'dm',pad:[-4,1]},
  {id:'r2',n:'More Robots',p:500000,t:'x',need:'rw',pad:[0,1]},
- {id:'cr',n:'Control Room',p:300000,t:'p',inc:3000,need:'f2',pad:[27,0],py:5},
- {id:'tl',n:'Space Telescope',p:700000,t:'p',inc:7000,need:'cr',pad:[35,0],py:5}
+ {id:'cr',n:'Control Room',p:300000,t:'p',inc:3000,need:'f2',pad:[35,0],py:4.9},
+ {id:'tl',n:'Space Telescope',p:700000,t:'p',inc:7000,need:'cr',pad:[39,0],py:4.9}
 ];
 const byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 
@@ -299,7 +299,12 @@ function wallsMesh(){const g=new THREE.Group(),wm=M(0xd7dde8,{metalness:.3,rough
   [[0,-16.6,43,.5],[-21.6,0,.5,33],[21.6,-4,.5,25]].forEach(([x,z,w,d])=>{const b=box(w,2.6,d,wm);b.position.set(x,1.6,z);g.add(b);const s=box(w+.02,.25,d+.02,gm);s.position.set(x,2.3,z);g.add(s)});return g}
 function domeMesh(){const d=new THREE.Mesh(new THREE.SphereGeometry(27,40,20,0,Math.PI*2,0,Math.PI/2),new THREE.MeshPhysicalMaterial({color:0x9fd4ff,transparent:true,opacity:.12,roughness:.05,metalness:.1,side:THREE.DoubleSide,depthWrite:false}));
   const g=new THREE.Group();g.add(d);const ring=new THREE.Mesh(new THREE.TorusGeometry(27,.3,8,64),M(0xc9ced9,{metalness:.7}));ring.rotation.x=Math.PI/2;g.add(ring);
+  const fm=M(0x5a6070,{metalness:.8,roughness:.3}),gl=new THREE.MeshBasicMaterial({color:0x5dff9b});
+  for(const a of DOME_DOORS){const c=Math.cos(a),sn=Math.sin(a),dg=new THREE.Group();dg.position.set(c*27,0,sn*27);dg.rotation.y=-a+Math.PI/2;
+    [-2.2,2.2].forEach(t=>{const p=box(.5,4.6,.9,fm);p.position.set(t,2.3,0);dg.add(p);const s2=box(.12,4.2,.95,gl);s2.position.set(t*.88,2.2,0);dg.add(s2)});
+    const top=box(4.9,.6,.9,fm);top.position.y=4.8;dg.add(top);const lb=label(['DOOR','in & out'],'#5dff9b');lb.position.set(0,5.8,0);lb.scale.set(2.4,.8,1);dg.add(lb);g.add(dg)}
   return g}
+const DOME_R=27,DOME_DOORS=[15*Math.PI/180,93*Math.PI/180],DOOR_HALF=1.9/27;
 function robotMesh(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.6,20,14),M(0xf2f4f8,{metalness:.3,roughness:.3}));g.add(b);
   const eye=box(.7,.22,.1,new THREE.MeshBasicMaterial({color:0x4fd8ff}));eye.position.set(0,.1,.55);g.add(eye);
   const ant=cyl(.04,.04,.5,M(0x999fae));ant.position.y=.8;g.add(ant);const tip=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshBasicMaterial({color:0x5dff9b}));tip.position.y=1.08;g.add(tip);
@@ -376,41 +381,107 @@ function workBot(col){const g=new THREE.Group(),wh=M(0x22252c,{roughness:.8}),bd
   g.userData={wheels,arms,rock,tip};g.castShadow=true;return g}
 function botsMesh(n,off){const g=new THREE.Group();const cols=[0xffb21a,0x3ad8ff,0xff4a5a,0x8aff5a,0xd07aff,0xffffff];
   for(let i=0;i<n;i++){const b=workBot(cols[(i+off)%6]);b.userData.ph=i*2.1+off;g.add(b)}g.userData.bots=g.children.slice();return g}
-function deckMesh(){const g=new THREE.Group(),st=M(0x8a92a2,{metalness:.8,roughness:.3,map:panelTex}),dk=M(0x2f3542,{metalness:.7,roughness:.4}),haz=M(0xffffff,{map:hazTex}),rail=M(0xffc23a,{metalness:.5,roughness:.4});
-  const w=DECK.x1-DECK.x0,d=DECK.z1-DECK.z0,cx=(DECK.x0+DECK.x1)/2,cz=(DECK.z0+DECK.z1)/2;
-  const fl=box(w,.4,d,st);fl.position.set(cx,DECK.h-.2,cz);fl.receiveShadow=true;g.add(fl);
-  for(let x=DECK.x0+.4;x<=DECK.x1;x+=4.4)for(const z of [DECK.z0+.4,DECK.z1-.4]){const c=box(.5,DECK.h,.5,dk);c.position.set(x,DECK.h/2,z);g.add(c)}
-  for(const z of [DECK.z0+.2]){const r=box(w,.12,.12,rail);r.position.set(cx,DECK.h+1,z);g.add(r)}
-  [DECK.x0+.1,DECK.x1-.1].forEach(x=>{const r=box(.12,.12,d,rail);r.position.set(x,DECK.h+1,cz);g.add(r);for(let z=DECK.z0;z<=DECK.z1;z+=2){const p=box(.08,1,.08,rail);p.position.set(x,DECK.h+.5,z);g.add(p)}});
-  [[DECK.x0,RAMP.x0],[RAMP.x1,DECK.x1]].forEach(([a,b])=>{const r=box(b-a,.12,.12,rail);r.position.set((a+b)/2,DECK.h+1,DECK.z1-.1);g.add(r)});
-  const len=Math.hypot(RAMP.z1-RAMP.z0,DECK.h),ang=Math.atan2(DECK.h,RAMP.z1-RAMP.z0);
-  const rp=box(RAMP.x1-RAMP.x0,.3,len,st);rp.position.set((RAMP.x0+RAMP.x1)/2,DECK.h/2-.1,(RAMP.z0+RAMP.z1)/2);rp.rotation.x=-ang;g.add(rp);
-  [RAMP.x0,RAMP.x1].forEach(x=>{const r=box(.1,.1,len,rail);r.position.set(x,DECK.h/2+1,(RAMP.z0+RAMP.z1)/2);r.rotation.x=-ang;g.add(r)});
-  for(let k=0;k<10;k++){const sb=box(RAMP.x1-RAMP.x0-.2,.04,.18,haz);const t=(k+.5)/10;sb.position.set((RAMP.x0+RAMP.x1)/2,DECK.h*(1-t)+.08-.1,RAMP.z0+t*(RAMP.z1-RAMP.z0));sb.rotation.x=-ang;g.add(sb)}
-  const lb=label(['SECOND FLOOR','⬆ walk up the ramp'],'#ffc23a');lb.position.set((RAMP.x0+RAMP.x1)/2,3.2,RAMP.z1+.5);lb.scale.set(4,1.4,1);g.add(lb);
-  const l=new THREE.PointLight(0xfff0d0,.8,18);l.position.set(cx,DECK.h+4,cz);g.add(l);
-  return g}
-function controlMesh(){const g=new THREE.Group(),wl=M(0xdfe3ea,{metalness:.4,roughness:.4,map:panelTex}),gl=new THREE.MeshPhysicalMaterial({color:0x9fd4ff,transparent:true,opacity:.35,roughness:.05,metalness:.2});
-  const back=box(8,3.4,.3,wl);back.position.set(0,1.7,-2.5);g.add(back);[-4,4].forEach(x=>{const s=box(.3,3.4,5,wl);s.position.set(x,1.7,0);g.add(s)});
-  const roof=box(8.6,.3,5.6,M(0x3b404a,{metalness:.7}));roof.position.y=3.55;g.add(roof);
-  const fr=box(7.6,2.2,.1,gl);fr.position.set(0,2.2,2.5);g.add(fr);
-  const desk=box(6,.9,1.1,M(0x2a2f3c,{metalness:.5}));desk.position.set(0,.45,-1.4);g.add(desk);
-  const scrs=[];for(let i=0;i<4;i++){const sc=box(1.2,.8,.06,new THREE.MeshBasicMaterial({color:[0x3ad8ff,0x5dff9b,0xffd23a,0xff5a8a][i]}));sc.position.set(-2.1+i*1.4,1.5,-1.85);g.add(sc);scrs.push(sc)}
-  const lb=label(['CONTROL ROOM','+$3K/s'],'#3ad8ff');lb.position.set(0,5,0);lb.scale.set(3.4,1.2,1);g.add(lb);
-  g.userData={scrs};g.position.set(28,DECK.h,-7.5);return g}
+const B={x0:31,x1:45,z0:-12,z1:4,slab:4.8,top:5.2,up:3,sx0:32.5,step:.95,n:10,sz0:4.2,sz1:7.2,gap0:42.2,gap1:44.8,door0:-5.5,door1:-2.5};
+let bMats=null;
+function buildingMesh(){const g=new THREE.Group(),dk=M(0x2f3542,{metalness:.7,roughness:.4}),rail=M(0xffc23a,{metalness:.5,roughness:.4}),haz=M(0xffffff,{map:hazTex}),
+  wall=M(0xc4cad6,{metalness:.5,roughness:.45,map:panelTex,transparent:true}),slabM=M(0x8a92a2,{metalness:.7,roughness:.35,map:panelTex,transparent:true}),
+  win=M(0x9fd4ff,{emissive:0x2a6fbf,emissiveIntensity:.7,metalness:.9,roughness:.1,transparent:true}),glass=new THREE.MeshPhysicalMaterial({color:0xaad8ff,transparent:true,opacity:.22,roughness:.05,metalness:.2,depthWrite:false}),
+  stepM=M(0x9aa1ad,{metalness:.6,roughness:.5,map:panelTex});
+  const W=B.x1-B.x0,D=B.z1-B.z0,cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2,T=.4;
+  const seg=(x0,x1,z0,z1,y0,y1,m)=>{const b=box(Math.max(x1-x0,T),y1-y0,Math.max(z1-z0,T),m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.add(b);return b};
+  // ground floor walls (door on the west side, facing the base)
+  seg(B.x0,B.x1,B.z1,B.z1,0,B.slab,wall);seg(B.x0,B.x1,B.z0,B.z0,0,B.slab,wall);seg(B.x1,B.x1,B.z0,B.z1,0,B.slab,wall);
+  seg(B.x0,B.x0,B.z0,B.door0,0,B.slab,wall);seg(B.x0,B.x0,B.door1,B.z1,0,B.slab,wall);seg(B.x0,B.x0,B.door0,B.door1,3.9,B.slab,wall);
+  seg(B.x0+1,B.x1-1,B.z1+.05,B.z1+.05,2.4,3.3,win).scale.z=.3;seg(B.x0+1,B.x1-1,B.z0-.05,B.z0-.05,2.4,3.3,win).scale.z=.3;seg(B.x1+.05,B.x1+.05,B.z0+1,B.z1-1,2.4,3.3,win).scale.x=.3;
+  seg(B.x0,B.x0,B.door0-.2,B.door0,0,3.9,haz);seg(B.x0,B.x0,B.door1,B.door1+.2,0,3.9,haz);
+  // floor between the two levels
+  const slab=seg(B.x0,B.x1,B.z0,B.z1,B.slab,B.top,slabM);
+  const band=seg(B.x0-.05,B.x1+.05,B.z1-.05,B.z1+.05,B.slab,B.top,haz);
+  // second floor: low wall + big windows (gap for the stairs)
+  const upW=(x0,x1,z0,z1)=>{seg(x0,x1,z0,z1,B.top,B.top+1,wall);seg(x0,x1,z0,z1,B.top+1,B.top+B.up-.2,glass);seg(x0,x1,z0,z1,B.top+B.up-.2,B.top+B.up,dk)};
+  upW(B.x0,B.gap0,B.z1,B.z1);upW(B.gap1,B.x1,B.z1,B.z1);upW(B.x0,B.x1,B.z0,B.z0);upW(B.x0,B.x0,B.z0,B.z1);upW(B.x1,B.x1,B.z0,B.z1);
+  for(let x=B.x0;x<=B.x1+.1;x+=3.5)for(const z of [B.z0,B.z1]){const c=box(.45,B.top+B.up,.45,dk);c.position.set(Math.min(x,B.x1),(B.top+B.up)/2,z);g.add(c)}
+  // roof (open over the telescope) - hides when you are inside
+  const roof=new THREE.Group();const rf=box(10,.35,D+.4,dk);rf.position.set(B.x0+5,B.top+B.up+.17,cz);roof.add(rf);
+  const rb=box(.4,.35,D+.4,rail);rb.position.set(B.x0+10,B.top+B.up+.2,cz);roof.add(rb);g.add(roof);
+  // stairs along the front wall, going up to the second floor
+  for(let i=0;i<B.n;i++){const h=(i+1)*(B.top/B.n);const st=box(B.step,h,B.sz1-B.sz0,stepM);st.position.set(B.sx0+(i+.5)*B.step,h/2,(B.sz0+B.sz1)/2);g.add(st);
+    const nose=box(B.step,.06,B.sz1-B.sz0,haz);nose.position.set(B.sx0+(i+.05)*B.step+.4,h+.03,(B.sz0+B.sz1)/2);nose.scale.x=.25;g.add(nose)}
+  const lx0=B.sx0+B.n*B.step;const land=box(B.x1-lx0,B.top,B.sz1-B.sz0,stepM);land.position.set((lx0+B.x1)/2,B.top/2,(B.sz0+B.sz1)/2);g.add(land);
+  const len=Math.hypot(B.n*B.step,B.top),ang=Math.atan2(B.top,B.n*B.step);
+  const hr=box(len,.12,.12,rail);hr.position.set(B.sx0+B.n*B.step/2,B.top/2+1.1,B.sz1-.1);hr.rotation.z=ang;g.add(hr);
+  for(let i=0;i<=B.n;i+=2){const p=box(.1,1.1,.1,rail);p.position.set(B.sx0+i*B.step,i*(B.top/B.n)+.55,B.sz1-.1);g.add(p)}
+  const lr=box(B.x1-lx0,.12,.12,rail);lr.position.set((lx0+B.x1)/2,B.top+1.1,B.sz1-.1);g.add(lr);
+  // inside, ground floor: robot workshop
+  const bench=box(5,1,1.4,M(0x3b404a,{metalness:.6}));bench.position.set(cx+1,.5,B.z0+1.2);g.add(bench);
+  for(let i=0;i<5;i++){const t=box(.15,.7,.15,M([0xff4a3a,0xffc23a,0x3ad8ff,0x5dff9b,0xd07aff][i],{metalness:.5}));t.position.set(cx-1+i*.9,1.35,B.z0+1.2);g.add(t)}
+  const cp=cyl(1.1,1.1,.12,new THREE.MeshBasicMaterial({color:0x3ad8ff}),24);cp.position.set(B.x1-2.5,.08,cz);g.add(cp);
+  const bot=workBot(0xffb21a);bot.position.set(B.x1-2.5,.1,cz);bot.rotation.y=-Math.PI/2;bot.userData.rock.visible=false;g.add(bot);
+  const il=new THREE.PointLight(0xfff0d0,.9,16);il.position.set(cx,3.6,cz);g.add(il);const ul=new THREE.PointLight(0xfff0d0,.7,16);ul.position.set(cx,B.top+2.5,cz);g.add(ul);
+  const dl=label(['ROBOT WORKSHOP','ground floor'],'#ffc23a');dl.position.set(B.x0-.4,4.4,(B.door0+B.door1)/2);dl.scale.set(3.2,.9,1);g.add(dl);
+  const sl=label(['SECOND FLOOR','⬆ take the stairs'],'#ffc23a');sl.position.set(B.sx0-.6,3.4,B.sz1+.4);sl.scale.set(3.6,1.25,1);g.add(sl);
+  bMats={wall,slabM,win,roof};return g}
+function controlMesh(){const g=new THREE.Group();
+  const desk=box(6,.95,1.3,M(0x2a2f3c,{metalness:.5}));desk.position.set(0,.47,0);g.add(desk);
+  const top=box(6.2,.1,1.5,M(0x55607a,{metalness:.7}));top.position.y=1;g.add(top);
+  const scrs=[];for(let i=0;i<4;i++){const sc=box(1.3,.9,.08,new THREE.MeshBasicMaterial({color:0x3ad8ff}));sc.position.set(-2.1+i*1.4,1.9,-.9);g.add(sc);scrs.push(sc);const st=box(.1,.5,.1,M(0x333944));st.position.set(-2.1+i*1.4,1.3,-.9);g.add(st)}
+  const big=box(4,1.6,.1,new THREE.MeshBasicMaterial({color:0x0a1a2a}));big.position.set(0,3,-1.2);g.add(big);
+  const lb=label(['CONTROL ROOM','+$3K/s'],'#3ad8ff');lb.position.set(0,4.4,0);lb.scale.set(3.4,1.2,1);g.add(lb);
+  const ch=box(.7,.9,.7,M(0x1d2230));ch.position.set(0,.45,1.1);g.add(ch);
+  g.userData={scrs};g.position.set(35,B.top,B.z0+1.6);return g}
 function scopeMesh(){const g=new THREE.Group(),wh=M(0xf2f4f8,{metalness:.4,roughness:.35}),dk=M(0x2f3542,{metalness:.7,roughness:.4});
   const base=cyl(1.6,1.9,.6,dk,24);base.position.y=.3;g.add(base);const ped=cyl(.4,.6,2.2,wh);ped.position.y=1.7;g.add(ped);
   const head=new THREE.Group();head.position.y=3;g.add(head);const fork=box(1.6,.9,.3,dk);head.add(fork);
   const tube=new THREE.Group();head.add(tube);const t=cyl(.6,.75,4.6,wh,24);t.rotation.x=Math.PI/2;t.position.z=.6;tube.add(t);
   const lens=new THREE.Mesh(new THREE.CircleGeometry(.58,24),M(0x2a5fd0,{metalness:1,roughness:.05,emissive:0x0a1a50}));lens.position.z=2.92;tube.add(lens);
   const band=cyl(.78,.78,.3,M(0xffc23a,{metalness:.6}),24);band.rotation.x=Math.PI/2;band.position.z=-.6;tube.add(band);tube.rotation.x=-.7;
-  const lb=label(['SPACE TELESCOPE','+$7K/s'],'#ffc23a');lb.position.set(0,6.4,0);lb.scale.set(3.4,1.2,1);g.add(lb);
-  g.userData={head,tube};g.position.set(34.5,DECK.h,-7);return g}
+  const lb=label(['SPACE TELESCOPE','+$7K/s'],'#ffc23a');lb.position.set(0,6.6,0);lb.scale.set(3.4,1.2,1);g.add(lb);
+  g.userData={head,tube};g.position.set(42,B.top,-6);return g}
+
+/* ---------- solid things (no more walking through like a ghost) ---------- */
+const COLS=[];
+const addC=(x0,x1,z0,z1,y0,y1)=>COLS.push({x0,x1,z0,z1,y0,y1});
+const boxC=(cx,cz,w,d,y0,h)=>addC(cx-w/2,cx+w/2,cz-d/2,cz+d/2,y0,y0+h);
+function rebuildCols(){COLS.length=0;const T=.4,h=.2;
+  for(const it of ITEMS){if(!owns(it.id))continue;
+    if(it.t==='d'&&!it.ufo){const z=it.lane?BELT_Z+2.6:BELT_Z-2.6;addC(it.x-1.2,it.x+1.2,it.lane?z-.7:z-1.2,it.lane?z+1.2:z+.7,0,6.3)}
+    else if(it.id==='wa')[[0,-16.6,43,.5],[-21.6,0,.5,33],[21.6,-4,.5,25]].forEach(([x,z,w,d])=>boxC(x,z,w,d,0,2.9));
+    else if(it.id==='w2')[[0,-16.6,43,.6],[-21.6,0,.6,33],[21.6,-4,.6,25]].forEach(([x,z,w,d])=>boxC(x,z,w,d,0,6.6));
+    else if(it.id==='sp')for(let i=0;i<3;i++)boxC(-19+i*3,13,2.6,1.8,0,2.2);
+    else if(it.id==='an')boxC(19,-14,1.2,1.2,0,9);
+    else if(it.id==='rk'){boxC(18,12,6.4,6.4,0,.6);boxC(18,12,2.8,2.8,.6,10)}
+    else if(it.id==='ul'){boxC(4,13,8,8,0,.6);boxC(4,13,4.6,4.6,.6,3.4)}
+    else if(it.id==='sg'){boxC(-7,-19,.7,.7,0,13);boxC(7,-19,.7,.7,0,13)}
+    else if(it.id==='dm')for(const a of DOME_DOORS)for(const t of [-2.2,2.2]){const c=Math.cos(a),sn=Math.sin(a);boxC(c*DOME_R-sn*t,sn*DOME_R+c*t,.8,.8,0,5.1)}
+    else if(it.id==='cr')boxC(35,B.z0+1.6,6.2,1.5,B.top,1.1);
+    else if(it.id==='tl')boxC(42,-6,3.6,3.6,B.top,2.6);
+    else if(it.id==='f2'){
+      addC(B.x0,B.x1,B.z1-h,B.z1+h,0,B.slab);addC(B.x0,B.x1,B.z0-h,B.z0+h,0,B.slab);addC(B.x1-h,B.x1+h,B.z0,B.z1,0,B.slab);
+      addC(B.x0-h,B.x0+h,B.z0,B.door0,0,B.slab);addC(B.x0-h,B.x0+h,B.door1,B.z1,0,B.slab);addC(B.x0-h,B.x0+h,B.door0,B.door1,3.9,B.slab);
+      addC(B.x0,B.x1,B.z0,B.z1,B.slab,B.top);
+      const U=B.top+B.up;addC(B.x0,B.gap0,B.z1-h,B.z1+h,B.top,U);addC(B.gap1,B.x1,B.z1-h,B.z1+h,B.top,U);addC(B.x0,B.x1,B.z0-h,B.z0+h,B.top,U);addC(B.x0-h,B.x0+h,B.z0,B.z1,B.top,U);addC(B.x1-h,B.x1+h,B.z0,B.z1,B.top,U);
+      addC(B.x0,B.x0+10,B.z0,B.z1,U,U+.35);
+      for(let i=0;i<B.n;i++)addC(B.sx0+i*B.step,B.sx0+(i+1)*B.step,B.sz0,B.sz1,0,(i+1)*(B.top/B.n));
+      addC(B.sx0+B.n*B.step,B.x1,B.sz0,B.sz1,0,B.top);addC(B.sx0,B.x1,B.sz1-.15,B.sz1+.1,0,B.top+1.2);
+      boxC((B.x0+B.x1)/2+1,B.z0+1.2,5,1.4,0,1.4)}}
+  if(zorp){boxC(ZORP.x,ZORP.z,5.6,5.6,0,3.4);boxC(ZORP.x+ZOFF.x,ZORP.z+ZOFF.z,.9,.9,0,3.6)}}
+const PR=.45,PH=3.2;
+function collide(){for(const c of COLS){const nx=Math.max(c.x0,Math.min(c.x1,P.pos.x)),nz=Math.max(c.z0,Math.min(c.z1,P.pos.z));let dx=P.pos.x-nx,dz=P.pos.z-nz;const d2=dx*dx+dz*dz;
+    if(d2>=PR*PR)continue;const feet=P.pos.y;if(feet>=c.y1-.65||feet+PH<=c.y0)continue;
+    if(c.y0-feet>1.5){P.pos.y=c.y0-PH;if(P.vy>0)P.vy=0;continue}
+    if(d2>1e-6){const d=Math.sqrt(d2);P.pos.x=nx+dx/d*PR;P.pos.z=nz+dz/d*PR}
+    else{const pl=P.pos.x-c.x0,pr=c.x1-P.pos.x,pb=P.pos.z-c.z0,pf=c.z1-P.pos.z,m=Math.min(pl,pr,pb,pf);
+      if(m===pl)P.pos.x=c.x0-PR;else if(m===pr)P.pos.x=c.x1+PR;else if(m===pb)P.pos.z=c.z0-PR;else P.pos.z=c.z1+PR}}
+  if(owns('dm')&&P.pos.y<14){const r=Math.hypot(P.pos.x,P.pos.z),a=Math.atan2(P.pos.z,P.pos.x);
+    const inDoor=DOME_DOORS.some(d=>{let q=a-d;while(q>Math.PI)q-=Math.PI*2;while(q<-Math.PI)q+=Math.PI*2;return Math.abs(q)<DOOR_HALF});
+    if(!inDoor&&r>0){if(P.prevR<=DOME_R&&r>DOME_R-PR){const k=(DOME_R-PR)/r;P.pos.x*=k;P.pos.z*=k}else if(P.prevR>DOME_R&&r<DOME_R+PR){const k=(DOME_R+PR)/r;P.pos.x*=k;P.pos.z*=k}}}
+  P.prevR=Math.hypot(P.pos.x,P.pos.z)}
 function build(it){let m=null;
-  if(it.id==='sg')m=signMesh();else if(it.id==='w2')m=tallWallsMesh();else if(it.id==='rw')m=botsMesh(3,0);else if(it.id==='r2')m=botsMesh(3,3);else if(it.id==='f2')m=deckMesh();else if(it.id==='cr')m=controlMesh();else if(it.id==='tl')m=scopeMesh();else
+  if(it.id==='sg')m=signMesh();else if(it.id==='w2')m=tallWallsMesh();else if(it.id==='rw')m=botsMesh(3,0);else if(it.id==='r2')m=botsMesh(3,3);else if(it.id==='f2')m=buildingMesh();else if(it.id==='cr')m=controlMesh();else if(it.id==='tl')m=scopeMesh();else
   if(it.ufo)m=ufoDrillMesh(it);else if(it.id==='al')m=alienMesh();else if(it.id==='ap')m=petMesh();else if(it.id==='ul')m=landingMesh();else if(it.t==='d')m=drillMesh(it);else if(it.t==='u')m=upgraderMesh(it);else if(it.id==='sp')m=solarMesh();else if(it.id==='an')m=radarMesh();
   else if(it.id==='bf')m=floorMesh();else if(it.id==='wa')m=wallsMesh();else if(it.id==='dm')m=domeMesh();else if(it.id==='rb')m=robotMesh();else if(it.id==='rk')m=rocketMesh();
   if(m){scene.add(m);built[it.id]=m;popIn(m)}
+  rebuildCols();
   if(built.wa)built.wa.visible=!owns('w2');if(it.id==='sg'){drawSign();$('signB').style.display='block'}}
 const pops=[];function popIn(m){m.scale.setScalar(.01);pops.push({m,t:0})}
 
@@ -464,7 +535,7 @@ function mkLeg(side){const hp=new THREE.Group();hp.position.set(side*.21,1.17,0)
   const sole=box(.34,.06,.54,darkR);sole.position.set(0,-.55,.07);kn.add(sole);player.add(hp);return [hp,kn]}
 const [armL,elL]=mkArm(-1),[armR,elR]=mkArm(1),[legL,kneeL]=mkLeg(-1),[legR,kneeR]=mkLeg(1);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(.7,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}));blob.rotation.x=-Math.PI/2;scene.add(blob);
-const P={pos:new THREE.Vector3(-11,.3,4),vy:0,yaw:Math.PI,ground:true,walk:0};
+const P={pos:new THREE.Vector3(-11,.3,4),vy:0,yaw:Math.PI,ground:true,walk:0,prevR:12};
 let camYaw=0,camPitch=.45,camDist=15;
 
 /* ---------- input ---------- */
@@ -522,17 +593,17 @@ function launch(){launching=.001;toast('🚀 3… 2… 1… LIFT OFF!');SFX.laun
 let launchingRef=()=>launching;
 function rebirth(gain){$('signB').style.display='none';S.reb++;S.inv+=gain||0;S.earned=0;closeOffer();S.cash=0;S.pend=0;S.own=[];launching=0;for(const k in built){scene.remove(built[k]);delete built[k]}
   for(const o of ores)scene.remove(o.m);ores.length=0;for(const k in pads){scene.remove(pads[k].m);scene.remove(pads[k].lb);delete pads[k]}
-  refreshPads();padColors();save();const f=$('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,200);
+  rebuildCols();refreshPads();padColors();save();const f=$('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,200);
   toast(gain?'🔄 Rebirth! +'+fmtN(gain)+' investors. You now earn +'+fmtN(S.inv*invPct())+'% cash':'Base reset.');P.pos.set(-11,.3,4);P.yaw=Math.PI;camYaw=0}
 
 /* ---------- investors: Zorp the Alien (rebirth) + hidden UFO Key ---------- */
-const ZORP=new THREE.Vector3(-6,0,25);
+const ZORP=new THREE.Vector3(-6,0,31),ZOFF=new THREE.Vector3(4.4,0,1.2);
 function zorpMesh(){const g=new THREE.Group();const s=saucer(3.4,0x5dff9b);s.position.y=2.4;g.add(s);
   [0,2.1,4.2].forEach(a=>{const l=cyl(.08,.12,1.8,M(0x9aa3b8,{metalness:.8}));l.position.set(Math.cos(a)*2.2,1.3,Math.sin(a)*2.2);g.add(l)});
-  const ramp=box(1.2,.08,2.6,M(0x9aa3b8,{metalness:.8,roughness:.3}));ramp.position.set(0,.9,2.6);ramp.rotation.x=.55;g.add(ramp);
-  const z=alienMesh();z.position.set(1.6,.05,4.2);z.rotation.y=.3;z.scale.setScalar(1.15);g.add(z);
+  const ramp=box(1.2,.08,2.6,M(0x9aa3b8,{metalness:.8,roughness:.3}));ramp.position.set(0,.9,2.6);ramp.rotation.x=.55;const rg=new THREE.Group();rg.add(ramp);rg.rotation.y=Math.PI/2;g.add(rg);
+  const z=alienMesh();z.position.set(ZOFF.x,.05,ZOFF.z);z.rotation.y=.3;z.scale.setScalar(1.15);g.add(z);
   const tie=box(.14,.4,.05,M(0xff3a5a));tie.position.set(0,1.55,.45);z.add(tie);
-  const lb=label(['ZORP THE ALIEN','💼 INVESTORS'],'#5dff9b');lb.position.set(1.6,5.2,4.2);lb.scale.set(4.4,1.5,1);g.add(lb);
+  const lb=label(['ZORP THE ALIEN','💼 INVESTORS'],'#5dff9b');lb.position.set(ZOFF.x,5.2,ZOFF.z);lb.scale.set(4.4,1.5,1);g.add(lb);
   g.userData={zorp:z,lights:s.userData.lights,saucer:s};g.position.copy(ZORP);return g}
 let zorp=null,zorpOpen=false,zorpVoiceT=0;
 const KEYPOS=new THREE.Vector3(52,0,-50);
@@ -557,10 +628,10 @@ $('invY').onclick=()=>{const gain=pendingInv();if(gain<1)return;closeOffer();say
 $('invNo').onclick=()=>{if(voice)voice.pause();closeOffer();zorpAway=true};
 let zorpAway=false,zorpToast=false;
 function zorpTick(dt,tm){
-  if(!zorp&&zorpUnlocked()){zorp=zorpMesh();scene.add(zorp);popIn(zorp);if(started&&!zorpToast){zorpToast=true;toast('👽 An alien UFO landed next to your base! Visit Zorp for investors.');play('ufo',.6)}}
+  if(!zorp&&zorpUnlocked()){zorp=zorpMesh();scene.add(zorp);popIn(zorp);rebuildCols();if(started&&!zorpToast){zorpToast=true;toast('👽 An alien UFO landed next to your base! Visit Zorp for investors.');play('ufo',.6)}}
   if(zorp){zorp.userData.lights.rotation.y=tm;zorp.userData.lights.children.forEach((b,i)=>b.visible=((i+Math.floor(tm*5))%3)!==0);
     const z=zorp.userData.zorp;z.userData.arms[1].rotation.x=-2.6+Math.sin(tm*5)*.4;z.userData.arms[1].rotation.z=.3;
-    const d=Math.hypot(P.pos.x-(ZORP.x+1.6),P.pos.z-(ZORP.z+4.2));
+    const d=Math.hypot(P.pos.x-(ZORP.x+ZOFF.x),P.pos.z-(ZORP.z+ZOFF.z));
     if(d<3&&!zorpOpen&&!zorpAway)openZorp();if(d>4.5){zorpAway=false;if(zorpOpen)closeOffer()}}
   if(!S.key){if(!keyObj){keyObj=keyMesh();scene.add(keyObj)}keyObj.children[0].rotation.y=tm*2;keyObj.rotation.y=tm*1.5;keyObj.position.y=1.6+Math.sin(tm*2)*.25;
     if(Math.hypot(P.pos.x-KEYPOS.x,P.pos.z-KEYPOS.z)<2.2){S.key=true;scene.remove(keyObj);keyObj=null;play('buy',1);toast('🔑 You found the UFO Key! Every investor now gives +2% cash!');save()}}
@@ -569,10 +640,8 @@ function zorpTick(dt,tm){
 /* ---------- loop ---------- */
 let last=performance.now(),started=false,passiveAcc=0,lastCash=0,ufoT=0;
 const tmp=new THREE.Vector3();
-const DECK={x0:24,x1:38,z0:-12,z1:4,h:5},RAMP={x0:29.5,x1:33.5,z0:4,z1:15};
-function groundAt(x,z,y){let f=Math.abs(x)<22&&Math.abs(z)<17?.3:0;if(!owns('f2'))return f;
-  if(x>RAMP.x0&&x<RAMP.x1&&z>=RAMP.z0&&z<RAMP.z1){const h=DECK.h-(z-RAMP.z0)/(RAMP.z1-RAMP.z0)*DECK.h;if(y>=h-1.3)f=Math.max(f,h)}
-  if(x>DECK.x0&&x<DECK.x1&&z>DECK.z0&&z<DECK.z1&&y>=DECK.h-1.3)f=Math.max(f,DECK.h);return f}
+function groundAt(x,z,y){let f=Math.abs(x)<22&&Math.abs(z)<17?.3:0;
+  for(const c of COLS)if(x>c.x0-.2&&x<c.x1+.2&&z>c.z0-.2&&z<c.z1+.2&&y>=c.y1-.65&&c.y1>f)f=c.y1;return f}
 function step(dt){
   // movement
   let ix=0,iz=0;
@@ -580,16 +649,17 @@ function step(dt){
   ix+=joy.x;iz+=joy.y;const mag=Math.min(1,Math.hypot(ix,iz));
   const speed=(owns('bo')?13:8.5)*mag;
   if(mag>.08){const sy=Math.sin(camYaw),cy=Math.cos(camYaw);let dx=-sy*(-iz)+cy*ix,dz=-cy*(-iz)-sy*ix;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
-    P.pos.x+=dx*speed*dt;P.pos.z+=dz*speed*dt;
+    {const mx=dx*speed*dt,mz=dz*speed*dt,n=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.15));for(let k=0;k<n;k++){P.pos.x+=mx/n;P.pos.z+=mz/n;collide()}}
     let d=Math.atan2(dx,dz)-P.yaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;P.yaw+=d*Math.min(1,dt*12);P.walk+=dt*speed*.9}
   else P.walk*=.9;
   P.pos.x=Math.max(-60,Math.min(60,P.pos.x));P.pos.z=Math.max(-60,Math.min(60,P.pos.z));
   // keep out of the conveyor and furnace
   const inX=P.pos.x>BELT_X0-.6&&P.pos.x<BELT_X1+4.6,inZ=Math.abs(P.pos.z-BELT_Z)<1.8;
   if(inX&&inZ&&P.pos.y<BELT_Y+.4){P.pos.z=P.pos.z<BELT_Z?BELT_Z-1.8:BELT_Z+1.8}
+  collide();
   // gravity (moon!)
   P.vy-=16*dt;P.pos.y+=P.vy*dt;const floor=groundAt(P.pos.x,P.pos.z,P.pos.y);
-  if(P.pos.y<=floor){P.pos.y=floor;P.vy=0;P.ground=true}
+  if(P.pos.y<=floor){P.pos.y=floor;P.vy=0;P.ground=true}else if(P.pos.y>floor+.2)P.ground=false;
   player.position.copy(P.pos);player.rotation.y=P.yaw;
   const wk=Math.min(1,mag*1.5),sw=Math.sin(P.walk*2.2)*.6*wk;legL.rotation.x=sw;legR.rotation.x=-sw;
   kneeL.rotation.x=(.1+Math.max(0,Math.sin(P.walk*2.2+1.4))*.7)*wk;kneeR.rotation.x=(.1+Math.max(0,Math.sin(P.walk*2.2+1.4+Math.PI))*.7)*wk;
@@ -626,17 +696,19 @@ function step(dt){
   if(robot){robot.position.y=2+Math.sin(tm*3)*.25;robot.rotation.y=tm*1.5}
   for(const k of ['uf','ul']){const u=built[k];if(u){u.userData.lights.rotation.y=tm*(k==='uf'?2:1);u.userData.saucer.position.y=(k==='ul'?2.3:0)+Math.sin(tm*2+(k==='ul'?1:0))*.2;u.userData.lights.children.forEach((b,i)=>b.visible=((i+Math.floor(tm*6))%3)!==0)}}
   if(built.uf)built.uf.userData.beam.material.opacity=.16+Math.sin(tm*9)*.07;
-  if(built.al){const a=built.al,t2=tm*.35,x=-6+Math.sin(t2)*9,dx=Math.cos(t2);a.position.x=x;a.position.z=-4.4;a.rotation.y=dx>0?Math.PI/2:-Math.PI/2;
+  if(built.al){const a=built.al,t2=tm*.35,x=-6+Math.sin(t2)*9,dx=Math.cos(t2);a.position.x=x;a.position.z=-3.5;a.rotation.y=dx>0?Math.PI/2:-Math.PI/2;
     const sw=Math.sin(tm*7)*.6;a.userData.legs[0].rotation.x=sw;a.userData.legs[1].rotation.x=-sw;a.userData.arms[0].rotation.x=-sw*.7;a.userData.arms[1].rotation.x=-.9+Math.sin(tm*14)*.25;a.position.y=.3+Math.abs(Math.sin(tm*7))*.08}
   if(built.ap){const pt=built.ap,bk=new THREE.Vector3(P.pos.x-Math.sin(P.yaw)*1.6+Math.cos(P.yaw)*1.1,0,P.pos.z-Math.cos(P.yaw)*1.6-Math.sin(P.yaw)*1.1);
     pt.position.x+=(bk.x-pt.position.x)*Math.min(1,dt*3);pt.position.z+=(bk.z-pt.position.z)*Math.min(1,dt*3);pt.position.y=P.pos.y+.75+Math.abs(Math.sin(tm*5))*.45;pt.rotation.y=P.yaw}
   if(built.uf&&Math.hypot(P.pos.x-built.uf.position.x,P.pos.z-built.uf.position.z)<14){ufoT-=dt;if(ufoT<=0){ufoT=9;play('ufo',.35)}}
   zorpTick(dt,tm);
   ['rw','r2'].forEach((k,gi)=>{const G=built[k];if(!G)return;G.userData.bots.forEach((b,i)=>{const T=tm*.45+b.userData.ph,u=(Math.sin(T)+1)/2,x=-15+u*15,mv=Math.cos(T);
-    b.position.set(x,0,gi?-1.6+i*.0:-5.6+(i%2)*.0);b.position.z=gi?-1.4:-5.4;b.rotation.y=mv>0?Math.PI/2:-Math.PI/2;b.userData.wheels.forEach(w=>w.rotation.x+=dt*mv*6);
+    b.position.set(x,0,gi?-1.6+i*.0:-5.6+(i%2)*.0);b.position.z=gi?3.2:-1.3;b.rotation.y=mv>0?Math.PI/2:-Math.PI/2;b.userData.wheels.forEach(w=>w.rotation.x+=dt*mv*6);
     const carry=mv>0;b.userData.rock.visible=carry;b.userData.arms.forEach(a=>a.rotation.x=carry?-1.1:-.2+Math.sin(tm*8+i)*.15);b.userData.tip.visible=(tm*2+i)%1<.5;b.position.y=.3})});
   if(built.cr)built.cr.userData.scrs.forEach((sc,i)=>sc.material.color.setHSL(((tm*.1+i*.25)%1),.8,.55));
   if(built.tl){built.tl.userData.head.rotation.y=Math.sin(tm*.2)*1.2;built.tl.userData.tube.rotation.x=-.6+Math.sin(tm*.3)*.25}
+  if(built.f2&&bMats){const inB=P.pos.x>B.x0-.5&&P.pos.x<B.x1+.5&&P.pos.z>B.z0-.5&&P.pos.z<B.z1+.5,low=inB&&P.pos.y<4;
+    bMats.roof.visible=!inB;for(const m of [bMats.wall,bMats.win]){m.opacity=inB?.28:1;m.depthWrite=!inB}bMats.slabM.opacity=low?.3:1;bMats.slabM.depthWrite=!low}
   if(built.sg)built.sg.userData.glow.intensity=1.1+Math.sin(tm*3)*.15;
   colPad.material.emissiveIntensity=S.pend>=1?.7+Math.sin(tm*6)*.4:.4;
   for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.t+=dt*3;const k=Math.min(1,p.t);const e=1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);p.m.scale.setScalar(Math.max(.01,e));if(k>=1){p.m.scale.setScalar(1);pops.splice(i,1)}}
@@ -674,7 +746,7 @@ window.agAdmin=()=>[
   {t:'Teleport to the UFO Key',f:()=>{P.pos.set(KEYPOS.x-3,.3,KEYPOS.z);return S.key?'You already have the key.':'Teleported.'}},
   {t:'Reset my base',f:()=>{const r=S.reb;rebirth(0);S.reb=r;save();hud();return 'Base reset.'}}];
 window.agGift=(k,n)=>{if(!started)return false;if(k==='cash'){S.cash+=n;padColors();save()}return true};
-window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP,groundAt});
+window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP,groundAt,COLS,B});
 })();
 </script>
 <script src="../../play.js?v=32" data-game="space-tycoon" data-pos="tl" data-top="10px" defer></script>
