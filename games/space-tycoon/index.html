@@ -157,6 +157,18 @@ const edgeM=M(0x4fb6ff,{emissive:0x1f6fbf,emissiveIntensity:.8});
 // plot grid lines
 {const g=new THREE.GridHelper(44,22,0x5a6585,0x4a5370);g.scale.z=34/44;g.position.y=.31;g.material.transparent=true;g.material.opacity=.35;scene.add(g)}
 
+/* ---------- zones painted on the floor (keeps the tycoon organized) ---------- */
+function floorTile(w,d,draw){const c=document.createElement('canvas');c.width=Math.round(w*64);c.height=Math.round(d*64);const x=c.getContext('2d');draw(x,c.width,c.height);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=1;return m}
+const ZONES=[{n:'BASE',i:'🏗️',z:1,c:'#4fb6ff'},{n:'TECH',i:'🤖',z:5,c:'#d07aff'},{n:'SPACE',i:'👽',z:9,c:'#5dff9b'}];
+for(const zn of ZONES){const w=23.6,d=3.4;const m=floorTile(w,d,(x,W,H)=>{x.fillStyle=zn.c+'26';x.fillRect(0,0,W,H);x.strokeStyle=zn.c;x.lineWidth=6;x.setLineDash([26,14]);x.strokeRect(4,4,W-8,H-8);x.setLineDash([]);
+    x.fillStyle=zn.c+'cc';x.fillRect(4,4,3.3*64,H-8);x.fillStyle='#0b1030';x.textAlign='center';x.textBaseline='middle';x.font='120px sans-serif';x.fillText(zn.i,1.65*64+4,H*.36);x.font='900 52px system-ui,sans-serif';x.fillText(zn.n,1.65*64+4,H*.78)});
+  m.position.set(-19.9+w/2,.405,zn.z);scene.add(m)}
+{const m=floorTile(40,1.2,(x,W,H)=>{x.fillStyle='#f2c12e';x.fillRect(0,0,W,H);x.fillStyle='#1a1a1a';for(let i=-2;i<W/40+2;i++){x.beginPath();x.moveTo(i*40,H);x.lineTo(i*40+20,H);x.lineTo(i*40+50,0);x.lineTo(i*40+30,0);x.fill()}
+    x.fillStyle='#0b1030';x.fillRect(W*.03,8,330,H-16);x.fillStyle='#f2c12e';x.font='900 46px system-ui,sans-serif';x.textBaseline='middle';x.fillText('⛏️ MINING',W*.03+18,H/2+2);x.fillStyle='#0b1030';x.fillRect(W*.64,8,380,H-16);x.fillStyle='#5dff9b';x.fillText('⚡ UPGRADERS',W*.64+18,H/2+2)});
+  m.position.set(0,.405,-1.2);scene.add(m)}
+
+
 /* ---------- labels (canvas sprites) ---------- */
 function label(lines,col){const c=document.createElement('canvas');c.width=512;c.height=176;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));sp.scale.set(5.2,1.8,1);sp.userData={c,t};drawLabel(sp,lines,col);return sp}
@@ -183,7 +195,7 @@ const furnace=new THREE.Group();scene.add(furnace);
   const sg=label(['FURNACE','ore → cash'],'#ffb02e');sg.position.set(BELT_X1+2,5,BELT_Z+2.2);sg.scale.set(3.4,1.15,1);furnace.add(sg)}
 
 /* collect pad */
-const COLLECT=new THREE.Vector3(BELT_X1+2,0,BELT_Z+5.5);
+const COLLECT=new THREE.Vector3(BELT_X1+3.6,0,BELT_Z+5.5);
 const colPad=cyl(1.4,1.4,.25,M(0x22c06a,{emissive:0x0f8a45,emissiveIntensity:.9}),28);colPad.position.set(COLLECT.x,.42,COLLECT.z);scene.add(colPad);
 const colLbl=label(['COLLECT','$0'],'#5dff9b');colLbl.position.set(COLLECT.x,3,COLLECT.z);scene.add(colLbl);
 
@@ -193,33 +205,33 @@ const ITEMS=[
  {id:'d1',n:'Rock Drill',p:0,t:'d',x:-14,v:1,col:0x9a948c,every:2.2,pad:[-14,-3]},
  {id:'d2',n:'Rock Drill 2',p:20,t:'d',x:-10.5,v:1,col:0x9a948c,every:2.2,need:'d1',pad:[-10.5,-3]},
  {id:'d3',n:'Rock Drill 3',p:60,t:'d',x:-7,v:2,col:0xb0a89c,every:2,need:'d2',pad:[-7,-3]},
- {id:'bf',n:'Base Floor',p:120,t:'c',need:'d3',pad:[-16,6]},
+ {id:'bf',n:'Base Floor',p:120,t:'c',need:'d3',pad:[-15,1]},
  {id:'d4',n:'Iron Drill',p:180,t:'d',x:-3.5,v:5,col:0xc8794a,every:2,need:'d3',pad:[-3.5,-3]},
  {id:'u1',n:'Laser Upgrader',p:350,t:'u',x:4,mul:2,col:0xff3a5a,need:'d4',pad:[4,-3]},
- {id:'sp',n:'Solar Panels',p:500,t:'p',inc:3,need:'u1',pad:[-12,6]},
+ {id:'sp',n:'Solar Panels',p:500,t:'p',inc:3,need:'u1',pad:[-11.5,1]},
  {id:'d5',n:'Crystal Drill',p:900,t:'d',x:0,v:12,col:0xb06cff,every:1.8,need:'u1',pad:[0,-3]},
- {id:'bo',n:'Moon Boots',p:1200,t:'s',need:'d5',pad:[-8,6]},
- {id:'fb',n:'Fast Belt',p:2000,t:'b',need:'d5',pad:[-4,6]},
- {id:'u2',n:'Plasma Upgrader',p:3500,t:'u',x:8,mul:2,col:0x3ad8ff,need:'fb',pad:[8,-3]},
- {id:'wa',n:'Base Walls',p:5000,t:'c',need:'u2',pad:[0,6]},
- {id:'d6',n:'Gold Drill',p:8000,t:'d',x:-14,lane:1,v:40,col:0xffc93a,every:1.8,need:'u2',pad:[-14,-15]},
- {id:'rb',n:'Collector Robot',p:12000,t:'a',need:'d6',pad:[4,6]},
- {id:'an',n:'Radar Tower',p:18000,t:'p',inc:60,need:'rb',pad:[8,6]},
- {id:'d7',n:'Diamond Drill',p:30000,t:'d',x:-9,lane:1,v:120,col:0x9ff6ff,every:1.6,need:'an',pad:[-9,-15]},
- {id:'dm',n:'Glass Dome',p:50000,t:'c',need:'d7',pad:[12,6]},
- {id:'u3',n:'Star Upgrader',p:80000,t:'u',x:10,mul:3,col:0xffe14a,need:'d7',pad:[10,-3]},
- {id:'d8',n:'Moon Rock Drill',p:150000,t:'d',x:-4,lane:1,v:400,col:0xff6ad5,every:1.5,need:'u3',pad:[-4,-15]},
- {id:'al',n:'Alien Worker',p:220000,t:'w',need:'d8',pad:[-16,11]},
- {id:'uf',n:'UFO Drill',p:400000,t:'d',ufo:1,x:-16,v:300,col:0x5dff9b,every:1.4,need:'al',pad:[-12,11]},
- {id:'ap',n:'Alien Pet',p:650000,t:'m',need:'uf',pad:[-8,11]},
- {id:'ul',n:'UFO Landing Pad',p:900000,t:'p',inc:6000,need:'ap',pad:[-4,11]},
- {id:'ux',n:'Alien Upgrader',p:1400000,t:'u',x:12.2,mul:3,col:0x5dff9b,need:'ul',pad:[12.5,0.5]},
- {id:'rk',n:'ROCKET',p:2500000,t:'r',inc:40000,need:'ux',pad:[12.5,13]},
- {id:'sg',n:'Factory Sign',p:1000,t:'x',need:'d5',pad:[-16,1]},
- {id:'w2',n:'Factory Walls',p:25000,t:'x',need:'wa',pad:[-12,1]},
- {id:'rw',n:'Worker Robots',p:40000,t:'x',need:'rb',pad:[-8,1]},
- {id:'f2',n:'Second Floor',p:120000,t:'x',need:'dm',pad:[-4,1]},
- {id:'r2',n:'More Robots',p:500000,t:'x',need:'rw',pad:[0,1]},
+ {id:'bo',n:'Moon Boots',p:1200,t:'s',need:'d5',pad:[-15,5]},
+ {id:'fb',n:'Fast Belt',p:2000,t:'b',need:'d5',pad:[-11.5,5]},
+ {id:'u2',n:'Plasma Upgrader',p:3500,t:'u',x:8,mul:2,col:0x3ad8ff,need:'fb',pad:[7.2,-3]},
+ {id:'wa',n:'Base Walls',p:5000,t:'c',need:'u2',pad:[-8,1]},
+ {id:'d6',n:'Gold Drill',p:8000,t:'d',x:-14,lane:1,v:40,col:0xffc93a,every:1.8,need:'u2',pad:[-14,-3]},
+ {id:'rb',n:'Collector Robot',p:12000,t:'a',need:'d6',pad:[-8,5]},
+ {id:'an',n:'Radar Tower',p:18000,t:'p',inc:60,need:'rb',pad:[-4.5,5]},
+ {id:'d7',n:'Diamond Drill',p:30000,t:'d',x:-9,lane:1,v:120,col:0x9ff6ff,every:1.6,need:'an',pad:[-9,-3]},
+ {id:'dm',n:'Glass Dome',p:50000,t:'c',need:'d7',pad:[-1,1]},
+ {id:'u3',n:'Star Upgrader',p:80000,t:'u',x:10,mul:3,col:0xffe14a,need:'d7',pad:[10.4,-3]},
+ {id:'d8',n:'Moon Rock Drill',p:150000,t:'d',x:-4,lane:1,v:400,col:0xff6ad5,every:1.5,need:'u3',pad:[-4,-3]},
+ {id:'al',n:'Alien Worker',p:220000,t:'w',need:'d8',pad:[-15,9]},
+ {id:'uf',n:'UFO Drill',p:400000,t:'d',ufo:1,x:-16,v:300,col:0x5dff9b,every:1.4,need:'al',pad:[-11.5,9]},
+ {id:'ap',n:'Alien Pet',p:650000,t:'m',need:'uf',pad:[-8,9]},
+ {id:'ul',n:'UFO Landing Pad',p:900000,t:'p',inc:6000,need:'ap',pad:[-4.5,9]},
+ {id:'ux',n:'Alien Upgrader',p:1400000,t:'u',x:12.2,mul:3,col:0x5dff9b,need:'ul',pad:[13.4,-3]},
+ {id:'rk',n:'ROCKET',p:2500000,t:'r',inc:40000,need:'ux',pad:[2.5,9]},
+ {id:'sg',n:'Factory Sign',p:1000,t:'x',need:'d5',pad:[2.5,1]},
+ {id:'w2',n:'Factory Walls',p:25000,t:'x',need:'wa',pad:[-4.5,1]},
+ {id:'rw',n:'Worker Robots',p:40000,t:'x',need:'rb',pad:[-1,5]},
+ {id:'f2',n:'Second Floor',p:120000,t:'x',need:'dm',pad:[-1,9]},
+ {id:'r2',n:'More Robots',p:500000,t:'x',need:'rw',pad:[2.5,5]},
  {id:'cr',n:'Control Room',p:300000,t:'p',inc:3000,need:'f2',pad:[35,0],py:4.9},
  {id:'tl',n:'Space Telescope',p:700000,t:'p',inc:7000,need:'cr',pad:[39,0],py:4.9}
 ];
@@ -343,7 +355,7 @@ function landingMesh(){const g=new THREE.Group();const pad=cyl(4,4.2,.3,M(0x3036
   const h=label(['UFO PORT','+$6K/s'],'#5dff9b');h.position.set(0,6.4,0);h.scale.set(3.6,1.25,1);g.add(h);
   const s=saucer(3.2,0xff5ad5);s.position.y=2.3;g.add(s);
   [0,2.1,4.2].forEach(a=>{const l=cyl(.08,.12,1.6,M(0x9aa3b8,{metalness:.8}));l.position.set(Math.cos(a)*2,1.3,Math.sin(a)*2);l.rotation.z=Math.cos(a)*.35;l.rotation.x=-Math.sin(a)*.35;g.add(l)});
-  g.userData={lights:s.userData.lights,saucer:s};g.position.set(4,0,13);return g}
+  g.userData={lights:s.userData.lights,saucer:s};g.position.set(8,0,13.2);return g}
 const SIGNCOLS=['#4fd8ff','#ff4fd8','#5dff9b','#ffd23a','#ff6a3a','#ffffff'];
 function drawSign(){const g=built.sg;if(!g)return;const {c,t}=g.userData,x=c.getContext('2d');x.fillStyle='#070a1a';x.fillRect(0,0,c.width,c.height);
   x.strokeStyle=S.signCol;x.lineWidth=10;x.strokeRect(14,14,c.width-28,c.height-28);
@@ -450,7 +462,7 @@ function rebuildCols(){COLS.length=0;const T=.4,h=.2;
     else if(it.id==='sp')for(let i=0;i<3;i++)boxC(-19+i*3,13,2.6,1.8,0,2.2);
     else if(it.id==='an')boxC(19,-14,1.2,1.2,0,9);
     else if(it.id==='rk'){boxC(18,12,6.4,6.4,0,.6);boxC(18,12,2.8,2.8,.6,10)}
-    else if(it.id==='ul'){boxC(4,13,8,8,0,.6);boxC(4,13,4.6,4.6,.6,3.4)}
+    else if(it.id==='ul'){boxC(8,13.2,8,8,0,.6);boxC(8,13.2,4.6,4.6,.6,3.4)}
     else if(it.id==='sg'){boxC(-7,-19,.7,.7,0,13);boxC(7,-19,.7,.7,0,13)}
     else if(it.id==='dm')for(const a of DOME_DOORS)for(const t of [-2.2,2.2]){const c=Math.cos(a),sn=Math.sin(a);boxC(c*DOME_R-sn*t,sn*DOME_R+c*t,.8,.8,0,5.1)}
     else if(it.id==='cr')boxC(35,B.z0+1.6,6.2,1.5,B.top,1.1);
@@ -535,7 +547,7 @@ function mkLeg(side){const hp=new THREE.Group();hp.position.set(side*.21,1.17,0)
   const sole=box(.34,.06,.54,darkR);sole.position.set(0,-.55,.07);kn.add(sole);player.add(hp);return [hp,kn]}
 const [armL,elL]=mkArm(-1),[armR,elR]=mkArm(1),[legL,kneeL]=mkLeg(-1),[legR,kneeR]=mkLeg(1);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(.7,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}));blob.rotation.x=-Math.PI/2;scene.add(blob);
-const P={pos:new THREE.Vector3(-11,.3,4),vy:0,yaw:Math.PI,ground:true,walk:0,prevR:12};
+const P={pos:new THREE.Vector3(6,.3,3),vy:0,yaw:Math.PI,ground:true,walk:0,prevR:12};
 let camYaw=0,camPitch=.45,camDist=15;
 
 /* ---------- input ---------- */
@@ -594,7 +606,7 @@ let launchingRef=()=>launching;
 function rebirth(gain){$('signB').style.display='none';S.reb++;S.inv+=gain||0;S.earned=0;closeOffer();S.cash=0;S.pend=0;S.own=[];launching=0;for(const k in built){scene.remove(built[k]);delete built[k]}
   for(const o of ores)scene.remove(o.m);ores.length=0;for(const k in pads){scene.remove(pads[k].m);scene.remove(pads[k].lb);delete pads[k]}
   rebuildCols();refreshPads();padColors();save();const f=$('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,200);
-  toast(gain?'🔄 Rebirth! +'+fmtN(gain)+' investors. You now earn +'+fmtN(S.inv*invPct())+'% cash':'Base reset.');P.pos.set(-11,.3,4);P.yaw=Math.PI;camYaw=0}
+  toast(gain?'🔄 Rebirth! +'+fmtN(gain)+' investors. You now earn +'+fmtN(S.inv*invPct())+'% cash':'Base reset.');P.pos.set(6,.3,3);P.yaw=Math.PI;camYaw=0}
 
 /* ---------- investors: Zorp the Alien (rebirth) + hidden UFO Key ---------- */
 const ZORP=new THREE.Vector3(-6,0,31),ZOFF=new THREE.Vector3(4.4,0,1.2);
@@ -703,7 +715,7 @@ function step(dt){
   if(built.uf&&Math.hypot(P.pos.x-built.uf.position.x,P.pos.z-built.uf.position.z)<14){ufoT-=dt;if(ufoT<=0){ufoT=9;play('ufo',.35)}}
   zorpTick(dt,tm);
   ['rw','r2'].forEach((k,gi)=>{const G=built[k];if(!G)return;G.userData.bots.forEach((b,i)=>{const T=tm*.45+b.userData.ph,u=(Math.sin(T)+1)/2,x=-15+u*15,mv=Math.cos(T);
-    b.position.set(x,0,gi?-1.6+i*.0:-5.6+(i%2)*.0);b.position.z=gi?3.2:-1.3;b.rotation.y=mv>0?Math.PI/2:-Math.PI/2;b.userData.wheels.forEach(w=>w.rotation.x+=dt*mv*6);
+    b.position.set(x,0,gi?-1.6+i*.0:-5.6+(i%2)*.0);b.position.z=gi?-13.6:-1.3;b.rotation.y=mv>0?Math.PI/2:-Math.PI/2;b.userData.wheels.forEach(w=>w.rotation.x+=dt*mv*6);
     const carry=mv>0;b.userData.rock.visible=carry;b.userData.arms.forEach(a=>a.rotation.x=carry?-1.1:-.2+Math.sin(tm*8+i)*.15);b.userData.tip.visible=(tm*2+i)%1<.5;b.position.y=.3})});
   if(built.cr)built.cr.userData.scrs.forEach((sc,i)=>sc.material.color.setHSL(((tm*.1+i*.25)%1),.8,.55));
   if(built.tl){built.tl.userData.head.rotation.y=Math.sin(tm*.2)*1.2;built.tl.userData.tube.rotation.x=-.6+Math.sin(tm*.3)*.25}
@@ -746,7 +758,7 @@ window.agAdmin=()=>[
   {t:'Teleport to the UFO Key',f:()=>{P.pos.set(KEYPOS.x-3,.3,KEYPOS.z);return S.key?'You already have the key.':'Teleported.'}},
   {t:'Reset my base',f:()=>{const r=S.reb;rebirth(0);S.reb=r;save();hud();return 'Base reset.'}}];
 window.agGift=(k,n)=>{if(!started)return false;if(k==='cash'){S.cash+=n;padColors();save()}return true};
-window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP,groundAt,COLS,B});
+window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP,groundAt,COLS,B,setCam:(a,d)=>{camPitch=a;camDist=d}});
 })();
 </script>
 <script src="../../play.js?v=32" data-game="space-tycoon" data-pos="tl" data-top="10px" defer></script>
