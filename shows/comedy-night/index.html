@@ -987,7 +987,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 </style>
 <p class="hint">Press Space or Esc to pause, R to resume. The comedian's voice, the announcer, the welcome applause, the stage and the comedian are made with ElevenLabs. Crowd sounds from Mixkit (free license).</p>
 
-<div class="veil on" id="startV"><div class="card"><h2>Comedy Night</h2><p>21 jokes, a live crowd and one very confident comedian. Turn your sound on.</p><div class="vrow zonly"><div class="vlab">Comedian's voice</div><div class="zname">✨ Zeko · real voice by ElevenLabs</div><button class="vtest" type="button">Test</button></div>
+<div class="veil on" id="startV"><div class="card"><h2>Comedy Night</h2><p>36 jokes, a live crowd and one very confident comedian. Turn your sound on.</p><div class="vrow zonly"><div class="vlab">Comedian's voice</div><div class="zname">✨ Zeko · real voice by ElevenLabs</div><button class="vtest" type="button">Test</button></div>
 <button class="mbtn main" id="startB">Start the show</button></div></div>
 <div class="veil" id="menuV"><div class="card" role="dialog" aria-label="Paused"><h2>Paused</h2><p id="menuP"></p>
 <button class="mbtn main" id="resumeB">Resume (R)</button><button class="mbtn" id="expB">Joke explanations</button><button class="mbtn" id="restartB">Restart the show</button>
@@ -1017,7 +1017,22 @@ const J=[
 ["The best part about lending money to a pessimist?","He never expects it back.","A pessimist always expects the worst. Normally that's sad, but here it means he won't chase you to repay him."],
 ["Two fish are in a tank. One says to the other:","How do you drive this thing?","A fish 'tank' is an aquarium. A tank is also an army vehicle that someone has to drive."],
 ["What's the difference between a hippo and a Zippo?","One is really heavy, the other is a little lighter.","A Zippo is a brand of cigarette lighter. 'A little lighter' means both weighing less and being a small lighter."],
-["What does the cow say to the man?","Moooooooove! I'm pregnant!","A cow says 'moo'. Stretch it out and it turns into 'move', so she's mooing and telling him to get out of her way at the same time, because she's pregnant and needs the room."]
+["What does the cow say to the man?","Moooooooove! I'm pregnant!","A cow says 'moo'. Stretch it out and it turns into 'move', so she's mooing and telling him to get out of her way at the same time, because she's pregnant and needs the room."],
+["Why did the math book look so sad?", "It had too many problems.", "A math book is full of math 'problems' (exercises). Having lots of problems also means having lots of troubles, which would make anyone sad."],
+["What do you call a bear with no teeth?", "A gummy bear.", "Gummy bears are sweets. A person or animal with no teeth only has gums, so a toothless bear is 'gummy'."],
+["Why did the cookie go to the doctor?", "It was feeling crummy.", "'Feeling crummy' means feeling sick. Cookies also break into crumbs, so a cookie would feel 'crummy'."],
+["I'm on a seafood diet.", "I see food, and I eat it.", "A seafood diet means eating fish. 'Seafood' sounds like 'see food', so he eats every food he sees."],
+["What do you call cheese that isn't yours?", "Nacho cheese.", "Nacho cheese is the cheese sauce on nachos. Said fast it sounds like 'not your cheese'."],
+["Why was the computer cold?", "It left its Windows open.", "Leaving windows open makes a room cold. Windows is also the name of a computer system, and computers open 'windows' on the screen."],
+["What did the ocean say to the beach?", "Nothing. It just waved.", "The ocean makes waves on the beach. Waving is also how you say hi without words."],
+["Why did the golfer bring two pairs of pants?", "In case he got a hole in one.", "A 'hole in one' is a perfect golf shot. It also sounds like ripping a hole in your pants, so he brought spare ones."],
+["I only know twenty-five letters of the alphabet.", "I don't know Y.", "The alphabet has 26 letters, so one is missing: Y. 'I don't know Y' sounds exactly like 'I don't know why'."],
+["What do you call a pig that does karate?", "A pork chop.", "A pork chop is a piece of pig meat. A 'chop' is also a karate hit."],
+["Why did the kid throw the clock out the window?", "He wanted to see time fly.", "'Time flies' means time passes quickly. Throwing a clock out the window makes the clock (time) literally fly."],
+["What did one wall say to the other wall?", "I'll meet you at the corner.", "Two walls really do meet at a corner. 'Meet you at the corner' is also what friends say when they plan to meet up."],
+["Why are ghosts such bad liars?", "Because you can see right through them.", "'Seeing through someone' means knowing they are lying. Ghosts are see-through, so you literally can."],
+["What do you call a dog that does magic tricks?", "A labracadabra.", "A Labrador is a kind of dog. 'Abracadabra' is a magic word. Put them together and you get a magic dog."],
+["Why did the banana go to the doctor?", "It wasn't peeling well.", "'Not feeling well' means being sick. Bananas have a peel, so a sick banana is not 'peeling' well."]
 ];
 const $=id=>document.getElementById(id), svg=document.querySelector('.stage svg'), sub=$('sub');
 // audience silhouettes
@@ -1165,7 +1180,8 @@ function tune(u,p){const sp=SPECIAL[special];
   u.rate=cur_v?cur_v.rate:1;u.pitch=cur_v?cur_v.pitch:1;u.volume=cur_v?cur_v.vol:1}
 if(TTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;setTimeout(pickVoice,800)}
 // ---- real voice: lines recorded with ElevenLabs (voice/N.mp3, same order as LINES) ----
-const LINES=["Hey everybody! Thank you, thank you. Great crowd tonight. Let's get into it.",...J.flatMap(j=>[j[0],j[1]]),"That's my time! You've been a wonderful audience. Goodnight!"];
+// voice/0-43: intro, first 21 jokes, goodnight; voice/44+: newer jokes
+const LINES=["Hey everybody! Thank you, thank you. Great crowd tonight. Let's get into it.",...J.slice(0,21).flatMap(j=>[j[0],j[1]]),"That's my time! You've been a wonderful audience. Goodnight!",...J.slice(21).flatMap(j=>[j[0],j[1]])];
 const real=true;
 const RB={},RL={};let rSrc=null,rTest=null;
 function loadReal(i){if(RB[i]||RL[i]||!ac)return RL[i]||Promise.resolve();return RL[i]=fetch('voice/'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>{RB[i]=b}).catch(()=>{})}
