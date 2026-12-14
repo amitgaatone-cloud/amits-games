@@ -51,6 +51,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #invNo{background:#2a3150;color:#dfe6ff}
 #inv .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
 #inv .bar i{display:block;height:100%;width:100%;background:var(--gold)}
+#signB{position:fixed;left:10px;top:max(110px,calc(env(safe-area-inset-top) + 100px));z-index:5;height:44px;padding:0 14px;border-radius:22px;background:var(--panel);border:1px solid rgba(255,255,255,.2);color:#fff;font:700 15px system-ui;display:none}
+#signM{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.55);display:grid;place-items:center}
+#signM[hidden]{display:none}
+#signM .bx{background:#0d1230;border:2px solid #ffd23a;border-radius:18px;padding:16px;width:min(360px,90vw);color:#fff;font:600 16px system-ui}
+#signM input{width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border-radius:12px;border:1px solid #556;background:#060a20;color:#fff;font:700 18px system-ui;text-transform:uppercase}
+#signM .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}#signM .row button{width:34px;height:34px;border-radius:50%;border:2px solid #fff4}
+#signM .ok{display:flex;gap:8px}#signM .ok button{flex:1;padding:11px;border-radius:12px;border:0;font:700 16px system-ui}
 </style>
 </head>
 <body>
@@ -61,6 +68,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div>
 <button id="mute" type="button" aria-label="Sound on or off">🔊</button>
 <div id="toast"></div>
+<button id="signB" type="button">✏️ Sign</button>
+<div id="signM" hidden><div class="bx">What should your factory sign say?<input id="signI" maxlength="22" autocomplete="off"><div class="row" id="signC"></div><div class="ok"><button id="signS" type="button" style="background:#22c06a;color:#fff">Save</button><button id="signX" type="button" style="background:#2a3050;color:#fff">Cancel</button></div></div></div>
 <div id="inv" hidden><div class="ic"><div class="face" id="invF">🧐</div><div><b id="invN">Investor</b><p id="invT"></p></div></div><div class="ib"><button id="invY" type="button">Deal! 🤝</button><button id="invNo" type="button">No thanks</button></div></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="jump" type="button">JUMP</button>
@@ -73,7 +82,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     <li>Walk onto the glowing pads to buy things</li>
     <li>Drills drop ore on the conveyor, the furnace turns it into cash</li>
     <li>Step on the green <b>Collect</b> pad to grab your cash</li>
-    <li>Buy aliens, UFOs and a rocket</li>
+    <li>Buy aliens, UFOs, robots, tall walls, a second floor and a rocket</li>
+    <li>Buy a factory sign and press <b>✏️ Sign</b> to change what it says</li>
     <li>Visit <b>Zorp the Alien</b> at his UFO to rebirth for <b>investors</b>: every investor gives +1% cash forever</li>
     <li>Find the hidden <b>UFO Key</b> to make investors worth +2%</li>
   </ul>
@@ -204,7 +214,14 @@ const ITEMS=[
  {id:'ap',n:'Alien Pet',p:650000,t:'m',need:'uf',pad:[-8,11]},
  {id:'ul',n:'UFO Landing Pad',p:900000,t:'p',inc:6000,need:'ap',pad:[-4,11]},
  {id:'ux',n:'Alien Upgrader',p:1400000,t:'u',x:12.2,mul:3,col:0x5dff9b,need:'ul',pad:[12.5,0.5]},
- {id:'rk',n:'ROCKET',p:2500000,t:'r',inc:40000,need:'ux',pad:[12.5,13]}
+ {id:'rk',n:'ROCKET',p:2500000,t:'r',inc:40000,need:'ux',pad:[12.5,13]},
+ {id:'sg',n:'Factory Sign',p:1000,t:'x',need:'d5',pad:[-16,1]},
+ {id:'w2',n:'Factory Walls',p:25000,t:'x',need:'wa',pad:[-12,1]},
+ {id:'rw',n:'Worker Robots',p:40000,t:'x',need:'rb',pad:[-8,1]},
+ {id:'f2',n:'Second Floor',p:120000,t:'x',need:'dm',pad:[-4,1]},
+ {id:'r2',n:'More Robots',p:500000,t:'x',need:'rw',pad:[0,1]},
+ {id:'cr',n:'Control Room',p:300000,t:'p',inc:3000,need:'f2',pad:[27,0],py:5},
+ {id:'tl',n:'Space Telescope',p:700000,t:'p',inc:7000,need:'cr',pad:[35,0],py:5}
 ];
 const byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 
@@ -217,7 +234,8 @@ const invPct=()=>S.key?2:1;
 const invB=()=>1+S.inv*invPct()/100;
 const pendingInv=()=>Math.floor(Math.sqrt(S.earned/1000));
 const mult=()=>invB()*(owns('ap')?1.2:1);
-const speedK=()=>owns('al')?.75:1;
+const speedK=()=>(owns('al')?.75:1)*(owns('rw')?.8:1)*(owns('r2')?.85:1);
+if(!S.sign)S.sign="AMIT'S MOON FACTORY";if(!S.signCol)S.signCol='#4fd8ff';
 const beltSpeed=()=>owns('fb')?4.2:2.6;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
@@ -321,18 +339,87 @@ function landingMesh(){const g=new THREE.Group();const pad=cyl(4,4.2,.3,M(0x3036
   const s=saucer(3.2,0xff5ad5);s.position.y=2.3;g.add(s);
   [0,2.1,4.2].forEach(a=>{const l=cyl(.08,.12,1.6,M(0x9aa3b8,{metalness:.8}));l.position.set(Math.cos(a)*2,1.3,Math.sin(a)*2);l.rotation.z=Math.cos(a)*.35;l.rotation.x=-Math.sin(a)*.35;g.add(l)});
   g.userData={lights:s.userData.lights,saucer:s};g.position.set(4,0,13);return g}
+const SIGNCOLS=['#4fd8ff','#ff4fd8','#5dff9b','#ffd23a','#ff6a3a','#ffffff'];
+function drawSign(){const g=built.sg;if(!g)return;const {c,t}=g.userData,x=c.getContext('2d');x.fillStyle='#070a1a';x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle=S.signCol;x.lineWidth=10;x.strokeRect(14,14,c.width-28,c.height-28);
+  let fs=150;x.font=`900 ${fs}px system-ui,sans-serif`;const txt=S.sign.toUpperCase();while(x.measureText(txt).width>c.width-90&&fs>30){fs-=6;x.font=`900 ${fs}px system-ui,sans-serif`}
+  x.textAlign='center';x.textBaseline='middle';x.shadowColor=S.signCol;x.shadowBlur=30;x.fillStyle=S.signCol;x.fillText(txt,c.width/2,c.height/2+6);x.shadowBlur=0;x.fillStyle='#fff';x.globalAlpha=.55;x.fillText(txt,c.width/2,c.height/2+6);x.globalAlpha=1;t.needsUpdate=true;
+  g.userData.glow.color.set(S.signCol)}
+function signMesh(){const g=new THREE.Group(),st=M(0x5a6070,{metalness:.8,roughness:.35});
+  [-7,7].forEach(x=>{const p=box(.6,9,.6,st);p.position.set(x,4.5,0);g.add(p);for(let y=1;y<8;y+=1.6){const b=box(.08,1.9,.08,st);b.position.set(x,y+.8,.32);b.rotation.z=.75;g.add(b)}});
+  const frame=box(17,4.6,.6,M(0x2a2f3c,{metalness:.7,roughness:.4}));frame.position.set(0,10.6,-.1);g.add(frame);
+  const c=document.createElement('canvas');c.width=1024;c.height=256;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(16.4,4.1),new THREE.MeshBasicMaterial({map:t}));face.position.set(0,10.6,.22);g.add(face);
+  for(let i=0;i<6;i++){const l=box(.4,.25,.5,M(0x333944));l.position.set(-6.5+i*2.6,13.1,.3);g.add(l)}
+  const cat=box(16,.12,1.2,st);cat.position.set(0,8.2,.7);g.add(cat);
+  const glow=new THREE.PointLight(0x4fd8ff,1.2,26);glow.position.set(0,10.6,4);g.add(glow);
+  g.userData={c,t,glow};g.position.set(0,0,-19);return g}
+function tallWallsMesh(){const g=new THREE.Group(),wm=M(0xb9c1cf,{metalness:.55,roughness:.4,map:panelTex}),dk=M(0x2f3542,{metalness:.7,roughness:.4}),win=M(0x9fd4ff,{emissive:0x2a6fbf,emissiveIntensity:.6,metalness:.9,roughness:.1}),haz=M(0xffffff,{map:hazTex});
+  [[0,-16.6,43,.6],[-21.6,0,.6,33],[21.6,-4,.6,25]].forEach(([x,z,w,d])=>{const b=box(w,6,d,wm);b.position.set(x,3.3,z);g.add(b);
+    const wn=box(w>1?w-2:w+.06,.9,d>1?d-2:d+.06,win);wn.position.set(x,4.6,z);g.add(wn);
+    const hz=box(w+.04,.35,d+.04,haz);hz.position.set(x,.65,z);g.add(hz);const tp=box(w+.3,.3,d+.3,dk);tp.position.set(x,6.4,z);g.add(tp)});
+  for(const [x,z] of [[-21.6,-16.6],[21.6,-16.6],[-21.6,16.5],[21.6,8.5]]){const c=box(1.1,7.4,1.1,dk);c.position.set(x,3.7,z);g.add(c);
+    const lt=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshBasicMaterial({color:0xffb040}));lt.position.set(x,7.6,z);g.add(lt)}
+  for(let x=-18;x<=18;x+=6){const f=box(.5,6,.4,dk);f.position.set(x,3.3,-16.2);g.add(f)}
+  return g}
+function workBot(col){const g=new THREE.Group(),wh=M(0x22252c,{roughness:.8}),bd=M(col,{metalness:.5,roughness:.35,map:panelTex}),mt=M(0x9aa1ad,{metalness:.9,roughness:.3});
+  const base=box(1,.35,1.2,M(0x3b404a,{metalness:.6}));base.position.y=.55;g.add(base);
+  const wheels=[];for(const [x,z] of [[-.55,-.4],[.55,-.4],[-.55,.4],[.55,.4]]){const w=cyl(.22,.22,.16,wh,14);w.rotation.z=Math.PI/2;w.position.set(x,.38,z);g.add(w);wheels.push(w)}
+  const body=box(.8,.9,.7,bd);body.position.y=1.2;g.add(body);
+  const neck=cyl(.08,.08,.25,mt);neck.position.y=1.75;g.add(neck);
+  const head=box(.62,.45,.5,bd);head.position.y=2.05;g.add(head);
+  const scr=box(.48,.26,.04,new THREE.MeshBasicMaterial({color:0x0a1a2a}));scr.position.set(0,2.05,.26);g.add(scr);
+  [-.11,.11].forEach(x=>{const e=new THREE.Mesh(new THREE.CircleGeometry(.055,12),new THREE.MeshBasicMaterial({color:0x4fd8ff}));e.position.set(x,2.07,.285);g.add(e)});
+  const ant=cyl(.02,.02,.3,mt);ant.position.set(.2,2.42,0);g.add(ant);const tip=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),new THREE.MeshBasicMaterial({color:0xff3a3a}));tip.position.set(.2,2.6,0);g.add(tip);
+  const arms=[-1,1].map(sd=>{const a=new THREE.Group();a.position.set(sd*.48,1.5,0);const u=box(.14,.6,.14,mt);u.position.y=-.28;a.add(u);const cl=box(.2,.14,.24,M(0xffa21a,{metalness:.5}));cl.position.set(0,-.62,.05);a.add(cl);g.add(a);return a});
+  const rock=new THREE.Mesh(ROCKS[1],M(0x9a948c,{flatShading:true,roughness:.9}));rock.position.set(0,1.15,.55);g.add(rock);
+  g.userData={wheels,arms,rock,tip};g.castShadow=true;return g}
+function botsMesh(n,off){const g=new THREE.Group();const cols=[0xffb21a,0x3ad8ff,0xff4a5a,0x8aff5a,0xd07aff,0xffffff];
+  for(let i=0;i<n;i++){const b=workBot(cols[(i+off)%6]);b.userData.ph=i*2.1+off;g.add(b)}g.userData.bots=g.children.slice();return g}
+function deckMesh(){const g=new THREE.Group(),st=M(0x8a92a2,{metalness:.8,roughness:.3,map:panelTex}),dk=M(0x2f3542,{metalness:.7,roughness:.4}),haz=M(0xffffff,{map:hazTex}),rail=M(0xffc23a,{metalness:.5,roughness:.4});
+  const w=DECK.x1-DECK.x0,d=DECK.z1-DECK.z0,cx=(DECK.x0+DECK.x1)/2,cz=(DECK.z0+DECK.z1)/2;
+  const fl=box(w,.4,d,st);fl.position.set(cx,DECK.h-.2,cz);fl.receiveShadow=true;g.add(fl);
+  for(let x=DECK.x0+.4;x<=DECK.x1;x+=4.4)for(const z of [DECK.z0+.4,DECK.z1-.4]){const c=box(.5,DECK.h,.5,dk);c.position.set(x,DECK.h/2,z);g.add(c)}
+  for(const z of [DECK.z0+.2]){const r=box(w,.12,.12,rail);r.position.set(cx,DECK.h+1,z);g.add(r)}
+  [DECK.x0+.1,DECK.x1-.1].forEach(x=>{const r=box(.12,.12,d,rail);r.position.set(x,DECK.h+1,cz);g.add(r);for(let z=DECK.z0;z<=DECK.z1;z+=2){const p=box(.08,1,.08,rail);p.position.set(x,DECK.h+.5,z);g.add(p)}});
+  [[DECK.x0,RAMP.x0],[RAMP.x1,DECK.x1]].forEach(([a,b])=>{const r=box(b-a,.12,.12,rail);r.position.set((a+b)/2,DECK.h+1,DECK.z1-.1);g.add(r)});
+  const len=Math.hypot(RAMP.z1-RAMP.z0,DECK.h),ang=Math.atan2(DECK.h,RAMP.z1-RAMP.z0);
+  const rp=box(RAMP.x1-RAMP.x0,.3,len,st);rp.position.set((RAMP.x0+RAMP.x1)/2,DECK.h/2-.1,(RAMP.z0+RAMP.z1)/2);rp.rotation.x=-ang;g.add(rp);
+  [RAMP.x0,RAMP.x1].forEach(x=>{const r=box(.1,.1,len,rail);r.position.set(x,DECK.h/2+1,(RAMP.z0+RAMP.z1)/2);r.rotation.x=-ang;g.add(r)});
+  for(let k=0;k<10;k++){const sb=box(RAMP.x1-RAMP.x0-.2,.04,.18,haz);const t=(k+.5)/10;sb.position.set((RAMP.x0+RAMP.x1)/2,DECK.h*(1-t)+.08-.1,RAMP.z0+t*(RAMP.z1-RAMP.z0));sb.rotation.x=-ang;g.add(sb)}
+  const lb=label(['SECOND FLOOR','⬆ walk up the ramp'],'#ffc23a');lb.position.set((RAMP.x0+RAMP.x1)/2,3.2,RAMP.z1+.5);lb.scale.set(4,1.4,1);g.add(lb);
+  const l=new THREE.PointLight(0xfff0d0,.8,18);l.position.set(cx,DECK.h+4,cz);g.add(l);
+  return g}
+function controlMesh(){const g=new THREE.Group(),wl=M(0xdfe3ea,{metalness:.4,roughness:.4,map:panelTex}),gl=new THREE.MeshPhysicalMaterial({color:0x9fd4ff,transparent:true,opacity:.35,roughness:.05,metalness:.2});
+  const back=box(8,3.4,.3,wl);back.position.set(0,1.7,-2.5);g.add(back);[-4,4].forEach(x=>{const s=box(.3,3.4,5,wl);s.position.set(x,1.7,0);g.add(s)});
+  const roof=box(8.6,.3,5.6,M(0x3b404a,{metalness:.7}));roof.position.y=3.55;g.add(roof);
+  const fr=box(7.6,2.2,.1,gl);fr.position.set(0,2.2,2.5);g.add(fr);
+  const desk=box(6,.9,1.1,M(0x2a2f3c,{metalness:.5}));desk.position.set(0,.45,-1.4);g.add(desk);
+  const scrs=[];for(let i=0;i<4;i++){const sc=box(1.2,.8,.06,new THREE.MeshBasicMaterial({color:[0x3ad8ff,0x5dff9b,0xffd23a,0xff5a8a][i]}));sc.position.set(-2.1+i*1.4,1.5,-1.85);g.add(sc);scrs.push(sc)}
+  const lb=label(['CONTROL ROOM','+$3K/s'],'#3ad8ff');lb.position.set(0,5,0);lb.scale.set(3.4,1.2,1);g.add(lb);
+  g.userData={scrs};g.position.set(28,DECK.h,-7.5);return g}
+function scopeMesh(){const g=new THREE.Group(),wh=M(0xf2f4f8,{metalness:.4,roughness:.35}),dk=M(0x2f3542,{metalness:.7,roughness:.4});
+  const base=cyl(1.6,1.9,.6,dk,24);base.position.y=.3;g.add(base);const ped=cyl(.4,.6,2.2,wh);ped.position.y=1.7;g.add(ped);
+  const head=new THREE.Group();head.position.y=3;g.add(head);const fork=box(1.6,.9,.3,dk);head.add(fork);
+  const tube=new THREE.Group();head.add(tube);const t=cyl(.6,.75,4.6,wh,24);t.rotation.x=Math.PI/2;t.position.z=.6;tube.add(t);
+  const lens=new THREE.Mesh(new THREE.CircleGeometry(.58,24),M(0x2a5fd0,{metalness:1,roughness:.05,emissive:0x0a1a50}));lens.position.z=2.92;tube.add(lens);
+  const band=cyl(.78,.78,.3,M(0xffc23a,{metalness:.6}),24);band.rotation.x=Math.PI/2;band.position.z=-.6;tube.add(band);tube.rotation.x=-.7;
+  const lb=label(['SPACE TELESCOPE','+$7K/s'],'#ffc23a');lb.position.set(0,6.4,0);lb.scale.set(3.4,1.2,1);g.add(lb);
+  g.userData={head,tube};g.position.set(34.5,DECK.h,-7);return g}
 function build(it){let m=null;
+  if(it.id==='sg')m=signMesh();else if(it.id==='w2')m=tallWallsMesh();else if(it.id==='rw')m=botsMesh(3,0);else if(it.id==='r2')m=botsMesh(3,3);else if(it.id==='f2')m=deckMesh();else if(it.id==='cr')m=controlMesh();else if(it.id==='tl')m=scopeMesh();else
   if(it.ufo)m=ufoDrillMesh(it);else if(it.id==='al')m=alienMesh();else if(it.id==='ap')m=petMesh();else if(it.id==='ul')m=landingMesh();else if(it.t==='d')m=drillMesh(it);else if(it.t==='u')m=upgraderMesh(it);else if(it.id==='sp')m=solarMesh();else if(it.id==='an')m=radarMesh();
   else if(it.id==='bf')m=floorMesh();else if(it.id==='wa')m=wallsMesh();else if(it.id==='dm')m=domeMesh();else if(it.id==='rb')m=robotMesh();else if(it.id==='rk')m=rocketMesh();
-  if(m){scene.add(m);built[it.id]=m;m.traverse(o=>{if(o.isMesh&&o.material&&!o.material.transparent){}});popIn(m)}}
+  if(m){scene.add(m);built[it.id]=m;popIn(m)}
+  if(built.wa)built.wa.visible=!owns('w2');if(it.id==='sg'){drawSign();$('signB').style.display='block'}}
 const pops=[];function popIn(m){m.scale.setScalar(.01);pops.push({m,t:0})}
 
 /* ---------- buy pads ---------- */
 const pads={};
 const padGeo=new THREE.CylinderGeometry(1.25,1.25,.22,28);
 function makePad(it){const ok=S.cash>=it.p;const m=new THREE.Mesh(padGeo,M(ok?0x22c06a:0xc0392b,{emissive:ok?0x0f8a45:0x7a1a12,emissiveIntensity:.9}));
-  m.position.set(it.pad[0],.42,it.pad[1]);scene.add(m);
-  const lb=label([it.n,it.p?fmt(it.p):'FREE'],ok?'#5dff9b':'#ff7a6a');lb.position.set(it.pad[0],2.6,it.pad[1]);scene.add(lb);
+  m.position.set(it.pad[0],.42+(it.py||0),it.pad[1]);scene.add(m);
+  const lb=label([it.n,it.p?fmt(it.p):'FREE'],ok?'#5dff9b':'#ff7a6a');lb.position.set(it.pad[0],2.6+(it.py||0),it.pad[1]);scene.add(lb);
   pads[it.id]={it,m,lb,ok}}
 function refreshPads(){for(const it of ITEMS){const has=owns(it.id),avail=!has&&(!it.need||owns(it.need));
   if(avail&&!pads[it.id])makePad(it);
@@ -382,7 +469,7 @@ let camYaw=0,camPitch=.45,camDist=15;
 
 /* ---------- input ---------- */
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){jumpNow();e.preventDefault()}});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='Space'){jumpNow();e.preventDefault()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 let joy={x:0,y:0,id:null};
 const stick=$('stick'),knob=$('knob');
@@ -395,7 +482,7 @@ stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel
 $('jump').addEventListener('pointerdown',e=>{jumpNow();e.preventDefault();e.stopPropagation()});
 let drag=null;
 $('c').addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
-addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;camYaw-=(e.clientX-drag.x)*.006;camPitch=Math.max(.12,Math.min(1.2,camPitch+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;camYaw-=(e.clientX-drag.x)*.016;camPitch=Math.max(.12,Math.min(1.2,camPitch+(e.clientY-drag.y)*.009));drag.x=e.clientX;drag.y=e.clientY});
 addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null});
 $('c').addEventListener('wheel',e=>{camDist=Math.max(6,Math.min(26,camDist+e.deltaY*.01))},{passive:true});
 function jumpNow(){if(P.ground){P.vy=11;P.ground=false;SFX.jump()}}
@@ -433,7 +520,7 @@ function tryBuy(id){const p=pads[id];if(!p)return;const it=p.it;
 let launching=0;
 function launch(){launching=.001;toast('🚀 3… 2… 1… LIFT OFF!');SFX.launch()}
 let launchingRef=()=>launching;
-function rebirth(gain){S.reb++;S.inv+=gain||0;S.earned=0;closeOffer();S.cash=0;S.pend=0;S.own=[];launching=0;for(const k in built){scene.remove(built[k]);delete built[k]}
+function rebirth(gain){$('signB').style.display='none';S.reb++;S.inv+=gain||0;S.earned=0;closeOffer();S.cash=0;S.pend=0;S.own=[];launching=0;for(const k in built){scene.remove(built[k]);delete built[k]}
   for(const o of ores)scene.remove(o.m);ores.length=0;for(const k in pads){scene.remove(pads[k].m);scene.remove(pads[k].lb);delete pads[k]}
   refreshPads();padColors();save();const f=$('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,200);
   toast(gain?'🔄 Rebirth! +'+fmtN(gain)+' investors. You now earn +'+fmtN(S.inv*invPct())+'% cash':'Base reset.');P.pos.set(-11,.3,4);P.yaw=Math.PI;camYaw=0}
@@ -482,6 +569,10 @@ function zorpTick(dt,tm){
 /* ---------- loop ---------- */
 let last=performance.now(),started=false,passiveAcc=0,lastCash=0,ufoT=0;
 const tmp=new THREE.Vector3();
+const DECK={x0:24,x1:38,z0:-12,z1:4,h:5},RAMP={x0:29.5,x1:33.5,z0:4,z1:15};
+function groundAt(x,z,y){let f=Math.abs(x)<22&&Math.abs(z)<17?.3:0;if(!owns('f2'))return f;
+  if(x>RAMP.x0&&x<RAMP.x1&&z>=RAMP.z0&&z<RAMP.z1){const h=DECK.h-(z-RAMP.z0)/(RAMP.z1-RAMP.z0)*DECK.h;if(y>=h-1.3)f=Math.max(f,h)}
+  if(x>DECK.x0&&x<DECK.x1&&z>DECK.z0&&z<DECK.z1&&y>=DECK.h-1.3)f=Math.max(f,DECK.h);return f}
 function step(dt){
   // movement
   let ix=0,iz=0;
@@ -497,7 +588,7 @@ function step(dt){
   const inX=P.pos.x>BELT_X0-.6&&P.pos.x<BELT_X1+4.6,inZ=Math.abs(P.pos.z-BELT_Z)<1.8;
   if(inX&&inZ&&P.pos.y<BELT_Y+.4){P.pos.z=P.pos.z<BELT_Z?BELT_Z-1.8:BELT_Z+1.8}
   // gravity (moon!)
-  P.vy-=16*dt;P.pos.y+=P.vy*dt;const floor=Math.abs(P.pos.x)<22&&Math.abs(P.pos.z)<17?.3:0;
+  P.vy-=16*dt;P.pos.y+=P.vy*dt;const floor=groundAt(P.pos.x,P.pos.z,P.pos.y);
   if(P.pos.y<=floor){P.pos.y=floor;P.vy=0;P.ground=true}
   player.position.copy(P.pos);player.rotation.y=P.yaw;
   const wk=Math.min(1,mag*1.5),sw=Math.sin(P.walk*2.2)*.6*wk;legL.rotation.x=sw;legR.rotation.x=-sw;
@@ -511,7 +602,7 @@ function step(dt){
   camera.position.lerp(tmp.set(cx,cy,cz),Math.min(1,dt*10));camera.lookAt(P.pos.x,P.pos.y+2,P.pos.z);
   if(!started)return;
   // pads
-  let near=null;for(const k in pads){const p=pads[k];if(Math.hypot(P.pos.x-p.it.pad[0],P.pos.z-p.it.pad[1])<1.4&&P.pos.y<1.2){near=k;tryBuy(k);break}}
+  let near=null;for(const k in pads){const p=pads[k];if(Math.hypot(P.pos.x-p.it.pad[0],P.pos.z-p.it.pad[1])<1.4&&Math.abs(P.pos.y-(p.it.py||0))<1.2){near=k;tryBuy(k);break}}
   if(!near)onPad=null;
   // collect
   const robot=built.rb;
@@ -541,6 +632,12 @@ function step(dt){
     pt.position.x+=(bk.x-pt.position.x)*Math.min(1,dt*3);pt.position.z+=(bk.z-pt.position.z)*Math.min(1,dt*3);pt.position.y=P.pos.y+.75+Math.abs(Math.sin(tm*5))*.45;pt.rotation.y=P.yaw}
   if(built.uf&&Math.hypot(P.pos.x-built.uf.position.x,P.pos.z-built.uf.position.z)<14){ufoT-=dt;if(ufoT<=0){ufoT=9;play('ufo',.35)}}
   zorpTick(dt,tm);
+  ['rw','r2'].forEach((k,gi)=>{const G=built[k];if(!G)return;G.userData.bots.forEach((b,i)=>{const T=tm*.45+b.userData.ph,u=(Math.sin(T)+1)/2,x=-15+u*15,mv=Math.cos(T);
+    b.position.set(x,0,gi?-1.6+i*.0:-5.6+(i%2)*.0);b.position.z=gi?-1.4:-5.4;b.rotation.y=mv>0?Math.PI/2:-Math.PI/2;b.userData.wheels.forEach(w=>w.rotation.x+=dt*mv*6);
+    const carry=mv>0;b.userData.rock.visible=carry;b.userData.arms.forEach(a=>a.rotation.x=carry?-1.1:-.2+Math.sin(tm*8+i)*.15);b.userData.tip.visible=(tm*2+i)%1<.5;b.position.y=.3})});
+  if(built.cr)built.cr.userData.scrs.forEach((sc,i)=>sc.material.color.setHSL(((tm*.1+i*.25)%1),.8,.55));
+  if(built.tl){built.tl.userData.head.rotation.y=Math.sin(tm*.2)*1.2;built.tl.userData.tube.rotation.x=-.6+Math.sin(tm*.3)*.25}
+  if(built.sg)built.sg.userData.glow.intensity=1.1+Math.sin(tm*3)*.15;
   colPad.material.emissiveIntensity=S.pend>=1?.7+Math.sin(tm*6)*.4:.4;
   for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.t+=dt*3;const k=Math.min(1,p.t);const e=1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);p.m.scale.setScalar(Math.max(.01,e));if(k>=1){p.m.scale.setScalar(1);pops.splice(i,1)}}
   
@@ -559,6 +656,15 @@ requestAnimationFrame(loop);
 $('goB').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}$('start').style.display='none';started=true;if(!muted)mus.play().catch(()=>{});
   if(!S.own.length)toast('Walk onto the FREE pad to get your first drill!')};
 
+/* sign editor */
+let pickCol=S.signCol;
+SIGNCOLS.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.onclick=()=>{pickCol=c;[...$('signC').children].forEach(x=>x.style.borderColor=x===b?'#fff':'#fff4')};$('signC').appendChild(b)});
+$('signB').onclick=()=>{$('signI').value=S.sign;pickCol=S.signCol;[...$('signC').children].forEach((x,i)=>x.style.borderColor=SIGNCOLS[i]===pickCol?'#fff':'#fff4');$('signM').hidden=false;setTimeout(()=>$('signI').focus(),50)};
+$('signX').onclick=()=>{$('signM').hidden=true};
+$('signS').onclick=()=>{const v=$('signI').value.trim().slice(0,22);if(v)S.sign=v;S.signCol=pickCol;drawSign();save();$('signM').hidden=true;toast('Sign updated!')};
+$('signI').addEventListener('keydown',e=>{if(e.key==='Enter')$('signS').click()});
+if(owns('sg'))$('signB').style.display='block';
+
 /* owner tools (play.js shows them to the site owner) */
 window.agAdmin=()=>[
   {t:'+$1,000',f:()=>{S.cash+=1000;padColors();return 'Added $1,000.'}},
@@ -568,7 +674,7 @@ window.agAdmin=()=>[
   {t:'Teleport to the UFO Key',f:()=>{P.pos.set(KEYPOS.x-3,.3,KEYPOS.z);return S.key?'You already have the key.':'Teleported.'}},
   {t:'Reset my base',f:()=>{const r=S.reb;rebirth(0);S.reb=r;save();hud();return 'Base reset.'}}];
 window.agGift=(k,n)=>{if(!started)return false;if(k==='cash'){S.cash+=n;padColors();save()}return true};
-window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP});
+window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP,groundAt});
 })();
 </script>
 <script src="../../play.js?v=32" data-game="space-tycoon" data-pos="tl" data-top="10px" defer></script>
