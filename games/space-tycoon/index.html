@@ -57,11 +57,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="c"></canvas>
 <div class="hud">
   <div class="pill"><div class="cash" id="cash">$0</div><small id="rate">$0 per second</small></div>
-  <div class="pill" id="rebP" style="display:none"><div class="reb" id="reb">🚀 x1</div><small>rocket bonus</small></div>
+  <div class="pill" id="rebP" style="display:none"><div class="reb" id="reb">💼 0 investors</div><small id="rebS">+0% cash</small></div>
 </div>
 <button id="mute" type="button" aria-label="Sound on or off">🔊</button>
 <div id="toast"></div>
-<div id="inv" hidden><div class="ic"><div class="face" id="invF">🧐</div><div><b id="invN">Investor</b><p id="invT"></p></div></div><div class="ib"><button id="invY" type="button">Deal! 🤝</button><button id="invNo" type="button">No thanks</button></div><div class="bar"><i id="invBar"></i></div></div>
+<div id="inv" hidden><div class="ic"><div class="face" id="invF">🧐</div><div><b id="invN">Investor</b><p id="invT"></p></div></div><div class="ib"><button id="invY" type="button">Deal! 🤝</button><button id="invNo" type="button">No thanks</button></div></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="jump" type="button">JUMP</button>
 <div class="help">WASD or arrows to walk · Space to jump · drag to turn the camera</div>
@@ -73,8 +73,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     <li>Walk onto the glowing pads to buy things</li>
     <li>Drills drop ore on the conveyor, the furnace turns it into cash</li>
     <li>Step on the green <b>Collect</b> pad to grab your cash</li>
-    <li>Buy aliens and UFOs, and say yes or no to investors</li>
-    <li>Build the rocket and launch it to earn a bonus forever</li>
+    <li>Buy aliens, UFOs and a rocket</li>
+    <li>Visit <b>Zorp the Alien</b> at his UFO to rebirth for <b>investors</b>: every investor gives +1% cash forever</li>
+    <li>Find the hidden <b>UFO Key</b> to make investors worth +2%</li>
   </ul>
   <button class="go" id="goB" type="button">Play</button>
 </div></div>
@@ -96,7 +97,7 @@ const SFX={buy(){play('buy',.8)},
   cash(){play('cash',.55)},
   jump(){tone(300,.25,'sine',.12,700)},no(){tone(180,.2,'sawtooth',.08,120)},
   launch(){play('launch',1)}};
-const SND={};['buy','cash','launch','ufo','inv0a','inv0b','inv1a','inv1b','inv2a','inv2b'].forEach(k=>{const a=new Audio('sfx/'+k+'.mp3');a.preload='auto';SND[k]=a});
+const SND={};['buy','cash','launch','ufo','inv1a','inv1b'].forEach(k=>{const a=new Audio('sfx/'+k+'.mp3');a.preload='auto';SND[k]=a});
 function play(k,v){if(muted||!SND[k])return null;try{const c=SND[k].cloneNode();c.volume=v==null?1:v;c.play().catch(()=>{});return c}catch(e){return null}}
 const mus=new Audio('music.mp3');mus.loop=true;mus.volume=.32;
 let voice=null;function say(k){if(voice){voice.pause();voice=null}voice=play(k,1)}
@@ -122,6 +123,7 @@ const cyl=(rt,rb,h,m,s=20)=>{const x=new THREE.Mesh(new THREE.CylinderGeometry(r
 
 /* sky: ElevenLabs picture of space, Earth and the Milky Way */
 const TL=new THREE.TextureLoader();
+const pmrem=new THREE.PMREMGenerator(renderer);TL.load('sky.jpg',t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;scene.environment=pmrem.fromEquirectangular(t).texture;t.dispose()});
 const skyTex=TL.load('sky.jpg');skyTex.encoding=THREE.sRGBEncoding;skyTex.wrapS=THREE.MirroredRepeatWrapping;skyTex.repeat.set(4,1);
 const sky=new THREE.Mesh(new THREE.CylinderGeometry(330,330,230,64,1,true),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false}));
 sky.position.y=105;sky.rotation.y=2.2;scene.add(sky);
@@ -202,16 +204,19 @@ const ITEMS=[
  {id:'ap',n:'Alien Pet',p:650000,t:'m',need:'uf',pad:[-8,11]},
  {id:'ul',n:'UFO Landing Pad',p:900000,t:'p',inc:6000,need:'ap',pad:[-4,11]},
  {id:'ux',n:'Alien Upgrader',p:1400000,t:'u',x:12.2,mul:3,col:0x5dff9b,need:'ul',pad:[12.5,0.5]},
- {id:'rk',n:'ROCKET',p:2500000,t:'r',need:'ux',pad:[12.5,13]}
+ {id:'rk',n:'ROCKET',p:2500000,t:'r',inc:40000,need:'ux',pad:[12.5,13]}
 ];
 const byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 
 /* ---------- state ---------- */
-let S={cash:0,pend:0,own:[],reb:0,share:0};
+let S={cash:0,pend:0,own:[],reb:0,inv:0,key:false,earned:0};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')S=Object.assign(S,s)}catch(e){}
 const owns=id=>S.own.includes(id);
-const rocketB=()=>1+S.reb*.5;
-const mult=()=>rocketB()*(owns('ap')?1.2:1)*(1-(S.share||0));
+if(S.inv==null)S.inv=0;if(S.earned==null)S.earned=0;if(S.reb&&!S.inv)S.inv=S.reb*40;delete S.share;
+const invPct=()=>S.key?2:1;
+const invB=()=>1+S.inv*invPct()/100;
+const pendingInv=()=>Math.floor(Math.sqrt(S.earned/1000));
+const mult=()=>invB()*(owns('ap')?1.2:1);
 const speedK=()=>owns('al')?.75:1;
 const beltSpeed=()=>owns('fb')?4.2:2.6;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -219,15 +224,40 @@ setInterval(save,4000);addEventListener('pagehide',save);document.addEventListen
 
 /* ---------- building meshes ---------- */
 const built={};
-function drillMesh(it){const g=new THREE.Group(),bz=BELT_Z-(it.lane?0:0);
-  const z=BELT_Z-2.6;
-  const base=box(2.2,.4,2.2,M(0x505869,{metalness:.5}));base.position.set(0,.5,0);g.add(base);
-  const tower=box(1.4,3.6,1.4,M(it.col,{metalness:.35,roughness:.45}));tower.position.set(0,2.5,0);g.add(tower);
-  const arm=box(.9,.7,2.6,M(0x6b7388,{metalness:.6}));arm.position.set(0,3.6,1.6);g.add(arm);
-  const noz=cyl(.35,.2,.8,M(0x2b2f3a,{metalness:.7}));noz.position.set(0,3.0,2.6);g.add(noz);
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),M(it.col,{emissive:it.col,emissiveIntensity:1.2}));lamp.position.set(0,4.45,0);g.add(lamp);
-  const gear=new THREE.Mesh(new THREE.TorusGeometry(.55,.14,6,12),M(0xc0c6d4,{metalness:.8,roughness:.3}));gear.position.set(0,3,-.75);g.add(gear);
-  g.userData.gear=gear;g.position.set(it.x,0,z);
+const panelTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);
+  for(let i=0;i<1800;i++){const v=200+Math.random()*55|0;x.fillStyle=`rgba(${v},${v},${v},.6)`;x.fillRect(Math.random()*128,Math.random()*128,2,1)}
+  x.strokeStyle='rgba(60,60,60,.55)';x.lineWidth=2;x.strokeRect(2,2,124,124);x.beginPath();x.moveTo(64,0);x.lineTo(64,128);x.stroke();
+  x.fillStyle='rgba(70,70,70,.7)';for(const [a,b] of [[8,8],[120,8],[8,120],[120,120],[56,8],[72,8],[56,120],[72,120]]){x.beginPath();x.arc(a,b,2.5,0,7);x.fill()}
+  x.fillStyle='rgba(90,60,30,.18)';for(let i=0;i<6;i++){x.beginPath();x.ellipse(Math.random()*128,Math.random()*128,10+Math.random()*14,4,Math.random()*3,0,7);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})();
+const hazTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');x.fillStyle='#f2c12e';x.fillRect(0,0,128,32);x.fillStyle='#1a1a1a';
+  for(let i=-2;i<10;i++){x.beginPath();x.moveTo(i*16,32);x.lineTo(i*16+8,32);x.lineTo(i*16+24,0);x.lineTo(i*16+16,0);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t})();
+const steelM=M(0x9aa1ad,{metalness:.85,roughness:.32,map:panelTex}),darkSteelM=M(0x3b404a,{metalness:.75,roughness:.45}),hazM=M(0xffffff,{map:hazTex,roughness:.6}),concM=M(0x7c7e84,{roughness:.95});
+function drillMesh(it){const g=new THREE.Group(),paint=M(it.col,{metalness:.5,roughness:.38,map:panelTex});
+  const pad=box(2.9,.28,2.9,concM);pad.position.y=.44;g.add(pad);
+  [[0,1.46,2.9,.1],[0,-1.46,2.9,.1]].forEach(([x,z,w,d])=>{const h=box(w,.12,d,hazM);h.position.set(x,.62,z);g.add(h)});
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(.5,24),new THREE.MeshBasicMaterial({color:0x050505}));hole.rotation.x=-Math.PI/2;hole.position.set(0,.59,-.55);g.add(hole);
+  const bit=new THREE.Group();const shaft=cyl(.1,.1,2.6,steelM,10);shaft.position.y=1.7;bit.add(shaft);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.3,.6,10),darkSteelM);tip.rotation.x=Math.PI;tip.position.y=.62;bit.add(tip);
+  for(let k=0;k<5;k++){const f=new THREE.Mesh(new THREE.TorusGeometry(.24,.04,6,14,Math.PI*1.3),steelM);f.rotation.x=Math.PI/2;f.rotation.z=k*1.3;f.position.y=.9+k*.28;bit.add(f)}
+  bit.position.set(0,0,-.55);g.add(bit);
+  for(const [x,z] of [[-1,-1.1],[1,-1.1],[-1,.6],[1,.6]]){const l=box(.16,4.3,.16,darkSteelM);l.position.set(x,2.7,z);g.add(l)}
+  [[-1,0],[1,0]].forEach(([x])=>{for(const y of [1.6,3.2]){const b=box(.08,2.1,.08,darkSteelM);b.position.set(x,y,-.25);b.rotation.x=.9;g.add(b)}});
+  const deck=box(2.3,.14,2,steelM);deck.position.set(0,4.85,-.25);g.add(deck);
+  const motor=box(1.15,.85,1.1,paint);motor.position.set(0,5.35,-.55);g.add(motor);
+  for(let k=0;k<4;k++){const v=box(.04,.5,.9,darkSteelM);v.position.set(.58,5.35,-.55-.33+k*.22-.0);v.scale.z=.12;g.add(v)}
+  const cap=cyl(.45,.45,.25,darkSteelM);cap.position.set(0,5.9,-.55);g.add(cap);
+  const hopper=new THREE.Mesh(new THREE.CylinderGeometry(.85,.32,1.1,4,1,true),M(it.col,{metalness:.5,roughness:.4,map:panelTex,side:THREE.DoubleSide}));hopper.rotation.y=Math.PI/4;hopper.position.set(0,3.95,.15);hopper.castShadow=true;g.add(hopper);
+  const band=box(1.22,.16,1.22,hazM);band.position.set(0,4.45,.15);g.add(band);
+  const chute=new THREE.Group();const cb=box(.7,.06,2.5,steelM);chute.add(cb);[-.35,.35].forEach(x=>{const sd=box(.05,.3,2.5,steelM);sd.position.set(x,.15,0);chute.add(sd)});
+  chute.position.set(0,3.25,1.45);chute.rotation.x=.22;g.add(chute);
+  const piston=new THREE.Group();const pc=cyl(.17,.17,1.2,paint);pc.position.y=.6;piston.add(pc);const rod=cyl(.07,.07,1.3,steelM);rod.position.y=1.4;piston.add(rod);piston.position.set(-.75,1,.9);g.add(piston);
+  const beacon=new THREE.Group();const bb=cyl(.13,.13,.22,M(0xffa21a,{emissive:0xff8a00,emissiveIntensity:1.4,transparent:true,opacity:.9}));beacon.add(bb);
+  const flare=new THREE.Mesh(new THREE.PlaneGeometry(.7,.22),new THREE.MeshBasicMaterial({color:0xffb040,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));flare.position.x=.35;beacon.add(flare);
+  beacon.position.set(.45,6.15,-.55);g.add(beacon);
+  const pipe=new THREE.Mesh(new THREE.TorusGeometry(.45,.07,8,16,Math.PI/2),steelM);pipe.position.set(-.6,4.9,-.55);pipe.rotation.y=Math.PI/2;g.add(pipe);
+  g.userData={gear:bit,rod,beacon};g.position.set(it.x,0,BELT_Z-2.6);
   if(it.lane){g.position.z=BELT_Z+2.6;g.rotation.y=Math.PI}
   return g}
 function upgraderMesh(it){const g=new THREE.Group();const fm=M(0x3d4352,{metalness:.7,roughness:.35});
@@ -311,18 +341,41 @@ function padColors(){for(const k in pads){const p=pads[k],ok=S.cash>=p.it.p;if(o
 
 /* ---------- player (astronaut) ---------- */
 const player=new THREE.Group();scene.add(player);
-const suit=M(0xf2f4f8,{roughness:.55}),trim=M(0xff7a2a,{roughness:.5});
-const torso=box(1,1.15,.65,suit);torso.position.y=1.65;player.add(torso);
-const belt=box(1.04,.16,.69,trim);belt.position.y=1.15;player.add(belt);
-const pack=box(.8,1,.4,M(0xc9ced9,{metalness:.4}));pack.position.set(0,1.7,-.5);player.add(pack);
-const helmet=new THREE.Mesh(new THREE.SphereGeometry(.55,24,16),suit);helmet.position.y=2.55;helmet.castShadow=true;player.add(helmet);
-const visor=new THREE.Mesh(new THREE.SphereGeometry(.42,24,16,-Math.PI*.42,Math.PI*.84,Math.PI*.3,Math.PI*.4),M(0xffb840,{metalness:1,roughness:.12,emissive:0x5a3200,emissiveIntensity:.4}));
-visor.position.set(0,2.55,.18);player.add(visor);
-const limb=(w,h,m)=>{const g=new THREE.Group(),b=box(w,h,w,m);b.position.y=-h/2;g.add(b);return g};
-const legL=limb(.4,1.1,suit),legR=limb(.4,1.1,suit);legL.position.set(-.25,1.1,0);legR.position.set(.25,1.1,0);player.add(legL,legR);
-const armL=limb(.3,1,suit),armR=limb(.3,1,suit);armL.position.set(-.68,2.15,0);armR.position.set(.68,2.15,0);player.add(armL,armR);
-[legL,legR].forEach(l=>{const bt=box(.46,.3,.56,M(0x5a6070));bt.position.set(0,-1.05,.06);l.add(bt)});
-const flag=new THREE.Mesh(new THREE.PlaneGeometry(.5,.3),new THREE.MeshBasicMaterial({color:0x4fb6ff,side:THREE.DoubleSide}));flag.position.set(.51,1.85,0);flag.rotation.y=Math.PI/2;player.add(flag);
+const fabric=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#f1f0ea';x.fillRect(0,0,128,128);
+  for(let i=0;i<2500;i++){const v=215+Math.random()*30|0;x.fillStyle=`rgba(${v},${v},${v-6},.5)`;x.fillRect(Math.random()*128,Math.random()*128,1.5,1.5)}
+  x.strokeStyle='rgba(150,150,140,.35)';x.lineWidth=1;for(let y=8;y<128;y+=16){x.beginPath();x.moveTo(0,y);x.lineTo(128,y);x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t})();
+const suit=M(0xffffff,{roughness:.92,map:fabric}),metalR=M(0xb8bfcc,{metalness:.9,roughness:.25}),darkR=M(0x3a3f4a,{roughness:.75}),gloveM=M(0xd9dce2,{roughness:.8}),redM=M(0xc8302a,{roughness:.8});
+const seg=(r1,r2,h,m)=>{const x=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),m);x.castShadow=true;return x};
+const ball=(r,m)=>{const x=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);x.castShadow=true;return x};
+const torso=seg(.46,.4,1,suit);torso.scale.z=.8;torso.position.y=1.72;player.add(torso);
+const chest=ball(.46,suit);chest.scale.set(1,.45,.8);chest.position.y=2.2;player.add(chest);
+const hips=ball(.41,suit);hips.scale.set(1,.55,.82);hips.position.y=1.25;player.add(hips);
+const beltM=new THREE.Mesh(new THREE.TorusGeometry(.42,.05,8,28),darkR);beltM.rotation.x=Math.PI/2;beltM.scale.y=.82;beltM.position.y=1.32;player.add(beltM);
+const dcm=box(.52,.3,.16,M(0xdfe2e8,{roughness:.6}));dcm.position.set(0,1.82,.37);player.add(dcm);
+[[-.15,0xff4a3a],[0,0x5dff9b],[.15,0xffc23a]].forEach(([x,c])=>{const b=box(.08,.06,.04,M(c,{emissive:c,emissiveIntensity:.8}));b.position.set(x,1.88,.46);player.add(b)});
+const dial=seg(.06,.06,.05,metalR);dial.rotation.x=Math.PI/2;dial.position.set(0,1.75,.46);player.add(dial);
+const pack=box(.95,1.15,.42,M(0xf2f2ee,{roughness:.8,map:fabric}));pack.position.set(0,1.88,-.52);player.add(pack);
+const packTop=box(.85,.22,.36,M(0xdcdfe6,{roughness:.6}));packTop.position.set(0,2.52,-.5);player.add(packTop);
+[-.3,.3].forEach(x=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.32,.04,8,16,Math.PI),M(0x8a93a6,{roughness:.5}));h.position.set(x,1.85,-.08);h.rotation.y=Math.PI/2;h.rotation.z=Math.PI/2;player.add(h)});
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,10,28),metalR);ring.rotation.x=Math.PI/2;ring.position.y=2.4;player.add(ring);
+const helmet=ball(.5,M(0xf7f7f7,{roughness:.3,metalness:.05}));helmet.position.y=2.77;player.add(helmet);
+const visor=new THREE.Mesh(new THREE.SphereGeometry(.515,28,18,Math.PI*.5-1.05,2.1,Math.PI*.28,Math.PI*.36),M(0xd7a43c,{metalness:1,roughness:.06,emissive:0x3a2400,emissiveIntensity:.3}));
+visor.position.y=2.77;player.add(visor);
+const lamp=seg(.07,.07,.12,metalR);lamp.rotation.x=Math.PI/2;lamp.position.set(.36,3.02,.25);player.add(lamp);
+const patch=new THREE.Mesh(new THREE.CircleGeometry(.11,18),M(0x2a5fd0,{roughness:.6}));patch.position.set(-.6,2.1,.02);patch.rotation.y=-Math.PI/2;player.add(patch);
+function mkArm(side){const sh=new THREE.Group();sh.position.set(side*.57,2.13,0);sh.add(ball(.2,suit));
+  const up=seg(.17,.15,.55,suit);up.position.y=-.3;sh.add(up);const band=seg(.172,.172,.07,redM);band.position.y=-.18;if(side<0)sh.add(band);
+  const el=new THREE.Group();el.position.y=-.6;sh.add(el);el.add(ball(.15,suit));
+  const fo=seg(.15,.13,.48,suit);fo.position.y=-.26;el.add(fo);const cuff=seg(.15,.15,.08,metalR);cuff.position.y=-.52;el.add(cuff);
+  const gl=ball(.13,gloveM);gl.scale.set(1,1.3,.8);gl.position.y=-.68;el.add(gl);player.add(sh);return [sh,el]}
+function mkLeg(side){const hp=new THREE.Group();hp.position.set(side*.21,1.17,0);
+  const th=seg(.21,.18,.6,suit);th.position.y=-.32;hp.add(th);
+  const kn=new THREE.Group();kn.position.y=-.64;hp.add(kn);kn.add(ball(.18,suit));
+  const sh=seg(.18,.16,.42,suit);sh.position.y=-.22;kn.add(sh);
+  const boot=box(.32,.2,.5,M(0xd8dade,{roughness:.85}));boot.position.set(0,-.46,.07);kn.add(boot);
+  const sole=box(.34,.06,.54,darkR);sole.position.set(0,-.55,.07);kn.add(sole);player.add(hp);return [hp,kn]}
+const [armL,elL]=mkArm(-1),[armR,elR]=mkArm(1),[legL,kneeL]=mkLeg(-1),[legR,kneeR]=mkLeg(1);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(.7,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}));blob.rotation.x=-Math.PI/2;scene.add(blob);
 const P={pos:new THREE.Vector3(-11,.3,4),vy:0,yaw:Math.PI,ground:true,walk:0};
 let camYaw=0,camPitch=.45,camDist=15;
@@ -348,19 +401,25 @@ $('c').addEventListener('wheel',e=>{camDist=Math.max(6,Math.min(26,camDist+e.del
 function jumpNow(){if(P.ground){P.vy=11;P.ground=false;SFX.jump()}}
 
 /* ---------- ore ---------- */
-const ores=[];const oreGeo=new THREE.DodecahedronGeometry(.38,0);
+const ores=[];
+function rockGeo(seed,crystal){let g=crystal?new THREE.OctahedronGeometry(.34,0):new THREE.IcosahedronGeometry(.34,1);
+  if(crystal){g.scale(.8,1.45,.8);g.computeVertexNormals();return g}
+  const p=g.attributes.position,v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*9.1+seed)*Math.sin(v.y*7.3+seed*2)*Math.sin(v.z*8.7+seed*3);v.multiplyScalar(1+n*.35+(Math.sin((v.x+v.z)*21+seed)*.06));p.setXYZ(i,v.x,v.y*.85,v.z)}
+  g.computeVertexNormals();return g}
+const ROCKS=[1,2,3,4].map(k=>rockGeo(k*1.7,false)),CRYS=rockGeo(0,true);
 const drillT={};
-function spawnOre(it){const m=new THREE.Mesh(oreGeo,M(it.col,{flatShading:true,roughness:.6,metalness:it.v>=40?.6:.1,emissive:it.v>=12?it.col:0,emissiveIntensity:.25}));
-  m.castShadow=true;const sx=it.x,sz=it.lane?BELT_Z+.4:BELT_Z-.4;m.position.set(sx,it.ufo?6.2:3.6,sz);scene.add(m);ores.push({m,v:it.v,vy:0,hit:{}});
+function spawnOre(it){const cr=it.id==='d5'||it.id==='d7'||it.ufo;const met=it.id==='d4'||it.id==='d6';const m=new THREE.Mesh(cr?CRYS:ROCKS[Math.floor(Math.random()*4)],M(it.col,{flatShading:true,roughness:cr?.15:met?.35:.95,metalness:met?.85:cr?.3:0,emissive:cr?it.col:0,emissiveIntensity:cr?.35:0,transparent:cr,opacity:cr?.9:1}));m.rotation.set(Math.random()*6,Math.random()*6,0);
+  m.castShadow=true;const sx=it.x,sz=it.lane?BELT_Z+.4:BELT_Z-.4;m.position.set(sx,it.ufo?6.2:3.2,sz);scene.add(m);ores.push({m,v:it.v,vy:0,hit:{}});
   if(ores.length>140){const o=ores.shift();scene.remove(o.m);o.m.material.dispose()}}
 
 /* ---------- UI ---------- */
 let toastT=null;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
 function incomeRate(){let r=0;for(const it of ITEMS)if(owns(it.id)&&it.t==='d'){let v=it.v;for(const u of ITEMS)if(u.t==='u'&&owns(u.id)&&u.x>it.x)v*=u.mul;r+=v/(it.every*speedK())}
-  for(const it of ITEMS)if(owns(it.id)&&it.t==='p')r+=it.inc;return r*mult()}
+  for(const it of ITEMS)if(owns(it.id)&&it.inc)r+=it.inc;return r*mult()}
 let shownCash=-1;function hud(){const c=Math.floor(S.cash);if(c!==shownCash){shownCash=c;$('cash').textContent=fmt(c)}
-  $('rate').textContent=fmt(incomeRate())+' per second';if(S.reb){$('rebP').style.display='';$('reb').textContent='🚀 x'+rocketB().toFixed(1)}
-  if(S.share>0)$('rate').textContent+=' · investors own '+Math.round(S.share*100)+'%'}
+  $('rate').textContent=fmt(incomeRate())+' per second';if(S.inv>0){$('rebP').style.display='';$('reb').textContent='💼 '+fmtN(S.inv)+' investors';$('rebS').textContent='+'+fmtN(S.inv*invPct())+'% cash'+(S.key?' · 🔑':'')}}
+const fmtN=n=>n<1e4?String(n):fmt(n).slice(1);
 let colShown=-1;function colLabel(){const v=Math.floor(S.pend);if(v!==colShown){colShown=v;drawLabel(colLbl,['COLLECT',fmt(v)],'#5dff9b')}}
 
 /* ---------- buying ---------- */
@@ -373,34 +432,52 @@ function tryBuy(id){const p=pads[id];if(!p)return;const it=p.it;
   build(it);refreshPads();padColors();toast('Bought '+it.n+'!');save()}
 let launching=0;
 function launch(){launching=.001;toast('🚀 3… 2… 1… LIFT OFF!');SFX.launch()}
-function rebirth(){S.reb++;S.share=0;closeOffer();S.cash=0;S.pend=0;S.own=[];for(const k in built){scene.remove(built[k]);delete built[k]}
+let launchingRef=()=>launching;
+function rebirth(gain){S.reb++;S.inv+=gain||0;S.earned=0;closeOffer();S.cash=0;S.pend=0;S.own=[];launching=0;for(const k in built){scene.remove(built[k]);delete built[k]}
   for(const o of ores)scene.remove(o.m);ores.length=0;for(const k in pads){scene.remove(pads[k].m);scene.remove(pads[k].lb);delete pads[k]}
   refreshPads();padColors();save();const f=$('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,200);
-  toast('Rebirth! You now earn x'+rocketB().toFixed(1)+' cash forever');P.pos.set(-11,.3,4);P.yaw=Math.PI;camYaw=0}
+  toast(gain?'🔄 Rebirth! +'+fmtN(gain)+' investors. You now earn +'+fmtN(S.inv*invPct())+'% cash':'Base reset.');P.pos.set(-11,.3,4);P.yaw=Math.PI;camYaw=0}
 
-/* ---------- investors ---------- */
-const INV=[{n:'Sir Reginald Goldbottom',f:'🧐'},{n:'Zorp from planet Glorbo',f:'👽'},{n:'Space Mate Alan',f:'🤠'}];
-let invNext=60,offer=null;
-function baseRate(){return incomeRate()/Math.max(.5,1-(S.share||0))}
-function showOffer(force){const r=baseRate();if(r<=0&&!force)return;const w=Math.floor(Math.random()*INV.length),I=INV[w];
-  let type='sell';if(S.share>=.5||(S.share>0&&Math.random()<.3))type='buy';
-  let pct=[5,10,10,15,20][Math.floor(Math.random()*5)];
-  if(type==='sell')pct=Math.min(pct,Math.round((.5-S.share)*100));else pct=Math.min(pct,Math.round(S.share*100));
-  if(pct<=0)return;
-  const amt=Math.max(100,Math.round(Math.max(r,1)*pct*(type==='sell'?6*(.8+Math.random()*.7):12)));
-  offer={w,type,pct,amt,t:15,T:15};
-  $('invF').textContent=I.f;$('invN').textContent=I.n;
-  $('invT').innerHTML=type==='sell'?`Offers <em>${fmt(amt)}</em> for <em>${pct}%</em> of your company. (You keep ${100-Math.round((S.share+pct/100)*100)}% of your earnings.)`:`Will sell you back <em>${pct}%</em> of your company for <em>${fmt(amt)}</em>.`;
-  $('invY').textContent=type==='sell'?'Deal! 🤝':'Buy it back';$('inv').hidden=false;say('inv'+w+'a')}
-function closeOffer(){offer=null;$('inv').hidden=true}
-$('invY').onclick=()=>{if(!offer)return;const o=offer;
-  if(o.type==='sell'){S.cash+=o.amt;S.share=Math.min(.5,(S.share||0)+o.pct/100);toast('+'+fmt(o.amt)+'! Investors now own '+Math.round(S.share*100)+'%')}
-  else{if(S.cash<o.amt){SFX.no();toast('You need '+fmt(o.amt-S.cash)+' more');return}S.cash-=o.amt;S.share=Math.max(0,S.share-o.pct/100);toast('You bought back '+o.pct+'%!')}
-  say('inv'+o.w+'b');SFX.cash();closeOffer();padColors();save()};
-$('invNo').onclick=()=>{if(voice)voice.pause();closeOffer()};
-function investorTick(dt){if(launching)return;
-  if(offer){offer.t-=dt;$('invBar').style.width=(offer.t/offer.T*100)+'%';if(offer.t<=0)closeOffer();return}
-  invNext-=dt;if(invNext<=0){invNext=70+Math.random()*60;if(S.own.length>=3)showOffer()}}
+/* ---------- investors: Zorp the Alien (rebirth) + hidden UFO Key ---------- */
+const ZORP=new THREE.Vector3(-6,0,25);
+function zorpMesh(){const g=new THREE.Group();const s=saucer(3.4,0x5dff9b);s.position.y=2.4;g.add(s);
+  [0,2.1,4.2].forEach(a=>{const l=cyl(.08,.12,1.8,M(0x9aa3b8,{metalness:.8}));l.position.set(Math.cos(a)*2.2,1.3,Math.sin(a)*2.2);g.add(l)});
+  const ramp=box(1.2,.08,2.6,M(0x9aa3b8,{metalness:.8,roughness:.3}));ramp.position.set(0,.9,2.6);ramp.rotation.x=.55;g.add(ramp);
+  const z=alienMesh();z.position.set(1.6,.05,4.2);z.rotation.y=.3;z.scale.setScalar(1.15);g.add(z);
+  const tie=box(.14,.4,.05,M(0xff3a5a));tie.position.set(0,1.55,.45);z.add(tie);
+  const lb=label(['ZORP THE ALIEN','💼 INVESTORS'],'#5dff9b');lb.position.set(1.6,5.2,4.2);lb.scale.set(4.4,1.5,1);g.add(lb);
+  g.userData={zorp:z,lights:s.userData.lights,saucer:s};g.position.copy(ZORP);return g}
+let zorp=null,zorpOpen=false,zorpVoiceT=0;
+const KEYPOS=new THREE.Vector3(52,0,-50);
+let keyObj=null;
+function keyMesh(){const g=new THREE.Group(),gold=M(0x5dff9b,{metalness:.9,roughness:.2,emissive:0x1a8a4a,emissiveIntensity:.8});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.35,.1,10,24),gold);ring.position.y=.55;g.add(ring);
+  const st=box(.14,.9,.14,gold);st.position.y=-.1;g.add(st);const t1=box(.3,.12,.14,gold);t1.position.set(.15,-.4,0);g.add(t1);const t2=box(.22,.12,.14,gold);t2.position.set(.11,-.15,0);g.add(t2);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,60,16,1,true),new THREE.MeshBasicMaterial({color:0x5dff9b,transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=30;g.add(beam);
+  const cr=new THREE.Mesh(new THREE.TorusGeometry(3.2,1,8,24),M(0x7d7b82,{roughness:1}));cr.rotation.x=-Math.PI/2;cr.scale.z=.35;cr.position.y=-1.4;g.add(cr);
+  g.position.set(KEYPOS.x,1.6,KEYPOS.z);return g}
+function zorpUnlocked(){return S.inv>0||S.earned>=20000}
+function openZorp(){zorpOpen=true;const gain=pendingInv();
+  $('invF').textContent='👽';$('invN').textContent='Zorp the Alien';
+  const now=`You have <em>${fmtN(S.inv)} investors</em> (+${fmtN(S.inv*invPct())}% cash).`;
+  if(gain<1){$('invT').innerHTML=now+' Make more cash, then come back to rebirth for investors!';$('invY').style.display='none';$('invNo').textContent='OK'}
+  else{const lot=gain>=Math.max(10,S.inv*2);
+    $('invT').innerHTML=now+` Rebirth now for <em>+${fmtN(gain)} investors</em> (+${fmtN(gain*invPct())}% more cash). You lose your cash and your base.`+(lot?' <em>That’s a lot!</em>':'');
+    $('invY').style.display='';$('invY').textContent='Rebirth 🔄';$('invNo').textContent='Not yet'}
+  $('inv').hidden=false;if(performance.now()-zorpVoiceT>25000){zorpVoiceT=performance.now();say('inv1a')}}
+function closeOffer(){zorpOpen=false;$('inv').hidden=true}
+$('invY').onclick=()=>{const gain=pendingInv();if(gain<1)return;closeOffer();say('inv1b');const f=$('flash');f.style.opacity=1;setTimeout(()=>{rebirth(gain);f.style.opacity=0},350)};
+$('invNo').onclick=()=>{if(voice)voice.pause();closeOffer();zorpAway=true};
+let zorpAway=false,zorpToast=false;
+function zorpTick(dt,tm){
+  if(!zorp&&zorpUnlocked()){zorp=zorpMesh();scene.add(zorp);popIn(zorp);if(started&&!zorpToast){zorpToast=true;toast('👽 An alien UFO landed next to your base! Visit Zorp for investors.');play('ufo',.6)}}
+  if(zorp){zorp.userData.lights.rotation.y=tm;zorp.userData.lights.children.forEach((b,i)=>b.visible=((i+Math.floor(tm*5))%3)!==0);
+    const z=zorp.userData.zorp;z.userData.arms[1].rotation.x=-2.6+Math.sin(tm*5)*.4;z.userData.arms[1].rotation.z=.3;
+    const d=Math.hypot(P.pos.x-(ZORP.x+1.6),P.pos.z-(ZORP.z+4.2));
+    if(d<3&&!zorpOpen&&!zorpAway)openZorp();if(d>4.5){zorpAway=false;if(zorpOpen)closeOffer()}}
+  if(!S.key){if(!keyObj){keyObj=keyMesh();scene.add(keyObj)}keyObj.children[0].rotation.y=tm*2;keyObj.rotation.y=tm*1.5;keyObj.position.y=1.6+Math.sin(tm*2)*.25;
+    if(Math.hypot(P.pos.x-KEYPOS.x,P.pos.z-KEYPOS.z)<2.2){S.key=true;scene.remove(keyObj);keyObj=null;play('buy',1);toast('🔑 You found the UFO Key! Every investor now gives +2% cash!');save()}}
+}
 
 /* ---------- loop ---------- */
 let last=performance.now(),started=false,passiveAcc=0,lastCash=0,ufoT=0;
@@ -423,8 +500,11 @@ function step(dt){
   P.vy-=16*dt;P.pos.y+=P.vy*dt;const floor=Math.abs(P.pos.x)<22&&Math.abs(P.pos.z)<17?.3:0;
   if(P.pos.y<=floor){P.pos.y=floor;P.vy=0;P.ground=true}
   player.position.copy(P.pos);player.rotation.y=P.yaw;
-  const sw=Math.sin(P.walk*2.2)*.7*Math.min(1,mag*1.5);legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw*.8;armR.rotation.x=sw*.8;
-  if(!P.ground){legL.rotation.x=.4;legR.rotation.x=-.2;armL.rotation.x=-2.4;armR.rotation.x=-2.4}
+  const wk=Math.min(1,mag*1.5),sw=Math.sin(P.walk*2.2)*.6*wk;legL.rotation.x=sw;legR.rotation.x=-sw;
+  kneeL.rotation.x=(.1+Math.max(0,Math.sin(P.walk*2.2+1.4))*.7)*wk;kneeR.rotation.x=(.1+Math.max(0,Math.sin(P.walk*2.2+1.4+Math.PI))*.7)*wk;
+  armL.rotation.x=-sw*.7;armR.rotation.x=sw*.7;armL.rotation.z=-.08;armR.rotation.z=.08;elL.rotation.x=-.35-wk*.2;elR.rotation.x=-.35-wk*.2;
+  torso.position.y=1.72+Math.abs(Math.sin(P.walk*2.2))*.04*wk;
+  if(!P.ground){legL.rotation.x=-.5;legR.rotation.x=.1;kneeL.rotation.x=.9;kneeR.rotation.x=.5;armL.rotation.x=-.6;armR.rotation.x=-.6;armL.rotation.z=-.5;armR.rotation.z=.5}
   blob.position.set(P.pos.x,floor+.02+(floor?.01:0),P.pos.z);blob.scale.setScalar(Math.max(.4,1-(P.pos.y-floor)*.12));
   // camera
   const cx=P.pos.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,cz=P.pos.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist,cy=P.pos.y+1.5+Math.sin(camPitch)*camDist;
@@ -435,9 +515,9 @@ function step(dt){
   if(!near)onPad=null;
   // collect
   const robot=built.rb;
-  if((Math.hypot(P.pos.x-COLLECT.x,P.pos.z-COLLECT.z)<1.5&&P.pos.y<1.2)||(robot&&S.pend>=1)){if(S.pend>=1){const byMe=Math.hypot(P.pos.x-COLLECT.x,P.pos.z-COLLECT.z)<1.5;S.cash+=S.pend;S.pend=0;if(byMe&&performance.now()-lastCash>900){lastCash=performance.now();SFX.cash()}padColors()}}
+  if((Math.hypot(P.pos.x-COLLECT.x,P.pos.z-COLLECT.z)<1.5&&P.pos.y<1.2)||(robot&&S.pend>=1)){if(S.pend>=1){const byMe=Math.hypot(P.pos.x-COLLECT.x,P.pos.z-COLLECT.z)<1.5;S.cash+=S.pend;S.earned+=S.pend;S.pend=0;if(byMe&&performance.now()-lastCash>900){lastCash=performance.now();SFX.cash()}padColors()}}
   // drills
-  for(const it of ITEMS){if(it.t!=='d'||!owns(it.id))continue;drillT[it.id]=(drillT[it.id]||0)+dt;const g=built[it.id];if(g)g.userData.gear.rotation.z+=dt*4;
+  for(const it of ITEMS){if(it.t!=='d'||!owns(it.id))continue;drillT[it.id]=(drillT[it.id]||0)+dt;const g=built[it.id];if(g){g.userData.gear.rotation.y+=dt*6;if(g.userData.rod){g.userData.rod.position.y=1.4+Math.sin(performance.now()/260+it.x)*.3;g.userData.beacon.rotation.y+=dt*5}}
     if(drillT[it.id]>=it.every*speedK()){drillT[it.id]=0;spawnOre(it)}}
   // ores
   const bs=beltSpeed();beltTex.offset.x-=bs*dt/2;
@@ -447,7 +527,7 @@ function step(dt){
     for(const u of ITEMS){if(u.t==='u'&&owns(u.id)&&!o.hit[u.id]&&m.position.x>u.x){o.hit[u.id]=1;o.v*=u.mul;m.material.emissive.set(u.col);m.material.emissiveIntensity=.7;const s=m.scale.x*1.12;m.scale.setScalar(s)}}
     if(m.position.x>BELT_X1-.2){S.pend+=o.v*mult();scene.remove(m);m.material.dispose();ores.splice(i,1)}}
   // passive
-  passiveAcc+=dt;if(passiveAcc>=1){passiveAcc-=1;for(const it of ITEMS)if(it.t==='p'&&owns(it.id))S.pend+=it.inc*mult()}
+  passiveAcc+=dt;if(passiveAcc>=1){passiveAcc-=1;for(const it of ITEMS)if(it.inc&&owns(it.id))S.pend+=it.inc*mult()}
   // anim
   const tm=performance.now()/1000;
   for(const it of ITEMS)if(it.t==='u'&&built[it.id])built[it.id].userData.beam.material.opacity=.45+Math.sin(tm*12+it.x)*.3;
@@ -460,14 +540,14 @@ function step(dt){
   if(built.ap){const pt=built.ap,bk=new THREE.Vector3(P.pos.x-Math.sin(P.yaw)*1.6+Math.cos(P.yaw)*1.1,0,P.pos.z-Math.cos(P.yaw)*1.6-Math.sin(P.yaw)*1.1);
     pt.position.x+=(bk.x-pt.position.x)*Math.min(1,dt*3);pt.position.z+=(bk.z-pt.position.z)*Math.min(1,dt*3);pt.position.y=P.pos.y+.75+Math.abs(Math.sin(tm*5))*.45;pt.rotation.y=P.yaw}
   if(built.uf&&Math.hypot(P.pos.x-built.uf.position.x,P.pos.z-built.uf.position.z)<14){ufoT-=dt;if(ufoT<=0){ufoT=9;play('ufo',.35)}}
-  investorTick(dt);
+  zorpTick(dt,tm);
   colPad.material.emissiveIntensity=S.pend>=1?.7+Math.sin(tm*6)*.4:.4;
   for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.t+=dt*3;const k=Math.min(1,p.t);const e=1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);p.m.scale.setScalar(Math.max(.01,e));if(k>=1){p.m.scale.setScalar(1);pops.splice(i,1)}}
   
   // rocket launch
   if(launching&&built.rk){launching+=dt;const r=built.rk;r.userData.fire.visible=true;r.userData.fire.scale.y=1+Math.random()*.5;
     if(launching>1.2){const v=(launching-1.2);r.position.y=v*v*6;}
-    if(launching>5.5){launching=0;rebirth()}}
+    if(launching>5.5){launching=0;r.position.y=0;r.userData.fire.visible=false;toast('🚀 The rocket is back! Rocket tours earn +$40K/s')}}
   padColors();hud();colLabel();
 }
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}
@@ -483,11 +563,12 @@ $('goB').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioCon
 window.agAdmin=()=>[
   {t:'+$1,000',f:()=>{S.cash+=1000;padColors();return 'Added $1,000.'}},
   {t:'+$100,000',f:()=>{S.cash+=1e5;padColors();return 'Added $100,000.'}},
-  {t:'Build everything (not the rocket)',f:()=>{for(const it of ITEMS)if(it.t!=='r'&&!owns(it.id)){S.own.push(it.id);build(it)}refreshPads();save();return 'Built everything.'}},
-  {t:'Investor now',f:()=>{if(!started)return 'Press Play first.';closeOffer();showOffer(true);return 'Here comes an investor!'}},
-  {t:'Reset my base',f:()=>{const r=S.reb;rebirth();S.reb=r;save();hud();return 'Base reset.'}}];
+  {t:'Build everything',f:()=>{for(const it of ITEMS)if(!owns(it.id)){S.own.push(it.id);build(it)}refreshPads();save();return 'Built everything.'}},
+  {t:'+100 investors',f:()=>{S.inv+=100;save();return 'Added 100 investors.'}},
+  {t:'Teleport to the UFO Key',f:()=>{P.pos.set(KEYPOS.x-3,.3,KEYPOS.z);return S.key?'You already have the key.':'Teleported.'}},
+  {t:'Reset my base',f:()=>{const r=S.reb;rebirth(0);S.reb=r;save();hud();return 'Base reset.'}}];
 window.agGift=(k,n)=>{if(!started)return false;if(k==='cash'){S.cash+=n;padColors();save()}return true};
-window.__ST=()=>({S,P,pads,built,ores,showOffer,get offer(){return offer}});
+window.__ST=()=>({S,P,pads,built,ores,openZorp,KEYPOS,ZORP});
 })();
 </script>
 <script src="../../play.js?v=32" data-game="space-tycoon" data-pos="tl" data-top="10px" defer></script>
