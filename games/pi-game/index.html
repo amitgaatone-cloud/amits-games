@@ -110,21 +110,21 @@ pos.oninput=()=>{const v=pos.value.replace(/\D/g,'').slice(0,9);if(pos.value!==v
 pos.onkeydown=e=>{if(e.key==='Enter')jump()};goB.onclick=jump;
 view.addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});
 const FACTS=[
-  'Pi never ends and never repeats. You could search forever and never reach the last digit.',
-  'People have worked out more than 300 trillion digits of pi using computers.',
-  'Pi Day is March 14, because the date 3/14 looks like 3.14.',
-  'Albert Einstein was born on Pi Day: March 14, 1879.',
-  'At digit 762, pi has six 9s in a row: 999999. It is called the Feynman Point.',
-  'The first 0 in pi only shows up at digit 32.',
-  'The number 123456789 is NOT in the first 100 million digits of pi!',
-  'In these 100 million digits, the digit 4 shows up the most: 10,003,863 times.',
-  'The digit 5 shows up the least here: 9,993,478 times. All the digits show up about 10 million times each.',
-  'NASA only uses about 15 digits of pi to fly spacecraft.',
-  'More than 2,000 years ago, Archimedes showed that pi is between 3 10/71 and 3 1/7, which is about 3.14!',
-  'The fraction 22/7 is a famous guess for pi. It gives 3.1428…, which is close but not exact.',
-  'The symbol π was first used for pi in 1706 by William Jones.',
-  'Some people have memorized more than 70,000 digits of pi!',
-  'Pi is the distance around any circle divided by the distance across it. It is the same for every circle.'
+  'Pi goes on forever. It never ends, and the digits never fall into a repeating pattern.',
+  'Computers have found more than 300 trillion digits of pi. That is way more than this game has!',
+  'Pi Day is on March 14. In America they write that date as 3/14, which looks like 3.14.',
+  'Albert Einstein, a very famous scientist, was born on Pi Day: March 14.',
+  'At digit 762, pi has six 9s in a row: 999999. Try searching it!',
+  'There is no 0 in the first 31 digits of pi. The first 0 is digit number 32.',
+  'Try searching 123456789. You will not find it, even in all 100 million digits!',
+  'Every digit from 0 to 9 shows up about 10 million times here. The digit 4 shows up the most.',
+  'Out of all the digits here, 5 shows up the least. But it still shows up almost 10 million times!',
+  'NASA only needs the first 16 digits of pi (3.141592653589793) to fly rockets into space.',
+  'Over 2,000 years ago, a Greek man named Archimedes worked out that pi is about 3.14, without a calculator!',
+  '22 divided by 7 is very close to pi (3.1428…), so people sometimes use it as a shortcut. It is not exactly pi.',
+  'The symbol π is a Greek letter. People started using it for pi more than 300 years ago.',
+  'Some people have learned more than 70,000 digits of pi by heart!',
+  'Measure around any circle, then divide by how wide it is. You always get pi, for every circle in the world!'
 ];
 let factI=Math.floor(Math.random()*FACTS.length),factT=null;
 function showFact(){const f=document.getElementById('fact'),t=document.getElementById('factT');f.style.opacity=0;setTimeout(()=>{t.textContent=FACTS[factI%FACTS.length];factI++;f.style.opacity=1},400)}
