@@ -21,7 +21,7 @@ button:disabled{opacity:.35}
 #fact{margin-top:8px;padding:10px 12px;border-radius:12px;background:#0c0f28;border:1px solid #2c3470;font-size:1rem;line-height:1.4;transition:opacity .4s}
 #fact .t{color:#ffcc33;font-weight:700;font-size:.85rem;display:block;margin-bottom:2px}
 #view{flex:1;overflow-y:auto;position:relative;font-family:ui-monospace,Menlo,monospace}
-#spacer{position:relative}
+#spacer{position:relative;overflow:hidden}
 .ln{position:absolute;left:0;right:0;display:flex;gap:12px;padding:0 12px;white-space:pre}
 .ln .p{color:#6b74b0;min-width:84px;text-align:right}
 mark{background:#ffcc33;color:#111;border-radius:3px}
@@ -72,7 +72,7 @@ function ratio(){const ch=view.clientHeight,a=sp.offsetHeight-ch,b=rows*H-ch;ret
 function toV(st){return st*ratio()}
 function toS(v){return v/ratio()}
 function draw(){
-  const st=view.scrollTop,top=toV(st),off=st-top,first=Math.max(0,Math.floor(top/H)-5),last=Math.min(rows,Math.ceil((top+view.clientHeight)/H)+5);
+  const st=Math.min(view.scrollTop,Math.max(0,sp.offsetHeight-view.clientHeight)),top=toV(st),off=st-top,first=Math.max(0,Math.floor(top/H)-5),last=Math.min(rows,Math.ceil((top+view.clientHeight)/H)+5);
   let h='';
   for(let r=first;r<last;r++){
     if(HEAD&&r===0){h+='<div class="ln" style="top:'+off+'px;height:'+H+'px;line-height:'+H+'px"><span class="p"></span><span style="color:#ffcc33">3.</span></div>';continue}
