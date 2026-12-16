@@ -248,7 +248,7 @@ body.inSchool #schoolHud{display:block}
 <div id="fade"></div>
 <div id="scare"><svg viewBox="0 0 200 240"><defs><radialGradient id="sg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#d8dde8"/><stop offset="1" stop-color="#6a7288"/></radialGradient><radialGradient id="eg"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ff2020"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient></defs><path d="M100 4 C30 4 8 70 12 130 L6 236 L34 208 L52 238 L74 210 L96 238 L118 208 L140 238 L160 210 L194 236 L188 130 C192 70 170 4 100 4Z" fill="#22252f"/><path d="M100 22 C52 22 40 70 44 118 C48 168 72 196 100 196 C128 196 152 168 156 118 C160 70 148 22 100 22Z" fill="url(#sg)"/><path d="M58 92 Q74 72 92 96 Q78 116 58 92Z" fill="#050308"/><path d="M142 92 Q126 72 108 96 Q122 116 142 92Z" fill="#050308"/><circle cx="76" cy="94" r="16" fill="url(#eg)"/><circle cx="124" cy="94" r="16" fill="url(#eg)"/><path d="M100 104 L94 124 L106 124Z" fill="#2a2d38"/><ellipse cx="100" cy="160" rx="26" ry="34" fill="#050308"/><path d="M76 140 L82 152 L88 140 L94 154 L100 140 L106 154 L112 140 L118 152 L124 140Z" fill="#ece6cc"/><path d="M78 182 L84 170 L90 184 L96 168 L102 184 L108 168 L114 184 L120 170 L124 180Z" fill="#ece6cc"/></svg></div>
 
-<div class="overlay show" id="langOv"><div class="card">
+<div class="overlay" id="langOv"><div class="card">
   <h1 style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:36px;letter-spacing:0">👻 Ghost Motel<br>מוטל הרוחות</h1>
   <p>Choose a language · בחרו שפה</p>
   <div class="langbtns"><button class="btn" id="langEn">English</button><button class="btn" id="langHe">עברית</button></div>
@@ -1488,7 +1488,8 @@ function startButtons(){
 let langReturn='start';
 function chooseLang(l){setLang(l);$('langOv').classList.remove('show');if(langReturn==='menu'){$('menuOv').classList.add('show')}else{showNameScreen()}}
 $('langEn').onclick=()=>chooseLang('en');$('langHe').onclick=()=>chooseLang('he');
-$('langBtn').onclick=()=>{langReturn='menu';$('menuOv').classList.remove('show');$('langOv').classList.add('show')};
+$('langBtn').style.display='none'; // English only now (Hebrew option removed)
+setTimeout(()=>chooseLang('en'),0);
 function beginPlay(){mode='play';setTimeout(()=>toast(U().welcome(playerName),2000),400);startAmbience();startRain();tone(300,600,0.3,'triangle',0.08);setTimeout(()=>$('hint').style.opacity=0,5000)}
 $('startBtn').onclick=()=>{$('startOv').classList.remove('show');if(howFromMenu){howFromMenu=false;startButtons();$('menuOv').classList.add('show');return}newGame();beginPlay()};
 $('contBtn').onclick=()=>{$('startOv').classList.remove('show');if(!loadSave())newGame();beginPlay()};

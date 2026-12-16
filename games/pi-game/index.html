@@ -33,6 +33,10 @@ mark{background:#ffcc33;color:#111;border-radius:3px}
     <button id="pb" class="g" type="button" aria-label="Previous match" disabled>▲</button>
     <button id="nb" class="g" type="button" aria-label="Next match" disabled>▼</button>
   </div>
+  <div class="row" style="margin-top:8px">
+    <input id="pos" inputmode="numeric" placeholder="Go to digit # (1 – 100,000,000)" autocomplete="off" style="font-size:1.05rem;letter-spacing:1px">
+    <button id="goB" type="button">Go</button>
+  </div>
   <div id="info"></div>
 </div>
 <div id="view"><div id="spacer"></div></div>
@@ -40,7 +44,7 @@ mark{background:#ffcc33;color:#111;border-radius:3px}
 {
 let PI="";
 let N=0;const view=document.getElementById('view'),sp=document.getElementById('spacer');
-const q=document.getElementById('q'),info=document.getElementById('info'),pb=document.getElementById('pb'),nb=document.getElementById('nb');
+const pos=document.getElementById('pos'),goB=document.getElementById('goB'),q=document.getElementById('q'),info=document.getElementById('info'),pb=document.getElementById('pb'),nb=document.getElementById('nb');
 const fmt=n=>n.toLocaleString('en-US');
 const OFF=0,HEAD=OFF?0:1,MAXH=8e6;let S=1,per=50,H=28,rows=0,hits=[],hi=0,ql=0;
 function layout(){
@@ -92,9 +96,18 @@ q.oninput=()=>{
   if(!hits.length){info.innerHTML='<b>'+v+'</b> is not in the first 100 million digits.';pb.disabled=nb.disabled=true;draw();return}
   go();
 };
+function jump(){
+  const v=pos.value.replace(/\D/g,'');if(!v||!N)return;
+  const n=Math.min(N,Math.max(1,parseInt(v,10)));pos.value=fmt(n);
+  q.value='';hits=[n-1];hi=0;ql=1;pb.disabled=nb.disabled=true;
+  const r=Math.floor((n-1)/per)+HEAD;view.scrollTop=toS(Math.max(0,r*H-view.clientHeight/3));draw();
+  info.innerHTML='Digit <b>#'+fmt(n)+'</b> of pi is <b>'+PI[n-1]+'</b>';pos.blur();
+}
+pos.oninput=()=>{const v=pos.value.replace(/\D/g,'').slice(0,9);if(pos.value!==v)pos.value=v};
+pos.onkeydown=e=>{if(e.key==='Enter')jump()};goB.onclick=jump;
 view.addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});
 async function load(){
-  q.disabled=true;
+  q.disabled=true;pos.disabled=goB.disabled=true;
   try{
     const files=['d1.txt','d2.txt','d3.txt','d4.txt'],strs=[];let got=0;
     for(const f of files){
@@ -106,7 +119,7 @@ async function load(){
       strs.push(new TextDecoder().decode(all).trim());
     }
     PI=strs.join('');N=PI.length;
-    info.textContent='Ready! Type any number to find it in pi.';q.disabled=false;
+    info.textContent='Ready! Search a number, or jump to any digit.';q.disabled=false;pos.disabled=goB.disabled=false;
   }catch(e){info.textContent='Could not load the digits. Try reloading the page.';return}
   new ResizeObserver(layout).observe(view);
   layout();

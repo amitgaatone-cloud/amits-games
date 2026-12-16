@@ -225,7 +225,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='44';
+window.SITE_VER='45';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -240,7 +240,7 @@ window.SITE_VER='44';
       <li><a href="#watching" data-tabgo="watch">Watching</a></li>
     </ul>
     <div class="setwrap"><button class="themebtn" id="setBtn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="setPanel">⚙️</button>
-    <div class="setpanel" id="setPanel" hidden><b>Settings</b><span class="setlbl">Your name</span><div class="setname"><b></b><button type="button" id="nameBtn">Change</button></div><span class="setlbl">Look</span><div class="seg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">☀️ Light</button><button type="button" data-theme="dark">🌙 Dark</button></div><span class="setlbl">Language</span><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="he" lang="he">עברית</button></div><span class="setlbl">Melody</span><div class="seg" role="group" aria-label="Melody"><button type="button" data-mel="on">🔊 On</button><button type="button" data-mel="off">🔇 Off</button></div></div></div>
+    <div class="setpanel" id="setPanel" hidden><b>Settings</b><span class="setlbl">Your name</span><div class="setname"><b></b><button type="button" id="nameBtn">Change</button></div><span class="setlbl">Look</span><div class="seg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">☀️ Light</button><button type="button" data-theme="dark">🌙 Dark</button></div><span class="setlbl">Melody</span><div class="seg" role="group" aria-label="Melody"><button type="button" data-mel="on">🔊 On</button><button type="button" data-mel="off">🔇 Off</button></div></div></div>
     <button class="btn main fbbtn" type="button" data-fb="">Feedback</button>
   </div>
 </nav>
@@ -928,7 +928,7 @@ const HE={"Math":"חשבון","Search the first 100 million digits of pi. Type a
 window.__HE=HE;
 const OUT=new Set(Object.values(HE)),ATTR=['aria-label','placeholder','title'];
 const h=document.documentElement,origT=new WeakMap(),origA=new WeakMap();
-let lang='en';try{lang=localStorage.getItem('amits-games:lang')==='he'?'he':'en'}catch(e){}
+let lang='en';try{localStorage.removeItem('amits-games:lang')}catch(e){}
 const tr=v=>{const k=v.trim();if(!k)return null;
   if(HE[k])return v.replace(k,HE[k]);
   for(const [a,b] of PRE)if(k.startsWith(a))return v.replace(a,b);
