@@ -225,7 +225,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='42';
+window.SITE_VER='43';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -441,7 +441,6 @@ const games=[
   {id:'deep-dig',t:'Deep Dig',g:'Trivia',c:'#5dbb3b',k:'dig',p:'1 player',u:'games/deep-dig/',d:'This is a Minecraft trivia game where you answer questions, dig down, and reach the end.',h:['Seven new prompts every day','25 seconds to type an answer','Rare answers dig you deeper']},
   {id:'stardust-factory',t:'Stardust Factory',g:'Idle clicker',c:'#ffd25a',k:'stardust',p:'1 player',u:'games/stardust-factory/',d:'This is a game where you tap a star to collect stardust, then build probes, satellites and moon bases that orbit the star and earn you more stardust.',h:['Tap the star to collect stardust','Buy machines that earn stardust on their own','Catch passing comets for a 20 second x7 rush','Go supernova for permanent bonuses']},
   {id:'lava-leap',t:'Lava Leap',g:'Platformer',c:'#ff6a1f',k:'lava',p:'1 player',u:'games/lava-leap/',d:'This is a game where you climb up platforms, buy skins, hats and upgrades, and escape the lava.',h:['Arrow keys or A and D to move','On a phone, hold the buttons or either side of the screen','Springs launch you extra high','Cracked rocks break after one bounce']},
-  {id:'space-tycoon',t:'Space Tycoon',g:'Tycoon',c:'#4fb6ff',k:'space',p:'1 player',u:'games/space-tycoon/',d:'This is a 3D tycoon game on the Moon. Build drills, robots, aliens, UFOs, a second floor and a rocket, put your own words on the factory sign, collect cash, then rebirth with Zorp the Alien to get investors that boost your cash forever.',h:['WASD or arrow keys to walk, Space to jump','On a phone, use the joystick and the Jump button','Walk onto the glowing pads to buy things','Step on the green Collect pad to grab your cash']},
   {id:'pi-game',t:'100 Million Pi Game',g:'Math',c:'#ffcc33',k:'pi',p:'1 player',u:'games/pi-game/',d:'Search the first 100 million digits of pi. Type any number, like your birthday, and find where it hides in pi.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 100 MB of digits, so Wi-Fi is best']},
   {id:'keyboard-lab',t:'Keyboard Lab',g:'Creative',c:'#ff4fd8',k:'keys',p:'1 player',u:'games/keyboard-lab/',d:'A keyboard with 1,795 fonts, cool text styles and backgrounds. Type anything, then copy it or save it as a picture.',h:['Pick a keyboard font and a background','Type on the keyboard','Copy your text or save it as a picture']}
 ];
@@ -563,31 +562,6 @@ scenes.keys=p=>{
   <linearGradient id="${p}u" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff7a59"/></linearGradient></defs>
   <rect width="320" height="180" fill="url(#${p}s)"/><circle cx="160" cy="96" r="44" fill="url(#${p}u)"/><rect y="96" width="320" height="84" fill="#14052a"/>${g}${k}
 `;
-};
-scenes.space=p=>{
-  const R=rnd(7);let st='';for(let i=0;i<60;i++)st+=`<circle cx="${(R()*320).toFixed(1)}" cy="${(R()*95).toFixed(1)}" r="${(R()*1+.3).toFixed(2)}" fill="#fff" opacity="${(.4+R()*.6).toFixed(2)}"/>`;
-  let dr='';[[84,'#9a948c'],[108,'#c8794a'],[132,'#b06cff'],[156,'#ffc93a']].forEach(([x,c])=>{dr+=`<rect x="${x}" y="74" width="13" height="40" fill="${c}"/><rect x="${x+3}" y="104" width="16" height="7" fill="#6b7388"/><circle cx="${x+6.5}" cy="70" r="3" fill="${c}"/>`});
-  return `<defs><linearGradient id="${p}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03040c"/><stop offset="1" stop-color="#141a36"/></linearGradient>
-  <radialGradient id="${p}e" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#6fc0ff"/><stop offset=".6" stop-color="#1d5fb8"/><stop offset="1" stop-color="#0d2f66"/></radialGradient></defs>
-  <rect width="320" height="180" fill="url(#${p}k)"/>${st}
-  <circle cx="214" cy="30" r="15" fill="url(#${p}e)"/><path d="M205 24 q5 -5 9 0 q3 5 -3 7z M217 34 q5 -2 7 2 q-3 4 -7 -2z" fill="#3aa55a" opacity=".9"/>
-  <path d="M0 108 Q80 98 160 104 T320 100 V180 H0Z" fill="#8d8b92"/><ellipse cx="60" cy="150" rx="22" ry="5" fill="#77757c"/><ellipse cx="270" cy="160" rx="30" ry="6" fill="#77757c"/>
-  <path d="M20 128 H300 L290 140 H30Z" fill="#3b4256"/><rect x="20" y="126" width="280" height="2.5" fill="#4fb6ff"/>
-  ${dr}<rect x="80" y="114" width="130" height="7" fill="#2a2d38"/><rect x="80" y="112" width="130" height="2" fill="#ffc23a"/>
-  <circle cx="100" cy="110" r="2.5" fill="#b0a89c"/><circle cx="150" cy="110" r="2.5" fill="#b06cff"/><circle cx="176" cy="110" r="2.5" fill="#ffc93a"/>
-  <rect x="186" y="86" width="4" height="28" fill="#3d4352"/><rect x="186" y="92" width="2" height="20" fill="#ff3a5a" opacity=".8"/>
-  <rect x="206" y="94" width="18" height="26" fill="#5b6274"/><rect x="206" y="104" width="3" height="10" fill="#ff7a1f"/>
-  <g transform="translate(236 66) scale(.85)"><rect x="-7" y="10" width="14" height="44" rx="5" fill="#f4f6fa"/><path d="M-7 12 L0 -6 L7 12Z" fill="#ff4a3a"/><circle cx="0" cy="24" r="3.5" fill="#4fb6ff"/><path d="M-7 42 L-13 56 H-7Z M7 42 L13 56 H7Z" fill="#ff4a3a"/></g>
-  <text x="82" y="28" font-family="Bungee,Impact,sans-serif" font-size="18" fill="#5dff9b">$4.56K</text><text x="82" y="39" font-family="DM Sans,sans-serif" font-size="8" fill="#a9b6d6">per second</text>`;
-};
-scenes.pi=p=>{
-  const R=rnd(31);const dg='14159265358979323846264338327950288419716939937510';let t='';
-  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#6b74b0" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
-  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#2a3170"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
-  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
-  <rect x="92" y="95" width="92" height="22" rx="4" fill="#ffcc33"/><text x="138" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">2012</text>
-  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ffcc33" stroke-width="3"/><text x="232" y="96" text-anchor="middle" font-family="Georgia,serif" font-size="70" fill="#ffcc33">π</text>
-  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#4fd1ff" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">🔍 2012</text>`;
 };
 scenes.lava=p=>{
   const plats=[[40,40,64,'#5a3d30'],[190,62,70,'#3a3f5c'],[90,92,60,'#7a4b33'],[214,118,66,'#5a3d30'],[120,142,64,'#5a3d30']];
@@ -1042,7 +1016,7 @@ $o('lvSList').addEventListener('click',e=>{const b=e.target.closest('[data-unsch
 {
 const $s=i=>document.getElementById(i);let cur=null,unsub=null,beat=0,tick=0,lastGot=0,lastD={},pc=null,nonce='',answered='',vLive=false;
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),when=t=>new Date(t||0).toLocaleString();
-const GT={'ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','space-tycoon':'Space Tycoon','pi-game':'100 Million Pi Game','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
+const GT={'ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','pi-game':'100 Million Pi Game','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
 const where=id=>{const p=window.__presOf?window.__presOf(id):null;if(p&&p.g&&Date.now()-(p.at||0)<180000)return['in '+(gt(p.g)||p.g),1];const pl=(window.__players?window.__players():[]).find(x=>x.id===id);return['last seen '+when((p&&p.at)||(pl&&pl.at)),0]};
 window.__spDraw=()=>{const el=$s('spList');const all=window.__players?window.__players():[];const q=$s('spQ').value.trim().toLowerCase();
   if(!all.length){el.innerHTML='<p class="msg">No players yet.</p>';return}
@@ -1075,7 +1049,7 @@ $s('spList').addEventListener('click',e=>{const b=e.target.closest('[data-spy]')
 $s('spStop').addEventListener('click',stop);addEventListener('pagehide',stop);
 }
 /* gifts: which game, what, how much. Each game's window.agGift(k,n) hands it out (see play.js) */
-const GIFTS={'frenzy-squares':['Frenzy Squares',[['score','Score'],['coins','Coins']]],'ghost-motel':['Ghost Motel',[['points','Points']]],'stardust-factory':['Stardust Factory',[['dust','Stardust']]],'lava-leap':['Lava Leap',[['gems','Gems']]],'space-tycoon':['Space Tycoon',[['cash','Cash']]],'deep-dig':['Deep Dig',[['blocks','Blocks dug']]]};
+const GIFTS={'frenzy-squares':['Frenzy Squares',[['score','Score'],['coins','Coins']]],'ghost-motel':['Ghost Motel',[['points','Points']]],'stardust-factory':['Stardust Factory',[['dust','Stardust']]],'lava-leap':['Lava Leap',[['gems','Gems']]],'deep-dig':['Deep Dig',[['blocks','Blocks dug']]]};
 const gG=$l('gfG'),gK=$l('gfK');
 gG.innerHTML=Object.entries(GIFTS).map(([id,[t]])=>`<option value="${id}">${t}</option>`).join('');
 const kinds=()=>{gK.innerHTML=GIFTS[gG.value][1].map(([k,t])=>`<option value="${k}">${t}</option>`).join('')};
