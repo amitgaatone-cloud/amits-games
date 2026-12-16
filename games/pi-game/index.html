@@ -18,6 +18,8 @@ button.g{background:#232a5e;color:#eef1ff}
 button:disabled{opacity:.35}
 #info{margin-top:8px;font-size:.95rem;color:#9aa3d6;min-height:1.3em}
 #info b{color:#ffcc33}
+#fact{margin-top:8px;padding:10px 12px;border-radius:12px;background:#0c0f28;border:1px solid #2c3470;font-size:1rem;line-height:1.4;transition:opacity .4s}
+#fact .t{color:#ffcc33;font-weight:700;font-size:.85rem;display:block;margin-bottom:2px}
 #view{flex:1;overflow-y:auto;position:relative;font-family:ui-monospace,Menlo,monospace}
 #spacer{position:relative}
 .ln{position:absolute;left:0;right:0;display:flex;gap:12px;padding:0 12px;white-space:pre}
@@ -38,6 +40,7 @@ mark{background:#ffcc33;color:#111;border-radius:3px}
     <button id="goB" type="button">Go</button>
   </div>
   <div id="info"></div>
+  <div id="fact" hidden><span class="t">🥧 Pi fact</span><span id="factT"></span></div>
 </div>
 <div id="view"><div id="spacer"></div></div>
 <script>
@@ -106,7 +109,29 @@ function jump(){
 pos.oninput=()=>{const v=pos.value.replace(/\D/g,'').slice(0,9);if(pos.value!==v)pos.value=v};
 pos.onkeydown=e=>{if(e.key==='Enter')jump()};goB.onclick=jump;
 view.addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});
+const FACTS=[
+  'Pi never ends and never repeats. You could search forever and never reach the last digit.',
+  'People have worked out more than 300 trillion digits of pi using computers.',
+  'Pi Day is March 14, because the date 3/14 looks like 3.14.',
+  'Albert Einstein was born on Pi Day: March 14, 1879.',
+  'At digit 762, pi has six 9s in a row: 999999. It is called the Feynman Point.',
+  'The first 0 in pi only shows up at digit 32.',
+  'The number 123456789 is NOT in the first 100 million digits of pi!',
+  'In these 100 million digits, the digit 4 shows up the most: 10,003,863 times.',
+  'The digit 5 shows up the least here: 9,993,478 times. All the digits show up about 10 million times each.',
+  'NASA only uses about 15 digits of pi to fly spacecraft.',
+  'More than 2,000 years ago, Archimedes showed that pi is between 3 10/71 and 3 1/7, which is about 3.14!',
+  'The fraction 22/7 is a famous guess for pi. It gives 3.1428…, which is close but not exact.',
+  'The symbol π was first used for pi in 1706 by William Jones.',
+  'Some people have memorized more than 70,000 digits of pi!',
+  'Pi is the distance around any circle divided by the distance across it. It is the same for every circle.'
+];
+let factI=Math.floor(Math.random()*FACTS.length),factT=null;
+function showFact(){const f=document.getElementById('fact'),t=document.getElementById('factT');f.style.opacity=0;setTimeout(()=>{t.textContent=FACTS[factI%FACTS.length];factI++;f.style.opacity=1},400)}
+function startFacts(){document.getElementById('fact').hidden=false;document.getElementById('factT').textContent=FACTS[factI++%FACTS.length];factT=setInterval(showFact,5000)}
+function stopFacts(){clearInterval(factT);document.getElementById('fact').hidden=true}
 async function load(){
+  startFacts();
   q.disabled=true;pos.disabled=goB.disabled=true;
   try{
     const files=['d1.txt','d2.txt','d3.txt','d4.txt'],strs=[];let got=0;
@@ -118,7 +143,7 @@ async function load(){
       const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
       strs.push(new TextDecoder().decode(all).trim());
     }
-    PI=strs.join('');N=PI.length;
+    PI=strs.join('');N=PI.length;stopFacts();
     info.textContent='Ready! Search a number, or jump to any digit.';q.disabled=false;pos.disabled=goB.disabled=false;
   }catch(e){info.textContent='Could not load the digits. Try reloading the page.';return}
   new ResizeObserver(layout).observe(view);
