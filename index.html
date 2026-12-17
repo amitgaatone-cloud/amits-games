@@ -225,7 +225,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='46';
+window.SITE_VER='47';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -442,6 +442,7 @@ const games=[
   {id:'stardust-factory',t:'Stardust Factory',g:'Idle clicker',c:'#ffd25a',k:'stardust',p:'1 player',u:'games/stardust-factory/',d:'This is a game where you tap a star to collect stardust, then build probes, satellites and moon bases that orbit the star and earn you more stardust.',h:['Tap the star to collect stardust','Buy machines that earn stardust on their own','Catch passing comets for a 20 second x7 rush','Go supernova for permanent bonuses']},
   {id:'lava-leap',t:'Lava Leap',g:'Platformer',c:'#ff6a1f',k:'lava',p:'1 player',u:'games/lava-leap/',d:'This is a game where you climb up platforms, buy skins, hats and upgrades, and escape the lava.',h:['Arrow keys or A and D to move','On a phone, hold the buttons or either side of the screen','Springs launch you extra high','Cracked rocks break after one bounce']},
   {id:'pi-game',t:'100 Million Pi Game',g:'Math',c:'#ffcc33',k:'pi',p:'1 player',u:'games/pi-game/',d:'Search the first 100 million digits of pi. Type any number, like your birthday, and find where it hides in pi.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 100 MB of digits, so Wi-Fi is best']},
+  {id:'e-game',t:'100 Million E Game',g:'Math',c:'#4fd1ff',k:'e',p:'1 player',u:'games/e-game/',d:'Search the first 100 million digits of e, the famous math number 2.718... Type any number and find where it hides.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 100 MB of digits, so Wi-Fi is best']},
   {id:'keyboard-lab',t:'Keyboard Lab',g:'Creative',c:'#ff4fd8',k:'keys',p:'1 player',u:'games/keyboard-lab/',d:'A keyboard with 1,795 fonts, cool text styles and backgrounds. Type anything, then copy it or save it as a picture.',h:['Pick a keyboard font and a background','Type on the keyboard','Copy your text or save it as a picture']}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -571,6 +572,15 @@ scenes.pi=p=>{
   <rect x="58" y="95" width="128" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1234567</text>
   <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ffcc33" stroke-width="3"/><text x="232" y="96" text-anchor="middle" font-family="Georgia,serif" font-size="70" fill="#ffcc33">π</text>
   <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#4fd1ff" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">1234567</text>`;
+};
+scenes.e=p=>{
+  const R=rnd(47);const dg='71828182845904523536028747135266249775724709369995';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#5a8fb0" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#1f3d66"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1828</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#4fd1ff" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="70" fill="#4fd1ff">e</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#4fd1ff" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">2.71828</text>`;
 };
 scenes.lava=p=>{
   const plats=[[40,40,64,'#5a3d30'],[190,62,70,'#3a3f5c'],[90,92,60,'#7a4b33'],[214,118,66,'#5a3d30'],[120,142,64,'#5a3d30']];
@@ -1025,7 +1035,7 @@ $o('lvSList').addEventListener('click',e=>{const b=e.target.closest('[data-unsch
 {
 const $s=i=>document.getElementById(i);let cur=null,unsub=null,beat=0,tick=0,lastGot=0,lastD={},pc=null,nonce='',answered='',vLive=false;
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),when=t=>new Date(t||0).toLocaleString();
-const GT={'ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','pi-game':'100 Million Pi Game','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
+const GT={'ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','pi-game':'100 Million Pi Game','e-game':'100 Million E Game','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
 const where=id=>{const p=window.__presOf?window.__presOf(id):null;if(p&&p.g&&Date.now()-(p.at||0)<180000)return['in '+(gt(p.g)||p.g),1];const pl=(window.__players?window.__players():[]).find(x=>x.id===id);return['last seen '+when((p&&p.at)||(pl&&pl.at)),0]};
 window.__spDraw=()=>{const el=$s('spList');const all=window.__players?window.__players():[];const q=$s('spQ').value.trim().toLowerCase();
   if(!all.length){el.innerHTML='<p class="msg">No players yet.</p>';return}
