@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 Million Champernowne Game</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1330;color:#eef1ff}
+.top{padding:12px;background:#1a1f4a;box-shadow:0 4px 14px #0006;z-index:1}
+h1{margin:4px 0 10px;font-size:1.3rem;padding-left:120px;min-height:34px;display:flex;align-items:center}
+h1 span{color:#ffcc33;font-family:Georgia,serif;margin-right:6px}
+.row{display:flex;gap:8px;align-items:center}
+input{flex:1;min-width:0;font-size:1.3rem;padding:10px 12px;border-radius:12px;border:2px solid #232a5e;background:#0c0f28;color:#eef1ff;font-family:ui-monospace,Menlo,monospace;letter-spacing:2px}
+input:focus{outline:none;border-color:#4fd1ff}
+button{background:#ffcc33;color:#111;border:none;padding:10px 14px;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;min-width:44px}
+button.g{background:#232a5e;color:#eef1ff}
+button:disabled{opacity:.35}
+#info{margin-top:8px;font-size:.95rem;color:#9aa3d6;min-height:1.3em}
+#info b{color:#ffcc33}
+#fact{margin-top:8px;padding:10px 12px;border-radius:12px;background:#0c0f28;border:1px solid #2c3470;font-size:1rem;line-height:1.4;transition:opacity .4s}
+#fact .t{color:#ffcc33;font-weight:700;font-size:.85rem;display:block;margin-bottom:2px}
+#view{flex:1;overflow-y:auto;position:relative;font-family:ui-monospace,Menlo,monospace}
+#spacer{position:relative;overflow:hidden}
+.ln{position:absolute;left:0;right:0;display:flex;gap:12px;padding:0 12px;white-space:pre}
+.ln .p{color:#6b74b0;min-width:84px;text-align:right}
+mark{background:#ffcc33;color:#111;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1><span>C</span> 100 Million Champernowne Game</h1>
+  <div class="row">
+    <input id="q" inputmode="numeric" placeholder="Search numbers… (try your birthday)" autocomplete="off">
+    <button id="pb" class="g" type="button" aria-label="Previous match" disabled>▲</button>
+    <button id="nb" class="g" type="button" aria-label="Next match" disabled>▼</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input id="pos" inputmode="numeric" placeholder="Go to digit # (1 – 100,000,000)" autocomplete="off" style="font-size:1.05rem;letter-spacing:1px">
+    <button id="goB" type="button">Go</button>
+  </div>
+  <div id="info"></div>
+  <div id="fact" hidden><span class="t">this number fact</span><span id="factT"></span></div>
+</div>
+<div id="view"><div id="spacer"></div></div>
+<script>
+{
+let PI="";
+let N=0;const view=document.getElementById('view'),sp=document.getElementById('spacer');
+const pos=document.getElementById('pos'),goB=document.getElementById('goB'),q=document.getElementById('q'),info=document.getElementById('info'),pb=document.getElementById('pb'),nb=document.getElementById('nb');
+const fmt=n=>n.toLocaleString('en-US');
+const OFF=0,HEAD=OFF?0:1,MAXH=8e6;let S=1,per=50,H=28,rows=0,hits=[],hi=0,ql=0;
+function layout(){
+  const w=view.clientWidth-12*2-84-12;
+  const cw=measure();
+  per=Math.max(10,Math.floor(w/cw/11)*10); // groups of 10 + space
+  H=Math.round(parseFloat(getComputedStyle(view).fontSize)*1.8);
+  rows=Math.ceil(N/per)+HEAD; // +1 for "0." row
+  S=Math.max(1,rows*H/MAXH);sp.style.height=Math.ceil(rows*H/S)+'px';draw();
+}
+function measure(){const s=document.createElement('span');s.style.cssText='position:absolute;visibility:hidden;font:inherit';s.textContent='0000000000';view.appendChild(s);const w=s.getBoundingClientRect().width/10;s.remove();return w}
+function lineHTML(a,b){
+  let out='';
+  for(let i=a;i<b;i++){
+    if(i>a&&(i-a)%10===0)out+=' ';
+    const m=hits.length&&hi>=0&&i>=hits[hi]&&i<hits[hi]+ql;
+    out+=m?'<mark>'+PI[i]+'</mark>':PI[i];
+  }
+  return out.replace(/<\/mark><mark>/g,'').replace(/<\/mark> <mark>/g,' ');
+}
+function ratio(){const ch=view.clientHeight,a=sp.offsetHeight-ch,b=rows*H-ch;return a>0&&b>0?b/a:1}
+function toV(st){return st*ratio()}
+function toS(v){return v/ratio()}
+function draw(){
+  const st=Math.min(view.scrollTop,Math.max(0,sp.offsetHeight-view.clientHeight)),top=toV(st),off=st-top,first=Math.max(0,Math.floor(top/H)-5),last=Math.min(rows,Math.ceil((top+view.clientHeight)/H)+5);
+  let h='';
+  for(let r=first;r<last;r++){
+    if(HEAD&&r===0){h+='<div class="ln" style="top:'+off+'px;height:'+H+'px;line-height:'+H+'px"><span class="p"></span><span style="color:#ffcc33">0.</span></div>';continue}
+    const a=(r-HEAD)*per;if(a>=N)break;
+    h+='<div class="ln" style="top:'+(r*H+off)+'px;height:'+H+'px;line-height:'+H+'px"><span class="p">'+fmt(a+1+OFF)+'</span><span>'+lineHTML(a,Math.min(N,a+per))+'</span></div>';
+  }
+  sp.innerHTML=h;
+}
+function go(){
+  if(!hits.length)return;
+  const r=Math.floor(hits[hi]/per)+HEAD;
+  view.scrollTop=toS(Math.max(0,r*H-view.clientHeight/3));
+  draw();
+  info.innerHTML='Found <b>'+q.value+'</b> at position <b>'+fmt(hits[hi]+1+OFF)+'</b>'+(hits.length>1?' — match <b>'+fmt(hi+1)+'</b> of '+(hits.length>=10000?'10,000+':fmt(hits.length)):'');
+  pb.disabled=hi<=0;nb.disabled=hi>=hits.length-1;
+}
+pb.onclick=()=>{if(hi>0){hi--;go()}};
+nb.onclick=()=>{if(hi<hits.length-1){hi++;go()}};
+q.oninput=()=>{
+  const v=q.value.replace(/\D/g,'');if(q.value!==v)q.value=v;
+  hits=[];hi=0;ql=v.length;
+  if(!v){info.textContent='';pb.disabled=nb.disabled=true;draw();return}
+  let i=PI.indexOf(v);while(i!==-1&&hits.length<10000){hits.push(i);i=PI.indexOf(v,i+1)}
+  if(!hits.length){info.innerHTML='<b>'+v+'</b> is not in the first 100 million digits.';pb.disabled=nb.disabled=true;draw();return}
+  go();
+};
+function jump(){
+  const v=pos.value.replace(/\D/g,'');if(!v||!N)return;
+  const n=Math.min(N,Math.max(1,parseInt(v,10)));pos.value=fmt(n);
+  q.value='';hits=[n-1];hi=0;ql=1;pb.disabled=nb.disabled=true;
+  const r=Math.floor((n-1)/per)+HEAD;view.scrollTop=toS(Math.max(0,r*H-view.clientHeight/3));draw();
+  info.innerHTML='Digit <b>#'+fmt(n)+'</b> of this number is <b>'+PI[n-1]+'</b>';pos.blur();
+}
+pos.oninput=()=>{const v=pos.value.replace(/\D/g,'').slice(0,9);if(pos.value!==v)pos.value=v};
+pos.onkeydown=e=>{if(e.key==='Enter')jump()};goB.onclick=jump;
+view.addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});
+const FACTS=[
+  'Champernowne\'s number is easy to make: write 0. and then every counting number in a row: 0.123456789101112131415...',
+  'A math student named David Champernowne came up with this number in 1933, when he was still at university.',
+  'This number goes on forever, and it never falls into a repeating pattern.',
+  'Every number you can think of is somewhere in here, because every counting number gets written down!',
+  'The 100 million digits here go all the way up to the number 13,888,887.',
+  'Search 2026. It first shows up at digit 6,994, right where the number 2026 gets written.',
+  'Search 123456789. It is right at the very start, at digit 1!',
+  'The digit 1 shows up the most here: more than 14 million times.',
+  'The digits 0 and 9 show up the least here, about 9.2 million times each.',
+  'Search 1000000. One million gets written starting at digit 5,888,890.',
+  'Try searching your birthday, like 1406. Every 4-digit number is in here, so you will always find it!'
+];
+let factI=Math.floor(Math.random()*FACTS.length),factT=null;
+function showFact(){const f=document.getElementById('fact'),t=document.getElementById('factT');f.style.opacity=0;setTimeout(()=>{t.textContent=FACTS[factI%FACTS.length];factI++;f.style.opacity=1},400)}
+function startFacts(){document.getElementById('fact').hidden=false;document.getElementById('factT').textContent=FACTS[factI++%FACTS.length];factT=setInterval(showFact,5000)}
+function stopFacts(){clearInterval(factT);document.getElementById('fact').hidden=true}
+async function load(){
+  startFacts();
+  q.disabled=true;pos.disabled=goB.disabled=true;
+  try{
+    const files=['d1.txt','d2.txt','d3.txt','d4.txt'],strs=[];let got=0;
+    for(const f of files){
+      const r=await fetch(f);if(!r.ok)throw 0;
+      const rd=r.body.getReader();const parts=[];let n=0;
+      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got+=value.length;
+        info.innerHTML='Loading digits… <b>'+Math.min(100,Math.floor(got/1000000))+'%</b> ('+Math.round(got/1e6)+' MB of 100 MB)'}
+      const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+      strs.push(new TextDecoder().decode(all).trim());
+    }
+    PI=strs.join('');N=PI.length;stopFacts();
+    info.textContent='Ready! Search a number, or jump to any digit.';q.disabled=false;pos.disabled=goB.disabled=false;
+  }catch(e){info.textContent='Could not load the digits. Try reloading the page.';return}
+  new ResizeObserver(layout).observe(view);
+  layout();
+}
+load();
+}
+</script>
+<script src="../../play.js?v=32" data-game="champernowne-game" data-pos="tl" data-top="12px" defer></script>
+</body>
+</html>
