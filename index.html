@@ -225,7 +225,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='52';
+window.SITE_VER='53';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -238,6 +238,7 @@ window.SITE_VER='52';
     <ul>
       <li><a href="#games" data-tabgo="games">Games</a></li>
       <li><a href="#watching" data-tabgo="watch">Watching</a></li>
+      <li><a href="#numbers" data-tabgo="nums">Infinite numbers</a></li>
     </ul>
     <div class="setwrap"><button class="themebtn" id="setBtn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="setPanel">⚙️</button>
     <div class="setpanel" id="setPanel" hidden><b>Settings</b><span class="setlbl">Your name</span><div class="setname"><b></b><button type="button" id="nameBtn">Change</button></div><span class="setlbl">Look</span><div class="seg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">☀️ Light</button><button type="button" data-theme="dark">🌙 Dark</button></div><span class="setlbl">Melody</span><div class="seg" role="group" aria-label="Melody"><button type="button" data-mel="on">🔊 On</button><button type="button" data-mel="off">🔇 Off</button></div></div></div>
@@ -268,7 +269,7 @@ window.SITE_VER='52';
   <section class="band" id="games">
     <div class="wrap">
       <div class="head">
-        <div class="tabs2" role="tablist" aria-label="Games or watching"><button type="button" role="tab" id="tabG" data-tab="games" aria-selected="true" aria-controls="pGames">The games</button><button type="button" role="tab" id="tabW" data-tab="watch" aria-selected="false" aria-controls="pWatch">Watching</button></div>
+        <div class="tabs2" role="tablist" aria-label="Games, watching or infinite numbers"><button type="button" role="tab" id="tabG" data-tab="games" aria-selected="true" aria-controls="pGames">The games</button><button type="button" role="tab" id="tabW" data-tab="watch" aria-selected="false" aria-controls="pWatch">Watching</button><button type="button" role="tab" id="tabN" data-tab="nums" aria-selected="false" aria-controls="pNums">Infinite numbers</button></div>
       </div>
       <div id="pGames" role="tabpanel" aria-labelledby="tabG">
         <input class="search" id="qG" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
@@ -277,6 +278,10 @@ window.SITE_VER='52';
       <div id="pWatch" role="tabpanel" aria-labelledby="tabW" hidden>
         <input class="search" id="qW" type="search" placeholder="Search shows" aria-label="Search shows" autocomplete="off">
         <div class="grid" id="wgrid"></div>
+      </div>
+      <div id="pNums" role="tabpanel" aria-labelledby="tabN" hidden>
+        <input class="search" id="qN" type="search" placeholder="Search numbers" aria-label="Search infinite numbers" autocomplete="off">
+        <div class="grid" id="ngrid"></div>
       </div>
     </div>
   </section>
@@ -1106,10 +1111,11 @@ const cart=g=>`<svg viewBox="0 0 120 150" aria-hidden="true">
   <rect x="44" y="134" width="32" height="6" rx="3" fill="#1a1a1e"/>
 </svg>`;
 
+const NUMS=new Set(['pi-game','e-game','phi-game','champernowne-game','liouville-game','tau-game','gamma-game','apery-game','plastic-game','feigenbaum-game']),isNum=g=>NUMS.has(g.id);
 const shelf=document.getElementById('shelf');
-shelf.innerHTML=games.map(g=>`<button class="cart" type="button" data-id="${esc(g.id)}" aria-label="${esc(g.t)}">${cart(g)}<b>${esc(g.t)}</b></button>`).join('');
+shelf.innerHTML=games.filter(g=>!isNum(g)).map(g=>`<button class="cart" type="button" data-id="${esc(g.id)}" aria-label="${esc(g.t)}">${cart(g)}<b>${esc(g.t)}</b></button>`).join('');
 
-const genres=['All',...new Set(games.map(g=>g.g))];
+const genres=['All',...new Set(games.filter(g=>!isNum(g)).map(g=>g.g))];
 let cur='All';
 let my={},tally={},db=null,me=null,busy=false,inboxItems=[],openMenu=null,mode2=null;
 const chips=document.getElementById('chips');
@@ -1121,10 +1127,7 @@ const norm=v=>String(v||'').toLowerCase();
 const hay=x=>{const H=window.__HE||{};return [x.t,x.g,x.d,...(x.h||[])].map(v=>norm(v)+' '+norm(H[v])).join(' ')};
 const matches=(x,q)=>{q=norm(q).trim();if(!q)return true;const h=hay(x);return q.split(/\s+/).every(w=>h.includes(w))};
 const qG=document.getElementById('qG');
-const drawGrid=()=>{
-  const q=qG?qG.value:'';
-  const list=games.filter(g=>(cur==='All'||g.g===cur)&&matches(g,q));
-  grid.innerHTML=list.length?list.map(g=>`<article class="card" id="g-${esc(g.id)}">
+const cardOf=g=>`<article class="card" id="g-${esc(g.id)}">
     <svg class="art" viewBox="0 0 320 180" aria-hidden="true">${art(g)}</svg>
     <div class="body">
       <h3>${esc(g.t)}</h3>
@@ -1132,10 +1135,16 @@ const drawGrid=()=>{
       <p>${esc(g.d)}</p>
       <div class="vote"><button class="vb" type="button" data-v="1" data-g="${esc(g.id)}" aria-pressed="${my[g.id]===1}" aria-label="Like ${esc(g.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm2 11h8.5a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 18.9 10H14l.8-4.2a1.8 1.8 0 0 0-3.3-1.3L9 9.5V21Z" fill="currentColor"/></svg><span>${tally[g.id]?tally[g.id][0]:0}</span></button><button class="vb" type="button" data-v="-1" data-g="${esc(g.id)}" aria-pressed="${my[g.id]===-1}" aria-label="Dislike ${esc(g.t)}"><span style="display:inline-flex;transform:rotate(180deg)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm2 11h8.5a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 18.9 10H14l.8-4.2a1.8 1.8 0 0 0-3.3-1.3L9 9.5V21Z" fill="currentColor"/></svg></span><span>${tally[g.id]?tally[g.id][1]:0}</span></button></div>
       <div class="btns" style="margin-top:auto"><a class="btn main" href="${esc(g.u)}" data-play="${esc(g.id)}"${/^https?:/.test(g.u)?' target="_blank" rel="noopener"':''}>Play</a><button class="btn" type="button" data-id="${esc(g.id)}">How to play</button></div>
-    </div></article>`).join(''):(q.trim()?'<p class="empty">No games match your search.</p>':'<p class="empty">No games in this genre yet.</p>');
+    </div></article>`;
+const ngrid=document.getElementById('ngrid'),qN=document.getElementById('qN');
+const drawNums=()=>{if(!ngrid)return;const q=qN?qN.value:'';const list=games.filter(g=>isNum(g)&&matches(g,q));ngrid.innerHTML=list.length?list.map(cardOf).join(''):'<p class="empty">No numbers match your search.</p>'};
+const drawGrid=()=>{drawNums();
+  const q=qG?qG.value:'';
+  const list=games.filter(g=>!isNum(g)&&(cur==='All'||g.g===cur)&&matches(g,q));
+  grid.innerHTML=list.length?list.map(cardOf).join(''):(q.trim()?'<p class="empty">No games match your search.</p>':'<p class="empty">No games in this genre yet.</p>');
 };
 drawChips();drawGrid();
-qG&&qG.addEventListener('input',drawGrid);
+qG&&qG.addEventListener('input',drawGrid);qN&&qN.addEventListener('input',drawNums);
 
 /* Watching tab: shows */
 const shows=[
@@ -1156,12 +1165,12 @@ const drawWatch=()=>{if(!wgrid)return;const q=qW?qW.value:'';
 drawWatch();qW&&qW.addEventListener('input',drawWatch);
 const tabBtns=[...document.querySelectorAll('.tabs2 [data-tab]')];
 const setTab=(t,save)=>{tabBtns.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
-  document.getElementById('pGames').hidden=t!=='games';document.getElementById('pWatch').hidden=t!=='watch';
+  document.getElementById('pGames').hidden=t!=='games';document.getElementById('pWatch').hidden=t!=='watch';document.getElementById('pNums').hidden=t!=='nums';
   if(save!==false)try{sessionStorage.setItem('ag:tab',t)}catch(e){}};
 tabBtns.forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 document.addEventListener('click',e=>{const a=e.target.closest('[data-tabgo]');if(!a)return;e.preventDefault();setTab(a.dataset.tabgo);document.getElementById('games').scrollIntoView({behavior:'smooth'})});
-{let t0='games';try{t0=sessionStorage.getItem('ag:tab')||'games'}catch(e){}if(location.hash==='#watching')t0='watch';setTab(t0==='watch'?'watch':'games',false);
- if(location.hash==='#watching')setTimeout(()=>document.getElementById('games').scrollIntoView(),0)}
+{let t0='games';try{t0=sessionStorage.getItem('ag:tab')||'games'}catch(e){}if(location.hash==='#watching')t0='watch';if(location.hash==='#numbers')t0='nums';setTab(t0==='watch'||t0==='nums'?t0:'games',false);
+ if(location.hash==='#watching'||location.hash==='#numbers')setTimeout(()=>document.getElementById('games').scrollIntoView(),0)}
 window.__agTab=setTab;
 
 chips&&chips.addEventListener('click',e=>{
@@ -1182,7 +1191,7 @@ const open=id=>{
   document.getElementById('dh').innerHTML=g.h.map(x=>`<li>${esc(x)}</li>`).join('');
   if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
 };
-grid.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)open(b.dataset.id)});
+[grid,ngrid].forEach(el=>el&&el.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)open(b.dataset.id)}));
 shelf.addEventListener('click',e=>{
   const b=e.target.closest('.cart');if(!b)return;
   setTab('games');if(qG&&qG.value){qG.value='';drawGrid()}
@@ -1196,7 +1205,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>{el.style.display='none'},4000)};
 const NOSAVE='Could not save right now. Check your internet connection and try again.';
 let canWrite=null;
-grid.addEventListener('click',async e=>{
+const voteClick=async e=>{
   const b=e.target.closest('.vb');if(!b)return;
   if(canWrite===false||(ready&&(!db||!me))){toast(NOSAVE);return}
   if(!db||!me){toast('Still connecting, try again in a moment.');return}
@@ -1207,7 +1216,8 @@ grid.addEventListener('click',async e=>{
   try{await db.doc('votes/'+me).set({v:nm,at:Date.now()})}
   catch(err){my[id]=prev;if(!prev)delete my[id];drawGrid();toast(NOSAVE)}
   busy=false;
-});
+};
+[grid,ngrid].forEach(el=>el&&el.addEventListener('click',voteClick));
 let ready=false,bans={},players=[],ownerMe=false;
 (async()=>{
   try{
