@@ -225,7 +225,7 @@ html[dir=rtl] svg{direction:ltr}
 </style>
 <script>
 /* site version: if a newer one is on GitHub, load it instead of an old saved copy */
-window.SITE_VER='50';
+window.SITE_VER='51';
 (()=>{const go=()=>fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/SITE_VER='(\d+)'/.exec(t);if(m&&m[1]!==window.SITE_VER){const k='ag:upd'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{});
   go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})})();
 </script>
@@ -448,6 +448,7 @@ const games=[
   {id:'liouville-game',t:'100 Million Liouville Game',g:'Math',c:'#ff8a5b',k:'liou',p:'1 player',u:'games/liouville-game/',d:'A never-ending number that is almost all 0s, with a 1 only at a few special spots. Search 100 million digits of it.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 100 MB of digits, so Wi-Fi is best']},
   {id:'tau-game',t:'100 Million Tau Game',g:'Math',c:'#ff6fae',k:'tau',p:'1 player',u:'games/tau-game/',d:'Search the first 100 million digits of tau, which is pi times 2 (6.283...). Type any number and find where it hides.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 100 MB of digits, so Wi-Fi is best']},
   {id:'gamma-game',t:'1 Million Gamma Game',g:'Math',c:'#ffd166',k:'gamma',p:'1 player',u:'games/gamma-game/',d:'Search the first 1 million digits of gamma (0.5772...), a famous math number nobody fully understands yet.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 1 MB of digits, so it is quick']},
+  {id:'apery-game',t:'100 Million Apéry Game',g:'Math',c:'#7ee0c8',k:'apery',p:'1 player',u:'games/apery-game/',d:'Search the first 100 million digits of Apéry\'s number (1.202...), made by adding 1 over every cube number. Type any number and find where it hides.',h:['Type a number in the search box','The game jumps to it and highlights it in gold','Use the arrows to see the next and previous matches','It loads 100 MB of digits, so Wi-Fi is best']},
   {id:'keyboard-lab',t:'Keyboard Lab',g:'Creative',c:'#ff4fd8',k:'keys',p:'1 player',u:'games/keyboard-lab/',d:'A keyboard with 1,795 fonts, cool text styles and backgrounds. Type anything, then copy it or save it as a picture.',h:['Pick a keyboard font and a background','Type on the keyboard','Copy your text or save it as a picture']}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -595,6 +596,87 @@ scenes.phi=p=>{
   <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">6180</text>
   <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#c792ff" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#c792ff">φ</text>
   <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#c792ff" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">1.61803</text>`;
+};
+scenes.champ=p=>{
+  const R=rnd(73);const dg='12345678910111213141516171819202122232425262728293';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#5f9a74" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#173d2a"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1234</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#5be38a" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#5be38a">C</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#5be38a" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.12345</text>`;
+};
+scenes.liou=p=>{
+  const R=rnd(89);const dg='11000100000000000000000100000000000000000000000000';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#a06a58" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#4a2318"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1100</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ff8a5b" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#ff8a5b">L</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#ff8a5b" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.11000</text>`;
+};
+scenes.tau=p=>{
+  const R=rnd(101);const dg='28318530717958647692528676655900576839433879875021';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#a0607e" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#4a1a33"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">2831</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ff6fae" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#ff6fae">τ</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#ff6fae" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">6.28318</text>`;
+};
+scenes.champ=p=>{
+  const R=rnd(73);const dg='12345678910111213141516171819202122232425262728293';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#5f9a74" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#173d2a"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1234</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#5be38a" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#5be38a">C</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#5be38a" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.12345</text>`;
+};
+scenes.liou=p=>{
+  const R=rnd(89);const dg='11000100000000000000000100000000000000000000000000';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#a06a58" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#4a2318"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1100</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ff8a5b" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#ff8a5b">L</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#ff8a5b" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.11000</text>`;
+};
+scenes.gamma=p=>{
+  const R=rnd(113);const dg='57721566490153286060651209008240243104215933593992';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#a08f5e" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#3d3416"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">5772</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ffd166" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#ffd166">γ</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#ffd166" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.57721</text>`;
+};
+scenes.champ=p=>{
+  const R=rnd(73);const dg='12345678910111213141516171819202122232425262728293';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#5f9a74" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#173d2a"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1234</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#5be38a" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#5be38a">C</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#5be38a" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.12345</text>`;
+};
+scenes.liou=p=>{
+  const R=rnd(89);const dg='11000100000000000000000100000000000000000000000000';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#a06a58" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#4a2318"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">1100</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#ff8a5b" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#ff8a5b">L</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#ff8a5b" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">0.11000</text>`;
+};
+scenes.apery=p=>{
+  const R=rnd(127);const dg='20205690315959428539973816151144999076498629234049';let t='';
+  for(let r=0;r<7;r++){let line='';for(let i=0;i<24;i++)line+=dg[(r*24+i)%dg.length];t+=`<text x="${-8+(r%2)*9}" y="${24+r*24}" font-family="ui-monospace,Menlo,monospace" font-size="17" letter-spacing="3" fill="#5e9e8e" opacity="${(.35+R()*.35).toFixed(2)}">${line}</text>`}
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#163d36"/><stop offset="1" stop-color="#0f1330"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#${p}g)"/>${t}
+  <rect x="78" y="95" width="88" height="22" rx="4" fill="#ffcc33"/><text x="122" y="112" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" letter-spacing="3" fill="#111">2020</text>
+  <circle cx="232" cy="72" r="44" fill="#0f1330" stroke="#7ee0c8" stroke-width="3"/><text x="232" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#7ee0c8">ζ</text>
+  <rect x="40" y="140" width="150" height="26" rx="13" fill="#0c0f28" stroke="#7ee0c8" stroke-width="2"/><text x="56" y="158" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#eef1ff">1.20205</text>`;
 };
 scenes.champ=p=>{
   const R=rnd(73);const dg='12345678910111213141516171819202122232425262728293';let t='';
@@ -1121,7 +1203,7 @@ $o('lvSList').addEventListener('click',e=>{const b=e.target.closest('[data-unsch
 {
 const $s=i=>document.getElementById(i);let cur=null,unsub=null,beat=0,tick=0,lastGot=0,lastD={},pc=null,nonce='',answered='',vLive=false;
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),when=t=>new Date(t||0).toLocaleString();
-const GT={'gamma-game':'1 Million Gamma Game','tau-game':'100 Million Tau Game','ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','pi-game':'100 Million Pi Game','e-game':'100 Million E Game','phi-game':'100 Million Phi Game','champernowne-game':'100 Million Champernowne Game','liouville-game':'100 Million Liouville Game','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
+const GT={'apery-game':'100 Million Apéry Game','gamma-game':'1 Million Gamma Game','tau-game':'100 Million Tau Game','ghost-motel':'Ghost Motel','frenzy-squares':'Frenzy Squares','deep-dig':'Deep Dig','stardust-factory':'Stardust Factory','lava-leap':'Lava Leap','pi-game':'100 Million Pi Game','e-game':'100 Million E Game','phi-game':'100 Million Phi Game','champernowne-game':'100 Million Champernowne Game','liouville-game':'100 Million Liouville Game','keyboard-lab':'Keyboard Lab','comedy-night':'Comedy Night Live'},gt=id=>GT[id]||id||'';
 const where=id=>{const p=window.__presOf?window.__presOf(id):null;if(p&&p.g&&Date.now()-(p.at||0)<180000)return['in '+(gt(p.g)||p.g),1];const pl=(window.__players?window.__players():[]).find(x=>x.id===id);return['last seen '+when((p&&p.at)||(pl&&pl.at)),0]};
 window.__spDraw=()=>{const el=$s('spList');const all=window.__players?window.__players():[];const q=$s('spQ').value.trim().toLowerCase();
   if(!all.length){el.innerHTML='<p class="msg">No players yet.</p>';return}
